@@ -1,63 +1,68 @@
 /* eslint-disable no-unused-vars */
 import React from "react";
-import { BarChart2, LineChart, TrendingUp, Clock, Database } from "lucide-react";
+import { Scale, FileSearch, Clock, Shield } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-const ClientSatisfaction = () => {
+// Simple translation function (same as in other components)
+
+
+const LegalAnalytics = () => {
+  const { t } = useTranslation();
   const serviceFeatures = [
     {
-      title: "Data-Driven Efficiency",
-      icon: <div className="rounded-full bg-red-600 p-6 w-24 h-24 flex items-center justify-center">
-        <BarChart2 color="white" size={36} strokeWidth={3} />
+      title: "Case Analysis Intelligence",
+      icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+        <FileSearch color="white" size={30} strokeWidth={2} />
       </div>,
-      description: "Our system analyzes historical and real-time traffic data to optimize routes for movers, reducing travel time by up to 30% and fuel costs by 25%. The dynamic routing automatically adjusts planned routes in response to road conditions, accidents, closures, and weather changes, ensuring maximum operational efficiency for every relocation."
+      description: "Our system analyzes thousands of similar legal cases to predict outcomes and recommend optimal strategies. By processing precedents and current case law, we provide data-driven insights that increase favorable resolution rates by 40% and reduce case duration by up to 35%, helping clients make informed decisions about their legal matters."
     },
     {
-      title: "Predictive Resource Planning",
-      icon: <div className="rounded-full bg-red-600 p-6 w-24 h-24 flex items-center justify-center">
-        <TrendingUp color="white" size={36} strokeWidth={3} />
+      title: "Legal Resource Optimization",
+      icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+        <Clock color="white" size={30} strokeWidth={2} />
       </div>,
-      description: "ROPS uses advanced algorithms to predict seasonal demand patterns, helping your team allocate resources more efficiently. Our workforce management capabilities predict optimal staffing levels and vehicle requirements, ensuring you're neither overstaffed nor understaffed. The system's inventory management features track packing materials and predict when supplies need replenishment."
+      description: "The Bridge system intelligently matches clients with the most suitable legal professionals based on case type, expertise required, and historical success rates. Our advanced scheduling algorithms optimize attorney time allocation, reducing client wait times by 60% while ensuring each case receives appropriate attention from the right legal expert."
     },
     {
-      title: "Cost Optimization",
-      icon: <div className="rounded-full bg-red-600 p-6 w-24 h-24 flex items-center justify-center">
-        <LineChart color="white" size={36} strokeWidth={3} />
+      title: "Cost Transparency Analytics",
+      icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+        <Scale color="white" size={30} strokeWidth={2} />
       </div>,
-      description: "Our comprehensive expense tracking provides insights into cost-saving opportunities across your operation. The profitability analysis evaluates different routes, types of moves, and services offered, helping you refine pricing strategies. By analyzing fuel efficiency and vehicle usage patterns, ROPS identifies concrete ways to reduce operational expenses while maintaining service quality."
+      description: "Our comprehensive fee tracking provides upfront clarity on legal expenses with predictive cost modeling for different case scenarios. The system identifies cost-saving opportunities while maintaining service quality, helping clients understand potential expenses before they occur. With our transparent billing analytics, clients report 85% higher satisfaction regarding fee structures."
     },
     {
-      title: "Real-Time Analytics Dashboard",
-      icon: <div className="rounded-full bg-red-600 p-6 w-24 h-24 flex items-center justify-center">
-        <Database color="white" size={36} strokeWidth={3} />
+      title: "Security & Compliance Dashboard",
+      icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+        <Shield color="white" size={30} strokeWidth={2} />
       </div>,
-      description: "Our interactive dashboards provide managers with visual reports on key metrics like average move time, resource utilization, and operational efficiency. The customizable reporting system generates tailored reports for different organizational levels—from strategic overviews for executives to detailed operational metrics for team leaders—enabling data-driven decision making at every level."
+      description: "Our interactive dashboards ensure all case materials and communications adhere to the highest security standards and regulatory requirements. With real-time compliance monitoring and automated risk assessment, both clients and legal professionals can confidently exchange sensitive information while maintaining complete data protection and jurisdictional compliance."
     }
   ];
 
   return (
-    <section id="client-satisfaction" className="py-12 bg-white">
+    <section id="legal-analytics" className="py-16 bg-gray-50">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-red-700 mb-3">
-            Operational Excellence through Data Analytics
+          <h2 className="text-3xl font-bold text-blue-800 mb-3">
+            {t("Legal Excellence Through Advanced Analytics")}
           </h2>
           <p className="text-gray-700 max-w-3xl mx-auto">
-            Our Relocation Optimization and Prediction System processes over 10,000 data points daily to optimize routes, predict demand patterns, and allocate resources efficiently, resulting in 28% improved operational efficiency.
+            {t("Our Bridge to Legal Help system processes over 20,000 legal data points daily to optimize case strategies, match clients with ideal legal representation, and provide unprecedented transparency in the legal process.")}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
           {serviceFeatures.map((feature, index) => (
-            <div key={index} className="flex gap-6">
+            <div key={index} className="flex gap-6 bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300">
               <div className="flex-shrink-0 mt-2">
                 {feature.icon}
               </div>
               <div>
-                <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                  {feature.title}
+                <h3 className="text-xl font-semibold text-gray-800 mb-3">
+                  {t(feature.title)}
                 </h3>
                 <p className="text-gray-600">
-                  {feature.description}
+                  {t(feature.description)}
                 </p>
               </div>
             </div>
@@ -68,4 +73,4 @@ const ClientSatisfaction = () => {
   );
 };
 
-export default ClientSatisfaction;
+export default LegalAnalytics;

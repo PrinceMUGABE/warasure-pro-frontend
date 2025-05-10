@@ -1,6 +1,6 @@
-/* eslint-disable react/prop-types */
 /* eslint-disable no-unused-vars */
-import React, { useState, useEffect } from "react";
+/* eslint-disable react/prop-types */
+import React, { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import jsPDF from "jspdf";
@@ -8,23 +8,25 @@ import "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faCalendarAlt,
-  faFilter,
-  faWeight,
-  faInfoCircle,
-  faTags,
-  faClipboardList,
-} from "@fortawesome/free-solid-svg-icons";
-
-import {
   faEdit,
   faTrash,
   faDownload,
   faSearch,
-  faTruck,
-  faChartPie,
+  faFilter,
+  faCalendarAlt,
+  faLayerGroup,
   faPlus,
+  faSortAmountDown,
+  faSortAmountUp,
+  faChartPie,
+  faUserShield,
+  faInfoCircle,
+  faCheck,
+  faTimes,
+  faList,
+  faEye,
 } from "@fortawesome/free-solid-svg-icons";
+
 import {
   ResponsiveContainer,
   LineChart,
@@ -38,6 +40,12 @@ import {
   Pie,
   Cell,
 } from "recharts";
+import { useTranslation } from "react-i18next";
+import {
+  AddSpecializationModal,
+  EditSpecializationModal,
+  ConfirmationModal,
+} from "./SpecializationModals";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -52,11 +60,11 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-4 text-red-100 bg-red-900 rounded-lg">
+        <div className="p-4 text-orange-100 bg-orange-900 rounded-lg">
           <h3 className="font-semibold">Something went wrong</h3>
           <button
             onClick={() => window.location.reload()}
-            className="mt-2 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+            className="mt-2 px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700"
           >
             Refresh Page
           </button>
@@ -67,36 +75,61 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function Admin_Manage_Vehicles() {
-  const [vehicleData, setVehicleData] = useState([]);
+// Summary Card Component
+const SummaryCard = ({ icon, title, value, bgColor, textColor }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={`${bgColor} rounded-lg shadow-lg p-4 border border-gray-700 flex flex-col items-center text-center`}
+    >
+      <div className={`${textColor} bg-opacity-20 p-3 rounded-full mb-3`}>
+        <FontAwesomeIcon icon={icon} size="lg" />
+      </div>
+      <div>
+        <p className="text-gray-300 text-xs mb-1">{t(title)}</p>
+        <p className={`text-2xl font-bold ${textColor}`}>{value}</p>
+      </div>
+    </div>
+  );
+};
+
+function Specializations() {
+  const [specializationData, setSpecializationData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [vehiclesPerPage, setVehiclesPerPage] = useState(5);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
   const [searchQuery, setSearchQuery] = useState("");
+  const [filteredData, setFilteredData] = useState("");
+
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [downloadMenuVisible, setDownloadMenuVisible] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [currentVehicle, setCurrentVehicle] = useState(null);
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [imagePreview, setImagePreview] = useState(null);
+  const [filterMenuVisible, setFilterMenuVisible] = useState(false);
+  const [filters, setFilters] = useState({
+    active: "",
+    dateFrom: "",
+    dateTo: "",
+    sortField: "created_at",
+    sortDirection: "desc",
+  });
+
+  // Modal states
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedSpecialization, setSelectedSpecialization] = useState(null);
+  const [specializationToDelete, setSpecializationToDelete] = useState(null);
+
   const navigate = useNavigate();
 
   const COLORS = ["#FF6B6B", "#4ECDC4", "#FFD166", "#F9F871"];
-  const BASE_URL = "http://127.0.0.1:8000/vehicle/";
   const token = localStorage.getItem("token");
+  const { t } = useTranslation();
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      // Read file as base64
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelectedImage(reader.result);
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+  const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
+  const [selectedDescription, setSelectedDescription] = useState({
+    title: "",
+    description: "",
+  });
 
   useEffect(() => {
     const storedUserData = localStorage.getItem("userData");
@@ -110,774 +143,339 @@ function Admin_Manage_Vehicles() {
     handleFetch();
   }, [navigate]);
 
-  const [activeFilters, setActiveFilters] = useState({
-    type: [],
-    relocationSize: [],
-    drivingCategory: [],
-    weightRange: [],
-  });
-
-  // Add this for filter drawer
-  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-
   const handleFetch = async () => {
     try {
-      const res = await axios.get(`${BASE_URL}list_vehicles/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setVehicleData(Array.isArray(res.data) ? res.data : []);
+      const res = await axios.get(
+        "http://127.0.0.1:8000/specialization/specializations/",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      console.log("Fetched specializations:", res.data);
+      setSpecializationData(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (err) {
-      console.error("Error fetching vehicles:", err);
+      console.error("Error fetching specializations:", err);
+      setMessage(t("errorFetchingSpecializations"));
+      setMessageType("error");
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Do you want to delete this vehicle?")) return;
+  const handleAddSuccess = (newSpecialization) => {
+    setSpecializationData([newSpecialization, ...specializationData]);
+    setMessage(t("specializationAddedSuccess"));
+    setMessageType("success");
+  };
+
+  const handleEditSuccess = (updatedSpecialization) => {
+    const updatedData = specializationData.map((spec) =>
+      spec.id === updatedSpecialization.id ? updatedSpecialization : spec
+    );
+    setSpecializationData(updatedData);
+    setMessage(t("specializationUpdatedSuccess"));
+    setMessageType("success");
+  };
+
+  const openEditModal = (specialization) => {
+    setSelectedSpecialization(specialization);
+    setIsEditModalOpen(true);
+  };
+
+  const confirmDelete = (id) => {
+    setSpecializationToDelete(id);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleDelete = async () => {
+    if (!specializationToDelete) return;
+
     try {
-      await axios.delete(`${BASE_URL}delete_vehicle/${id}/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      await handleFetch();
-      setMessage("Vehicle deleted successfully");
+      await axios.delete(
+        `http://127.0.0.1:8000/specialization/delete/${specializationToDelete}/`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      const updatedData = specializationData.filter(
+        (spec) => spec.id !== specializationToDelete
+      );
+      setSpecializationData(updatedData);
+      setMessage(t("specializationDeletedSuccess"));
       setMessageType("success");
       setCurrentPage(1);
     } catch (err) {
-      setMessage(err.response?.data.message || "An error occurred");
+      setMessage(err.response?.data.message || t("errorOccurred"));
       setMessageType("error");
+    } finally {
+      setIsDeleteModalOpen(false);
+      setSpecializationToDelete(null);
     }
   };
 
   const handleDownload = {
     PDF: () => {
       const doc = new jsPDF();
-      doc.autoTable({ html: "#vehicle-table" });
-      doc.save("vehicles.pdf");
+      doc.autoTable({ html: "#specialization-table" });
+      doc.save("specializations.pdf");
     },
     Excel: () => {
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(
         workbook,
-        XLSX.utils.json_to_sheet(vehicleData),
-        "Vehicles"
+        XLSX.utils.json_to_sheet(filteredSortedData),
+        "Specializations"
       );
-      XLSX.writeFile(workbook, "vehicles.xlsx");
+      XLSX.writeFile(workbook, "specializations.xlsx");
     },
     CSV: () => {
       const csvContent =
         "data:text/csv;charset=utf-8," +
-        Object.keys(vehicleData[0]).join(",") +
+        Object.keys(filteredSortedData[0]).join(",") +
         "\n" +
-        vehicleData.map((row) => Object.values(row).join(",")).join("\n");
+        filteredSortedData
+          .map((row) => Object.values(row).join(","))
+          .join("\n");
       const link = document.createElement("a");
       link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", "vehicles.csv");
+      link.setAttribute("download", "specializations.csv");
       document.body.appendChild(link);
       link.click();
       link.remove();
     },
   };
 
-  const handleAddUpdateVehicle = async (e) => {
-    e.preventDefault();
-    try {
-      const vehicleData = {
-        type: e.target.type.value,
-        total_weight_to_carry: e.target.total_weight.value,
-        relocation_size: e.target.relocation_size.value, // Add this line
-        vehicle_model: e.target.vehicle_model.value, // Add this line
-        plate_number: e.target.plate_number.value, // Add this line
-        driving_category: e.target.driving_category.value,
-      };
+  const getStatusBadgeClass = (active) => {
+    return active ? "bg-green-600 text-white" : "bg-red-600 text-white";
+  };
 
-      // Add image base64 if selected or existing
-      if (selectedImage) {
-        vehicleData.image_base64 = selectedImage;
-      }
+  const getStatusIcon = (active) => {
+    return active ? faCheck : faTimes;
+  };
 
-      if (currentVehicle) {
-        // Update existing vehicle
-        await axios.put(
-          `${BASE_URL}update_vehicle/${currentVehicle.id}/`,
-          vehicleData,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-          }
+  // Filter and sort data
+  const filteredSortedData = useMemo(() => {
+    return specializationData
+      .filter((spec) => {
+        const matchesSearch = [
+          spec.name,
+          spec.description,
+          spec.created_by?.email || "",
+        ].some((field) =>
+          field?.toLowerCase().includes(searchQuery.toLowerCase())
         );
-        setMessage("Vehicle updated successfully");
-      } else {
-        // Create new vehicle
-        await axios.post(`${BASE_URL}create_vehicle/`, vehicleData, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-        setMessage("Vehicle created successfully");
-      }
 
-      handleFetch();
-      setIsModalOpen(false);
-      setCurrentVehicle(null);
-      setSelectedImage(null);
-      setImagePreview(null);
-      setMessageType("success");
-    } catch (err) {
-      setMessage(err.response?.data.error || "An error occurred");
-      setMessageType("error");
-    }
-  };
+        const matchesActive =
+          filters.active === "" ||
+          (filters.active === "true" && spec.active) ||
+          (filters.active === "false" && !spec.active);
 
-  // Modify modal opening to reset image states
-  const openModal = (vehicle = null) => {
-    setCurrentVehicle(vehicle);
-    setSelectedImage(null);
-    setImagePreview(vehicle?.image_base64 || null);
-    setIsModalOpen(true);
-  };
+        const createdDate = new Date(spec.created_at);
+        const matchesDateFrom =
+          !filters.dateFrom || createdDate >= new Date(filters.dateFrom);
+        const matchesDateTo =
+          !filters.dateTo || createdDate <= new Date(filters.dateTo);
 
-  const renderCharts = () => {
-    if (!vehicleData.length) return null;
+        return (
+          matchesSearch && matchesActive && matchesDateFrom && matchesDateTo
+        );
+      })
+      .sort((a, b) => {
+        const fieldA = a[filters.sortField];
+        const fieldB = b[filters.sortField];
 
-    const vehicleTypeData = Object.entries(
-      vehicleData.reduce((acc, vehicle) => {
-        acc[vehicle.type] = (acc[vehicle.type] || 0) + 1;
-        return acc;
-      }, {})
-    ).map(([type, value]) => ({ name: type, value }));
+        if (filters.sortDirection === "asc") {
+          return fieldA < fieldB ? -1 : fieldA > fieldB ? 1 : 0;
+        } else {
+          return fieldA > fieldB ? -1 : fieldA < fieldB ? 1 : 0;
+        }
+      });
+  }, [specializationData, searchQuery, filters]);
 
-    const vehicleWeightData = Object.entries(
-      vehicleData.reduce((acc, vehicle) => {
-        const weightRange =
-          Math.floor(vehicle.total_weight_to_carry / 1000) * 1000;
-        acc[weightRange] = (acc[weightRange] || 0) + 1;
-        return acc;
-      }, {})
-    ).map(([weightRange, count]) => ({
-      name: `${weightRange}-${Number(weightRange) + 1000} kg`,
-      count,
-    }));
+  // Calculate summary metrics
+  const summaryMetrics = useMemo(() => {
+    const activeCount = specializationData.filter((spec) => spec.active).length;
+    const inactiveCount = specializationData.length - activeCount;
 
-    const handleImageChange = (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        // Read file as base64
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setSelectedImage(reader.result);
-          setImagePreview(reader.result);
-        };
-        reader.readAsDataURL(file);
-      }
-    };
-
-    return (
-      <div className="w-full lg:w-1/3 space-y-6">
-        <ErrorBoundary>
-          <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
-            <h3 className="text-sm font-semibold mb-4 text-red-400 flex items-center">
-              <FontAwesomeIcon icon={faTruck} className="mr-2" />
-              Vehicle Type Distribution
-            </h3>
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie
-                  data={vehicleTypeData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  label={{
-                    position: "outside",
-                    offset: 10,
-                    fill: "#e5e7eb",
-                  }}
-                >
-                  {vehicleTypeData.map((_, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#1f2937",
-                    borderColor: "#374151",
-                    color: "#f9fafb",
-                  }}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  height={36}
-                  wrapperStyle={{ color: "#e5e7eb" }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </ErrorBoundary>
-
-        <ErrorBoundary>
-          <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
-            <h3 className="text-sm font-semibold mb-4 text-red-400 flex items-center">
-              <FontAwesomeIcon icon={faChartPie} className="mr-2" />
-              Vehicle Weight Distribution
-            </h3>
-            <ResponsiveContainer>
-              <LineChart data={vehicleWeightData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                <XAxis
-                  dataKey="name"
-                  padding={{ left: 20, right: 20 }}
-                  tick={{ fontSize: 12, fill: "#e5e7eb" }}
-                />
-                <YAxis
-                  tick={{ fontSize: 12, fill: "#e5e7eb" }}
-                  padding={{ top: 20, bottom: 20 }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#1f2937",
-                    borderColor: "#374151",
-                    color: "#f9fafb",
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="count"
-                  stroke="#FF6B6B"
-                  name="Vehicle Count"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </ErrorBoundary>
-      </div>
-    );
-  };
-
-  const filteredData = vehicleData.filter((vehicle) =>
-    [vehicle.type, vehicle.total_weight_to_carry.toString()].some((field) =>
-      field?.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-  );
-
-  const currentVehicles = filteredData.slice(
-    (currentPage - 1) * vehiclesPerPage,
-    currentPage * vehiclesPerPage
-  );
-
-  // Add this function to get summary stats
-  const getSummaryStats = () => {
-    if (!vehicleData.length) return {};
-
-    // Calculate average weight
-    const avgWeight =
-      vehicleData.reduce(
-        (sum, vehicle) => sum + parseFloat(vehicle.total_weight_to_carry),
-        0
-      ) / vehicleData.length;
-
-    // Get unique types
-    const uniqueTypes = [...new Set(vehicleData.map((v) => v.type))];
-
-    // Get most common vehicle type
-    const typeCounts = vehicleData.reduce((acc, vehicle) => {
-      acc[vehicle.type] = (acc[vehicle.type] || 0) + 1;
-      return acc;
-    }, {});
-    const mostCommonType =
-      Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "None";
-
-    // Get newest vehicle
-    const newestVehicle = [...vehicleData].sort(
-      (a, b) => new Date(b.created_date) - new Date(a.created_date)
-    )[0];
+    const newSpecializationsLast30Days = specializationData.filter((spec) => {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      return new Date(spec.created_at) >= thirtyDaysAgo;
+    }).length;
 
     return {
-      totalVehicles: vehicleData.length,
-      avgWeight: avgWeight.toFixed(2),
-      uniqueTypes: uniqueTypes.length,
-      mostCommonType,
-      newestVehicle: newestVehicle
-        ? {
-            type: newestVehicle.type,
-            date: new Date(newestVehicle.created_date).toLocaleDateString(),
-          }
-        : null,
+      total: specializationData.length,
+      active: activeCount,
+      inactive: inactiveCount,
+      newLast30Days: newSpecializationsLast30Days,
     };
-  };
+  }, [specializationData]);
 
-  // Add this function to handle filter changes
-  const handleFilterChange = (filterType, value) => {
-    setActiveFilters((prev) => {
-      const newFilters = { ...prev };
-      if (newFilters[filterType].includes(value)) {
-        newFilters[filterType] = newFilters[filterType].filter(
-          (item) => item !== value
-        );
-      } else {
-        newFilters[filterType] = [...newFilters[filterType], value];
-      }
-      return newFilters;
-    });
-    setCurrentPage(1);
-  };
+  const renderCharts = () => {
+    if (!specializationData.length) return null;
 
-  // Add this function to apply filters
-  const applyFilters = (data) => {
-    return data.filter((vehicle) => {
-      // Check type filter
-      if (
-        activeFilters.type.length > 0 &&
-        !activeFilters.type.includes(vehicle.type)
-      ) {
-        return false;
-      }
-
-      // Check relocation size filter
-      if (
-        activeFilters.relocationSize.length > 0 &&
-        !activeFilters.relocationSize.includes(vehicle.relocation_size)
-      ) {
-        return false;
-      }
-
-      // Check driving category filter
-      if (
-        activeFilters.drivingCategory.length > 0 &&
-        !activeFilters.drivingCategory.includes(vehicle.driving_category)
-      ) {
-        return false;
-      }
-
-      // Check weight range filter
-      if (activeFilters.weightRange.length > 0) {
-        const weight = parseFloat(vehicle.total_weight_to_carry);
-        return activeFilters.weightRange.some((range) => {
-          const [min, max] = range.split("-").map(Number);
-          return weight >= min && weight < max;
-        });
-      }
-
-      return true;
-    });
-  };
-
-  // Add this function to reset filters
-  const resetFilters = () => {
-    setActiveFilters({
-      type: [],
-      relocationSize: [],
-      drivingCategory: [],
-      weightRange: [],
-    });
-  };
-
-  // Add this function to get unique filter options
-  const getFilterOptions = () => {
-    const types = [...new Set(vehicleData.map((v) => v.type))];
-    const relocationSizes = [
-      ...new Set(vehicleData.map((v) => v.relocation_size)),
-    ];
-    const drivingCategories = [
-      ...new Set(vehicleData.map((v) => v.driving_category)),
+    const statusData = [
+      { name: t("active"), value: summaryMetrics.active },
+      { name: t("inactive"), value: summaryMetrics.inactive },
     ];
 
-    // Create weight ranges
-    const weights = vehicleData.map((v) => parseFloat(v.total_weight_to_carry));
-    const minWeight = Math.min(...weights);
-    const maxWeight = Math.max(...weights);
-    const weightRangeStep = 1000;
-    const weightRanges = [];
+    const growthData = Object.entries(
+      specializationData.reduce((acc, spec) => {
+        const date = new Date(spec.created_at).toLocaleDateString();
+        acc[date] = (acc[date] || 0) + 1;
+        return acc;
+      }, {})
+    )
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => new Date(a.date) - new Date(b.date));
 
-    for (
-      let i = Math.floor(minWeight / weightRangeStep) * weightRangeStep;
-      i < maxWeight;
-      i += weightRangeStep
-    ) {
-      weightRanges.push(`${i}-${i + weightRangeStep}`);
-    }
+    return (
+      <div className="w-full space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <ErrorBoundary>
+            <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
+              <h3 className="text-sm font-semibold mb-4 text-orange-400 flex items-center justify-center">
+                <FontAwesomeIcon icon={faChartPie} className="mr-2" />
+                {t("statusDistribution")}
+              </h3>
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie
+                    data={statusData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={80}
+                    label={{
+                      position: "outside",
+                      offset: 10,
+                      fill: "#e5e7eb",
+                    }}
+                  >
+                    {statusData.map((_, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={COLORS[index % COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#1f2937",
+                      borderColor: "#374151",
+                      color: "#f9fafb",
+                    }}
+                  />
+                  <Legend
+                    verticalAlign="bottom"
+                    height={36}
+                    wrapperStyle={{ color: "#e5e7eb" }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </ErrorBoundary>
 
-    return { types, relocationSizes, drivingCategories, weightRanges };
+          <ErrorBoundary>
+            <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
+              <h3 className="text-sm font-semibold mb-4 text-orange-400 flex items-center justify-center">
+                <FontAwesomeIcon icon={faLayerGroup} className="mr-2" />
+                {t("specializationGrowthTrend")}
+              </h3>
+              <ResponsiveContainer>
+                <LineChart data={growthData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                  <XAxis
+                    dataKey="date"
+                    padding={{ left: 20, right: 20 }}
+                    tick={{ fontSize: 12, fill: "#e5e7eb" }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: "#e5e7eb" }}
+                    padding={{ top: 20, bottom: 20 }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#1f2937",
+                      borderColor: "#374151",
+                      color: "#f9fafb",
+                    }}
+                  />
+                  <Legend
+                    verticalAlign="bottom"
+                    height={36}
+                    wrapperStyle={{ color: "#e5e7eb" }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="count"
+                    stroke="#FF6B6B"
+                    name={t("newSpecializations")}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </ErrorBoundary>
+        </div>
+      </div>
+    );
   };
 
-  // Update the filteredData variable to include both search and filters
-  const searchFilteredData = vehicleData.filter((vehicle) =>
-    [
-      vehicle.type,
-      vehicle.total_weight_to_carry.toString(),
-      vehicle.vehicle_model,
-      vehicle.plate_number,
-    ].some((field) => field?.toLowerCase().includes(searchQuery.toLowerCase()))
+  const currentItems = filteredSortedData.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
   );
 
-  const filteredAndSortedData = applyFilters(searchFilteredData);
-
-  const renderModal = () => {
-    return (
-      <div
-        className={`fixed inset-0 z-50 flex items-center justify-center ${
-          isModalOpen ? "visible" : "invisible"
-        }`}
-      >
-        <div
-          className={`fixed inset-0 bg-black opacity-50 ${
-            isModalOpen ? "block" : "hidden"
-          }`}
-          onClick={() => setIsModalOpen(false)}
-        ></div>
-        <div className="bg-gray-900 rounded-lg shadow-xl p-6 z-50 w-96 border border-gray-800">
-          <h2 className="text-xl font-bold mb-4 text-red-500">
-            {currentVehicle ? "Update Vehicle" : "Add New Vehicle"}
-          </h2>
-          <form onSubmit={handleAddUpdateVehicle}>
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="w-full md:w-1/2 space-y-4">
-                <div>
-                  <label className="block text-gray-300 mb-2">
-                    Vehicle Type
-                  </label>
-                  <input
-                    type="text"
-                    name="type"
-                    defaultValue={currentVehicle?.type || ""}
-                    required
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-300 mb-2">
-                    Relocation Size
-                  </label>
-                  <select
-                    name="relocation_size"
-                    defaultValue={currentVehicle?.relocation_size || "medium"}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="small">Small</option>
-                    <option value="medium">Medium</option>
-                    <option value="large">Large</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-gray-300 mb-2">
-                    Vehicle Model
-                  </label>
-                  <input
-                    type="text"
-                    name="vehicle_model"
-                    defaultValue={currentVehicle?.vehicle_model || ""}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  />
-                </div>
-              </div>
-              <div className="w-full md:w-1/2 space-y-4">
-                <div>
-                  <label className="block text-gray-300 mb-2">
-                    Plate Number
-                  </label>
-                  <input
-                    type="text"
-                    name="plate_number"
-                    defaultValue={currentVehicle?.plate_number || ""}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-300 mb-2">
-                    Total Weight to Carry (kg)
-                  </label>
-                  <input
-                    type="number"
-                    name="total_weight"
-                    defaultValue={currentVehicle?.total_weight_to_carry || ""}
-                    required
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-300 mb-2">
-                    Vehicle Image
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageChange}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:bg-red-600 file:text-white hover:file:bg-red-700"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-gray-300 mb-2">
-                    Driving License Category
-                  </label>
-                  <select
-                    name="driving_category"
-                    defaultValue={currentVehicle?.driving_category || "B"}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="A">Category A</option>
-                    <option value="B">Category B</option>
-                    <option value="B1">Category B1</option>
-                    <option value="C">Category C</option>
-                    <option value="D">Category D</option>
-                    <option value="D1">Category D1</option>
-                    <option value="E">Category E</option>
-                    <option value="F">Category F</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {(imagePreview || currentVehicle?.image_base64) && (
-              <div className="mt-4 flex justify-center">
-                <img
-                  src={imagePreview || currentVehicle?.image_base64}
-                  alt="Vehicle Preview"
-                  className="w-40 h-40 object-cover rounded"
-                />
-              </div>
-            )}
-
-            <div className="flex justify-end space-x-2 mt-6">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsModalOpen(false);
-                  setSelectedImage(null);
-                  setImagePreview(null);
-                }}
-                className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-              >
-                {currentVehicle ? "Update" : "Add"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    );
-  };
-
-  const renderSummaryCards = () => {
-    const stats = getSummaryStats();
+  // Description Modal Component
+  const DescriptionModal = ({ isOpen, onClose, description, title }) => {
+    if (!isOpen) return null;
 
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-gradient-to-r from-red-900 to-red-700 rounded-lg shadow-md p-4 border border-red-800">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-red-200 text-sm">Total Vehicles</p>
-              <h3 className="text-white text-2xl font-bold">
-                {stats.totalVehicles}
-              </h3>
-            </div>
-            <div className="bg-red-800 p-3 rounded-full">
-              <FontAwesomeIcon icon={faTruck} className="text-white text-xl" />
-            </div>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+        <div className="bg-gray-800 rounded-lg shadow-lg border border-gray-700 w-full max-w-lg">
+          <div className="flex justify-between items-center border-b border-gray-700 p-4">
+            <h3 className="text-xl font-semibold text-orange-400">{title}</h3>
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-white transition-colors"
+            >
+              <FontAwesomeIcon icon={faTimes} size="lg" />
+            </button>
           </div>
-        </div>
-
-        <div className="bg-gradient-to-r from-blue-900 to-blue-700 rounded-lg shadow-md p-4 border border-blue-800">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-200 text-sm">Avg. Weight Capacity</p>
-              <h3 className="text-white text-2xl font-bold">
-                {stats.avgWeight} kg
-              </h3>
-            </div>
-            <div className="bg-blue-800 p-3 rounded-full">
-              <FontAwesomeIcon icon={faWeight} className="text-white text-xl" />
-            </div>
+          <div className="p-6 max-h-96 overflow-y-auto">
+            <p className="text-gray-300 whitespace-pre-wrap">{description}</p>
           </div>
-        </div>
-
-        <div className="bg-gradient-to-r from-green-900 to-green-700 rounded-lg shadow-md p-4 border border-green-800">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-200 text-sm">Vehicle Types</p>
-              <h3 className="text-white text-2xl font-bold">
-                {stats.uniqueTypes}
-              </h3>
-            </div>
-            <div className="bg-green-800 p-3 rounded-full">
-              <FontAwesomeIcon icon={faTags} className="text-white text-xl" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-r from-purple-900 to-purple-700 rounded-lg shadow-md p-4 border border-purple-800">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-purple-200 text-sm">Most Common Type</p>
-              <h3 className="text-white text-xl font-bold">
-                {stats.mostCommonType}
-              </h3>
-            </div>
-            <div className="bg-purple-800 p-3 rounded-full">
-              <FontAwesomeIcon
-                icon={faInfoCircle}
-                className="text-white text-xl"
-              />
-            </div>
+          <div className="flex justify-end p-4 border-t border-gray-700">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 transition-colors"
+            >
+              {t("close")}
+            </button>
           </div>
         </div>
       </div>
     );
   };
 
-  const renderFilterDrawer = () => {
-    const filterOptions = getFilterOptions();
-
-    return (
-      <div
-        className={`fixed inset-y-0 right-0 z-40 w-80 bg-gray-900 border-l border-gray-700 shadow-xl transition-transform duration-300 transform ${
-          isFilterDrawerOpen ? "translate-x-0" : "translate-x-full"
-        }`}
-      >
-        <div className="p-4 border-b border-gray-700">
-          <div className="flex justify-between items-center">
-            <h3 className="text-red-400 font-semibold flex items-center">
-              <FontAwesomeIcon icon={faFilter} className="mr-2" />
-              Advanced Filters
-            </h3>
-            <button
-              onClick={() => setIsFilterDrawerOpen(false)}
-              className="text-gray-400 hover:text-white"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-
-        <div className="overflow-y-auto h-full pb-20">
-          <div className="p-4">
-            <div className="mb-6">
-              <h4 className="text-gray-300 font-medium mb-2">Vehicle Type</h4>
-              <div className="space-y-2">
-                {filterOptions.types.map((type) => (
-                  <label key={type} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={activeFilters.type.includes(type)}
-                      onChange={() => handleFilterChange("type", type)}
-                      className="mr-2 text-red-600 rounded focus:ring-red-500 h-4 w-4"
-                    />
-                    <span className="text-gray-300">{type}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <h4 className="text-gray-300 font-medium mb-2">
-                Relocation Size
-              </h4>
-              <div className="space-y-2">
-                {filterOptions.relocationSizes.map((size) => (
-                  <label key={size} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={activeFilters.relocationSize.includes(size)}
-                      onChange={() =>
-                        handleFilterChange("relocationSize", size)
-                      }
-                      className="mr-2 text-red-600 rounded focus:ring-red-500 h-4 w-4"
-                    />
-                    <span className="text-gray-300 capitalize">{size}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <h4 className="text-gray-300 font-medium mb-2">
-                Driving Category
-              </h4>
-              <div className="space-y-2">
-                {filterOptions.drivingCategories.map((category) => (
-                  <label key={category} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={activeFilters.drivingCategory.includes(category)}
-                      onChange={() =>
-                        handleFilterChange("drivingCategory", category)
-                      }
-                      className="mr-2 text-red-600 rounded focus:ring-red-500 h-4 w-4"
-                    />
-                    <span className="text-gray-300">Category {category}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <h4 className="text-gray-300 font-medium mb-2">
-                Weight Range (kg)
-              </h4>
-              <div className="space-y-2">
-                {filterOptions.weightRanges.map((range) => {
-                  const [min, max] = range.split("-");
-                  return (
-                    <label key={range} className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={activeFilters.weightRange.includes(range)}
-                        onChange={() =>
-                          handleFilterChange("weightRange", range)
-                        }
-                        className="mr-2 text-red-600 rounded focus:ring-red-500 h-4 w-4"
-                      />
-                      <span className="text-gray-300">
-                        {min} - {max} kg
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gray-900 border-t border-gray-700">
-          <div className="flex space-x-2">
-            <button
-              onClick={resetFilters}
-              className="flex-1 px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
-            >
-              Reset
-            </button>
-            <button
-              onClick={() => setIsFilterDrawerOpen(false)}
-              className="flex-1 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-            >
-              Apply
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+  const openDescriptionModal = (spec) => {
+    setSelectedDescription({
+      title: spec.name,
+      description: spec.description || t("noDescription"),
+    });
+    setIsDescriptionModalOpen(true);
   };
 
   return (
     <ErrorBoundary>
       <div className="p-4 bg-gray-800 min-h-screen">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-6 p-4 bg-gray-900 rounded-lg shadow-lg border border-gray-700">
-            <h1 className="text-center text-red-500 font-bold text-xl mb-2">
-              Manage Vehicles
+          <div className="mb-6 p-6 bg-gray-900 rounded-lg shadow-lg border border-gray-700 text-center">
+            <h1 className="text-orange-500 font-bold text-2xl mb-2">
+              {t("Manage Specializations")}
             </h1>
-            <p className="text-center text-gray-400 text-sm">
-              View, edit and manage vehicle fleet from a central dashboard
+            <p className="text-gray-400 text-sm max-w-2xl mx-auto">
+              {t("viewEditManageSpecializations")}
             </p>
           </div>
 
@@ -886,264 +484,680 @@ function Admin_Manage_Vehicles() {
               className={`text-center py-3 px-4 mb-6 rounded-lg shadow-md ${
                 messageType === "success"
                   ? "bg-green-900 text-green-100"
-                  : "bg-red-900 text-red-100"
+                  : "bg-orange-900 text-orange-100"
               }`}
             >
               {message}
             </div>
           )}
 
-          {renderSummaryCards()}
+          {/* Summary Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <SummaryCard
+              icon={faLayerGroup}
+              title="totalSpecializations"
+              value={summaryMetrics.total}
+              bgColor="bg-gray-900"
+              textColor="text-blue-400"
+            />
+            <SummaryCard
+              icon={faCheck}
+              title="activeSpecializations"
+              value={summaryMetrics.active}
+              bgColor="bg-gray-900"
+              textColor="text-green-400"
+            />
+            <SummaryCard
+              icon={faTimes}
+              title="inactiveSpecializations"
+              value={summaryMetrics.inactive}
+              bgColor="bg-gray-900"
+              textColor="text-red-400"
+            />
+            <SummaryCard
+              icon={faCalendarAlt}
+              title="newSpecializations30Days"
+              value={summaryMetrics.newLast30Days}
+              bgColor="bg-gray-900"
+              textColor="text-yellow-400"
+            />
+          </div>
 
-          <div className="flex flex-col lg:flex-row gap-6">
-            <div className="w-full lg:w-2/3">
-              <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-700 mb-6">
-                <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
-                  <div className="flex items-center">
-                    <span className="text-red-400 flex items-center">
-                      <FontAwesomeIcon icon={faTruck} className="mr-2" />
-                      <span className="font-semibold">Total Vehicles:</span>
-                      <span className="ml-2 px-3 py-1 bg-red-600 text-white rounded-full">
-                        {filteredData.length}
-                      </span>
-                    </span>
+          {/* Action Bar - Centered */}
+          <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-700 mb-6">
+            <div className="flex flex-col items-center gap-4 mb-6">
+              <div className="text-orange-400 flex items-center text-lg mb-2">
+                <FontAwesomeIcon icon={faLayerGroup} className="mr-2" />
+                <span className="font-semibold">
+                  {t("filteredSpecializations")}:
+                </span>
+                <span className="ml-2 px-3 py-1 bg-orange-600 text-white rounded-full">
+                  {filteredSortedData.length}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl">
+                <div className="relative col-span-1 sm:col-span-2">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <FontAwesomeIcon
+                      icon={faSearch}
+                      className="text-gray-400"
+                    />
                   </div>
+                  <input
+                    type="text"
+                    placeholder={t("searchSpecializations")}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 pr-4 py-2 w-full text-gray-300 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600"
+                  />
+                </div>
 
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <FontAwesomeIcon
-                          icon={faSearch}
-                          className="text-gray-400"
+                <div className="relative">
+                  <button
+                    onClick={() => setFilterMenuVisible(!filterMenuVisible)}
+                    className="py-2 bg-indigo-600 px-4 rounded-lg text-white flex items-center justify-center hover:bg-indigo-700 transition duration-200 w-full"
+                  >
+                    <FontAwesomeIcon icon={faFilter} className="mr-2" />
+                    {t("filters")}
+                  </button>
+                  {filterMenuVisible && (
+                    <div className="absolute right-0 mt-2 bg-gray-800 text-gray-200 shadow-lg rounded-lg p-4 z-10 border border-gray-700 w-64">
+                      <h4 className="font-semibold mb-3 pb-2 border-b border-gray-700">
+                        {t("advancedFilters")}
+                      </h4>
+
+                      <div className="mb-3">
+                        <label className="block text-sm font-medium mb-1">
+                          {t("status")}
+                        </label>
+                        <select
+                          value={filters.active}
+                          onChange={(e) =>
+                            setFilters({ ...filters, active: e.target.value })
+                          }
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                        >
+                          <option value="">{t("allStatuses")}</option>
+                          <option value="true">{t("active")}</option>
+                          <option value="false">{t("inactive")}</option>
+                        </select>
+                      </div>
+
+                      <div className="mb-3">
+                        <label className="block text-sm font-medium mb-1">
+                          {t("fromDate")}
+                        </label>
+                        <input
+                          type="date"
+                          value={filters.dateFrom}
+                          onChange={(e) =>
+                            setFilters({ ...filters, dateFrom: e.target.value })
+                          }
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
                         />
                       </div>
-                      <input
-                        type="text"
-                        placeholder="Search vehicles..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10 pr-4 py-2 w-full text-gray-300 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600"
-                      />
-                    </div>
 
-                    <button
-                      onClick={() => setIsFilterDrawerOpen(true)}
-                      className="py-2 bg-gray-700 px-4 rounded-lg text-white flex items-center justify-center hover:bg-gray-600 transition duration-200 w-full sm:w-auto"
-                    >
-                      <FontAwesomeIcon icon={faFilter} className="mr-2" />
-                      Filters
-                      {Object.values(activeFilters).flat().length > 0 && (
-                        <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-600 rounded-full">
-                          {Object.values(activeFilters).flat().length}
-                        </span>
-                      )}
-                    </button>
+                      <div className="mb-3">
+                        <label className="block text-sm font-medium mb-1">
+                          {t("toDate")}
+                        </label>
+                        <input
+                          type="date"
+                          value={filters.dateTo}
+                          onChange={(e) =>
+                            setFilters({ ...filters, dateTo: e.target.value })
+                          }
+                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                        />
+                      </div>
 
-                    <div className="relative">
-                      <button
-                        onClick={() =>
-                          setDownloadMenuVisible(!downloadMenuVisible)
-                        }
-                        className="py-2 bg-red-600 px-4 rounded-lg text-white flex items-center justify-center hover:bg-red-700 transition duration-200 w-full sm:w-auto"
-                      >
-                        <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                        Export
-                      </button>
-                      {downloadMenuVisible && (
-                        <div className="absolute right-0 mt-2 bg-gray-800 text-gray-200 shadow-lg rounded-lg p-2 z-10 border border-gray-700 w-32">
-                          {Object.keys(handleDownload).map((format) => (
-                            <button
-                              key={format}
-                              onClick={() => {
-                                handleDownload[format]();
-                                setDownloadMenuVisible(false);
-                              }}
-                              className="block w-full px-4 py-2 text-left hover:bg-gray-700 rounded transition"
-                            >
-                              {format}
-                            </button>
-                          ))}
+                      <div className="mb-3">
+                        <label className="block text-sm font-medium mb-1">
+                          {t("sortBy")}
+                        </label>
+                        <div className="flex gap-2">
+                          <select
+                            value={filters.sortField}
+                            onChange={(e) =>
+                              setFilters({
+                                ...filters,
+                                sortField: e.target.value,
+                              })
+                            }
+                            className="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                          >
+                            <option value="created_at">
+                              {t("dateCreated")}
+                            </option>
+                            <option value="name">{t("name")}</option>
+                            <option value="active">{t("status")}</option>
+                          </select>
+                          <button
+                            onClick={() =>
+                              setFilters({
+                                ...filters,
+                                sortDirection:
+                                  filters.sortDirection === "asc"
+                                    ? "desc"
+                                    : "asc",
+                              })
+                            }
+                            className="px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg hover:bg-gray-600"
+                            title={
+                              filters.sortDirection === "asc"
+                                ? t("ascending")
+                                : t("descending")
+                            }
+                          >
+                            <FontAwesomeIcon
+                              icon={
+                                filters.sortDirection === "asc"
+                                  ? faSortAmountUp
+                                  : faSortAmountDown
+                              }
+                            />
+                          </button>
                         </div>
-                      )}
+                      </div>
+
+                      <div className="flex justify-between mt-4">
+                        <button
+                          onClick={() => {
+                            setFilters({
+                              active: "",
+                              dateFrom: "",
+                              dateTo: "",
+                              sortField: "created_at",
+                              sortDirection: "desc",
+                            });
+                            setFilterMenuVisible(false);
+                          }}
+                          className="px-3 py-1 bg-gray-700 text-gray-300 rounded hover:bg-gray-600 text-sm"
+                        >
+                          {t("reset")}
+                        </button>
+                        <button
+                          onClick={() => setFilterMenuVisible(false)}
+                          className="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 text-sm"
+                        >
+                          {t("apply")}
+                        </button>
+                      </div>
                     </div>
-
-                    <button
-                      onClick={() => {
-                        setCurrentVehicle(null);
-                        openModal();
-                      }}
-                      className="py-2 bg-blue-600 px-4 rounded-lg text-white flex items-center justify-center hover:bg-blue-700 transition duration-200 w-full sm:w-auto"
-                    >
-                      <FontAwesomeIcon icon={faPlus} className="mr-2" />
-                      Add Vehicle
-                    </button>
-                  </div>
+                  )}
                 </div>
 
-                <div className="overflow-x-auto rounded-lg shadow-md border border-gray-700">
-                  <table
-                    id="vehicle-table"
-                    className="w-full text-sm text-left"
+                <div className="relative">
+                  <button
+                    onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
+                    className="py-2 bg-orange-600 px-4 rounded-lg text-white flex items-center justify-center hover:bg-orange-700 transition duration-200 w-full"
                   >
-                    <thead className="text-xs uppercase bg-red-600 text-white">
-                      <tr>
-                        <th className="px-6 py-3 rounded-tl-lg">#</th>
-                        <th className="px-6 py-3">Image</th>
-                        <th className="px-6 py-3">Type</th>
-                        <th className="px-6 py-3">Relocation Size</th>
-                        <th className="px-6 py-3">Vehicle Model</th>
-                        <th className="px-6 py-3">Plate Number</th>
-                        <th className="px-6 py-3">Driving Category</th>
-                        <th className="px-6 py-3">Total Weight (kg)</th>
-                        <th className="px-6 py-3">Created Date</th>
-                        <th className="px-6 py-3 rounded-tr-lg">Actions</th>
+                    <FontAwesomeIcon icon={faDownload} className="mr-2" />
+                    {t("export")}
+                  </button>
+                  {downloadMenuVisible && (
+                    <div className="absolute right-0 mt-2 bg-gray-800 text-gray-200 shadow-lg rounded-lg p-2 z-10 border border-gray-700 w-32">
+                      {Object.keys(handleDownload).map((format) => (
+                        <button
+                          key={format}
+                          onClick={() => {
+                            handleDownload[format]();
+                            setDownloadMenuVisible(false);
+                          }}
+                          className="block w-full px-4 py-2 text-left hover:bg-gray-700 rounded transition"
+                        >
+                          {format}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                className="py-2 bg-blue-600 px-6 rounded-lg text-white flex items-center justify-center hover:bg-blue-700 transition duration-200"
+              >
+                <FontAwesomeIcon icon={faPlus} className="mr-2" />
+                {t("addSpecialization")}
+              </button>
+            </div>
+
+            {/* Active Filters Display */}
+            {(filters.active || filters.dateFrom || filters.dateTo) && (
+              <div className="flex flex-wrap justify-center gap-2 mb-4 bg-gray-800 p-3 rounded-lg border border-gray-700">
+                <span className="text-gray-400 text-sm">
+                  {t("activeFilters")}:
+                </span>
+                {filters.active && (
+                  <span className="px-2 py-1 bg-indigo-900 text-indigo-200 text-xs rounded-full flex items-center">
+                    {t("status")}:{" "}
+                    {filters.active === "true" ? t("active") : t("inactive")}
+                    <button
+                      className="ml-1 text-indigo-300 hover:text-indigo-100"
+                      onClick={() => setFilters({ ...filters, active: "" })}
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {filters.dateFrom && (
+                  <span className="px-2 py-1 bg-indigo-900 text-indigo-200 text-xs rounded-full flex items-center">
+                    {t("from")}:{" "}
+                    {new Date(filters.dateFrom).toLocaleDateString()}
+                    <button
+                      className="ml-1 text-indigo-300 hover:text-indigo-100"
+                      onClick={() => setFilters({ ...filters, dateFrom: "" })}
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {filters.dateTo && (
+                  <span className="px-2 py-1 bg-indigo-900 text-indigo-200 text-xs rounded-full flex items-center">
+                    {t("to")}: {new Date(filters.dateTo).toLocaleDateString()}
+                    <button
+                      className="ml-1 text-indigo-300 hover:text-indigo-100"
+                      onClick={() => setFilters({ ...filters, dateTo: "" })}
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                <button
+                  className="px-2 py-1 text-xs text-gray-300 hover:text-gray-100 underline"
+                  onClick={() =>
+                    setFilters({
+                      active: "",
+                      dateFrom: "",
+                      dateTo: "",
+                      sortField: "created_at",
+                      sortDirection: "desc",
+                    })
+                  }
+                >
+                  {t("clearAll")}
+                </button>
+              </div>
+            )}
+
+            <div className="overflow-x-auto rounded-lg shadow-md border border-gray-700">
+              <table
+                id="specialization-table"
+                className="w-full text-sm text-left"
+              >
+                <thead className="text-xs uppercase bg-orange-800 text-white">
+                  <tr>
+                    <th className="px-6 py-3 rounded-tl-lg">#</th>
+                    <th className="px-6 py-3">
+                      <div className="flex items-center">
+                        <FontAwesomeIcon icon={faLayerGroup} className="mr-2" />
+                        {t("name")}
+                      </div>
+                    </th>
+                    <th className="px-6 py-3">
+                      <div className="flex items-center">
+                        <FontAwesomeIcon icon={faInfoCircle} className="mr-2" />
+                        {t("description")}
+                      </div>
+                    </th>
+                    <th className="px-6 py-3">
+                      <div className="flex items-center">
+                        <FontAwesomeIcon icon={faCheck} className="mr-2" />
+                        {t("status")}
+                      </div>
+                    </th>
+                    <th className="px-6 py-3">
+                      <div className="flex items-center">
+                        <FontAwesomeIcon icon={faUserShield} className="mr-2" />
+                        {t("createdBy")}
+                      </div>
+                    </th>
+                    <th className="px-6 py-3">
+                      <div className="flex items-center">
+                        <FontAwesomeIcon
+                          icon={faCalendarAlt}
+                          className="mr-2"
+                        />
+                        {t("createdDate")}
+                      </div>
+                    </th>
+                    <th className="px-6 py-3 rounded-tr-lg">{t("actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentItems.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan="7"
+                        className="text-center py-8 text-gray-400 bg-gray-800"
+                      >
+                        <div className="flex flex-col items-center">
+                          <FontAwesomeIcon
+                            icon={faLayerGroup}
+                            className="text-4xl mb-3 text-gray-600"
+                          />
+                          <p>{t("noSpecializationsFound")}</p>
+                          {(filters.active ||
+                            filters.dateFrom ||
+                            filters.dateTo ||
+                            searchQuery) && (
+                            <button
+                              onClick={() => {
+                                setFilters({
+                                  active: "",
+                                  dateFrom: "",
+                                  dateTo: "",
+                                  sortField: "created_at",
+                                  sortDirection: "desc",
+                                });
+                                setSearchQuery("");
+                              }}
+                              className="mt-2 text-indigo-400 hover:underline"
+                            >
+                              {t("clearAllFilters")}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    currentItems.map((spec, index) => (
+                      <tr
+                        key={spec.id}
+                        className="bg-gray-800 border-b border-gray-700 hover:bg-gray-700 transition duration-200"
+                      >
+                        <td className="px-6 py-4 text-gray-300">
+                          {(currentPage - 1) * itemsPerPage + index + 1}
+                        </td>
+                        <td className="px-6 py-4 text-gray-300 font-medium">
+                          {spec.name}
+                        </td>
+                        <td className="px-6 py-4 text-gray-300">
+                          <div className="flex items-center">
+                            {spec.description ? (
+                              <>
+                                <span>
+                                  {spec.description.substring(0, 10)}
+                                  {spec.description.length > 10 ? "..." : ""}
+                                </span>
+                                <button
+                                  onClick={() => openDescriptionModal(spec)}
+                                  className="ml-2 text-blue-400 hover:text-blue-300 transition-colors"
+                                  title={t("viewFullDescription")}
+                                >
+                                  <FontAwesomeIcon icon={faEye} />
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-gray-500 italic">
+                                {t("noDescription")}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(
+                              spec.active
+                            )}`}
+                          >
+                            <FontAwesomeIcon
+                              icon={getStatusIcon(spec.active)}
+                              className="mr-1"
+                            />
+                            {spec.active ? t("active") : t("inactive")}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-gray-300">
+                          {spec.created_by ? (
+                            spec.created_by.email
+                          ) : (
+                            <span className="text-gray-500 italic">
+                              {t("unknown")}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 text-gray-300">
+                          {new Date(spec.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex space-x-2">
+                            <button
+                              onClick={() => openEditModal(spec)}
+                              className="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+                            >
+                              <FontAwesomeIcon icon={faEdit} />
+                            </button>
+                            <button
+                              onClick={() => confirmDelete(spec.id)}
+                              className="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition"
+                            >
+                              <FontAwesomeIcon icon={faTrash} />
+                            </button>
+                          </div>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {currentVehicles.length === 0 ? (
-                        <tr>
-                          <td
-                            colSpan="5"
-                            className="text-center py-8 text-gray-400 bg-gray-800"
-                          >
-                            <div className="flex flex-col items-center">
-                              <FontAwesomeIcon
-                                icon={faTruck}
-                                className="text-4xl mb-3 text-gray-600"
-                              />
-                              <p>No vehicles found matching your criteria</p>
-                            </div>
-                          </td>
-                        </tr>
-                      ) : (
-                        currentVehicles.map((vehicle, index) => (
-                          <tr
-                            key={vehicle.id}
-                            className="bg-gray-800 border-b border-gray-700 hover:bg-gray-700 transition duration-200"
-                          >
-                            <td className="px-6 py-4 text-gray-300">
-                              {index + 1}
-                            </td>
-                            <td className="px-6 py-4">
-                              {vehicle.image_base64 ? (
-                                <img
-                                  src={vehicle.image_base64}
-                                  alt={`${vehicle.type} vehicle`}
-                                  className="w-16 h-16 object-cover rounded"
-                                />
-                              ) : (
-                                <div className="w-16 h-16 bg-gray-700 rounded flex items-center justify-center text-gray-400">
-                                  No Image
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-6 py-4 text-gray-300">
-                              {vehicle.type}
-                            </td>
-                            <td className="px-6 py-4 text-gray-300 capitalize">
-                              {vehicle.relocation_size}
-                            </td>
-                            <td className="px-6 py-4 text-gray-300">
-                              {vehicle.vehicle_model || "N/A"}
-                            </td>
-                            <td className="px-6 py-4 text-gray-300">
-                              {vehicle.plate_number || "N/A"}
-                            </td>
-                            <td className="px-6 py-4 text-gray-300">
-                              {vehicle.driving_category}
-                            </td>
-                            <td className="px-6 py-4 text-gray-300">
-                              {vehicle.total_weight_to_carry} kg
-                            </td>
-                            <td className="px-6 py-4 text-gray-300">
-                              {new Date(
-                                vehicle.created_date
-                              ).toLocaleDateString()}
-                            </td>
-                            <td className="px-6 py-4">
-                              <div className="flex space-x-3">
-                                <button
-                                  onClick={() => {
-                                    setCurrentVehicle(vehicle);
-                                    openModal(vehicle);
-                                  }}
-                                  className="text-blue-400 hover:text-blue-300 transition"
-                                >
-                                  <FontAwesomeIcon icon={faEdit} />
-                                </button>
-                                <button
-                                  onClick={() => handleDelete(vehicle.id)}
-                                  className="text-red-400 hover:text-red-300 transition"
-                                >
-                                  <FontAwesomeIcon icon={faTrash} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Controls */}
+            {filteredSortedData.length > 0 && (
+              <div className="flex flex-col sm:flex-row justify-between items-center mt-6 bg-gray-900 p-4 rounded-lg border border-gray-700 text-gray-300">
+                <div className="mb-4 sm:mb-0">
+                  <span className="text-sm">
+                    {t("showing")} {(currentPage - 1) * itemsPerPage + 1}{" "}
+                    {t("to")}{" "}
+                    {Math.min(
+                      currentPage * itemsPerPage,
+                      filteredSortedData.length
+                    )}{" "}
+                    {t("of")} {filteredSortedData.length} {t("entries")}
+                  </span>
                 </div>
 
-                <div className="flex flex-col sm:flex-row justify-between items-center mt-6 gap-4">
-                  <div className="flex items-center">
-                    <span className="mr-2 text-gray-300">Rows per page:</span>
+                <div className="flex items-center space-x-4">
+                  <div className="mr-4">
+                    <label className="text-sm mr-2">{t("itemsPerPage")}:</label>
                     <select
-                      value={vehiclesPerPage}
-                      onChange={(e) =>
-                        setVehiclesPerPage(Number(e.target.value))
-                      }
-                      className="border border-gray-700 rounded-lg px-3 py-2 bg-gray-800 text-gray-300 focus:outline-none focus:ring-2 focus:ring-red-600"
+                      value={itemsPerPage}
+                      onChange={(e) => {
+                        setItemsPerPage(Number(e.target.value));
+                        setCurrentPage(1);
+                      }}
+                      className="bg-gray-800 border border-gray-700 text-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                     >
-                      {[5, 10, 30, 50, 100].map((option) => (
-                        <option key={option} value={option}>
-                          {option}
+                      {[5, 10, 25, 50].map((size) => (
+                        <option key={size} value={size}>
+                          {size}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  <div className="flex items-center space-x-2">
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={() => setCurrentPage(1)}
+                      disabled={currentPage === 1}
+                      className={`px-3 py-1 rounded ${
+                        currentPage === 1
+                          ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                          : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                      }`}
+                    >
+                      &laquo;
+                    </button>
+                    <button
+                      onClick={() => setCurrentPage(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className={`px-3 py-1 rounded ${
+                        currentPage === 1
+                          ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                          : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                      }`}
+                    >
+                      &lt;
+                    </button>
+
+                    {/* Page numbers */}
+                    {Array.from(
+                      {
+                        length: Math.min(
+                          5,
+                          Math.ceil(filteredSortedData.length / itemsPerPage)
+                        ),
+                      },
+                      (_, i) => {
+                        const pageNum = i + 1;
+                        const isWithinRange =
+                          currentPage - 2 <= pageNum &&
+                          pageNum <= currentPage + 2;
+                        const isFirstPage = pageNum === 1;
+                        const isLastPage =
+                          pageNum ===
+                          Math.ceil(filteredSortedData.length / itemsPerPage);
+
+                        if (isWithinRange || isFirstPage || isLastPage) {
+                          return (
+                            <button
+                              key={pageNum}
+                              onClick={() => setCurrentPage(pageNum)}
+                              className={`w-8 h-8 flex items-center justify-center rounded ${
+                                currentPage === pageNum
+                                  ? "bg-orange-600 text-white"
+                                  : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                              }`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        } else if (
+                          pageNum === currentPage - 3 ||
+                          pageNum === currentPage + 3
+                        ) {
+                          return (
+                            <span
+                              key={pageNum}
+                              className="w-8 h-8 flex items-center justify-center text-gray-500"
+                            >
+                              ...
+                            </span>
+                          );
+                        }
+                        return null;
+                      }
+                    )}
+
+                    <button
+                      onClick={() => setCurrentPage(currentPage + 1)}
+                      disabled={
+                        currentPage >=
+                        Math.ceil(filteredSortedData.length / itemsPerPage)
+                      }
+                      className={`px-3 py-1 rounded ${
+                        currentPage >=
+                        Math.ceil(filteredSortedData.length / itemsPerPage)
+                          ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                          : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                      }`}
+                    >
+                      &gt;
+                    </button>
                     <button
                       onClick={() =>
-                        setCurrentPage((prev) => Math.max(1, prev - 1))
+                        setCurrentPage(
+                          Math.ceil(filteredSortedData.length / itemsPerPage)
+                        )
                       }
-                      disabled={currentPage === 1}
-                      className="px-4 py-2 bg-gray-700 text-white rounded-lg disabled:opacity-50 hover:bg-gray-600 transition disabled:cursor-not-allowed"
-                    >
-                      Previous
-                    </button>
-                    <span className="px-4 py-2 bg-red-600 text-white rounded-lg">
-                      Page {currentPage}
-                    </span>
-                    <button
-                      onClick={() => setCurrentPage((prev) => prev + 1)}
                       disabled={
-                        currentPage * vehiclesPerPage >= filteredData.length
+                        currentPage >=
+                        Math.ceil(filteredSortedData.length / itemsPerPage)
                       }
-                      className="px-4 py-2 bg-gray-700 text-white rounded-lg disabled:opacity-50 hover:bg-gray-600 transition disabled:cursor-not-allowed"
+                      className={`px-3 py-1 rounded ${
+                        currentPage >=
+                        Math.ceil(filteredSortedData.length / itemsPerPage)
+                          ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                          : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+                      }`}
                     >
-                      Next
+                      &raquo;
                     </button>
                   </div>
                 </div>
               </div>
+            )}
+          </div>
+
+          {/* Analytics Section */}
+          <div className="mt-8">
+            <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-700 mb-6">
+              <h2 className="text-xl font-bold text-orange-500 mb-4 flex items-center">
+                <FontAwesomeIcon icon={faChartPie} className="mr-2" />
+                {t("specializationAnalytics")}
+              </h2>
+
+              {specializationData.length > 0 ? (
+                renderCharts()
+              ) : (
+                <div className="text-center py-8 text-gray-400">
+                  <FontAwesomeIcon
+                    icon={faChartPie}
+                    className="text-4xl mb-3 text-gray-600"
+                  />
+                  <p>{t("noDataForCharts")}</p>
+                </div>
+              )}
             </div>
-            {renderCharts()}
           </div>
         </div>
-        {renderFilterDrawer()}
-        {isFilterDrawerOpen && (
-          <div
-            className="fixed inset-0 bg-black bg-opacity-50 z-30"
-            onClick={() => setIsFilterDrawerOpen(false)}
-          ></div>
+        {/* Add Modal */}
+        {isAddModalOpen && (
+          <AddSpecializationModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
+            onSuccess={handleAddSuccess}
+            token={token}
+          />
         )}
-        {renderModal()}
+
+        {/* Edit Modal */}
+        {isEditModalOpen && selectedSpecialization && (
+          <EditSpecializationModal
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+            onSuccess={handleEditSuccess}
+            specialization={selectedSpecialization}
+            token={token}
+          />
+        )}
+
+        {/* Delete Confirmation Modal */}
+        {isDeleteModalOpen && (
+          <ConfirmationModal
+            isOpen={isDeleteModalOpen}
+            onClose={() => setIsDeleteModalOpen(false)}
+            onConfirm={handleDelete}
+            title={t("deleteSpecialization")}
+            message={t("deleteSpecializationConfirmation")}
+          />
+        )}
+
+        {/* Description Modal */}
+        {isDescriptionModalOpen && (
+          <DescriptionModal
+            isOpen={isDescriptionModalOpen}
+            onClose={() => setIsDescriptionModalOpen(false)}
+            title={selectedDescription.title}
+            description={selectedDescription.description}
+          />
+        )}
       </div>
     </ErrorBoundary>
   );
 }
 
-export default Admin_Manage_Vehicles;
+export default Specializations;

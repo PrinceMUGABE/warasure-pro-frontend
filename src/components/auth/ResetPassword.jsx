@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, CheckCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
-import loginImage from "../../assets/pictures/driving3.jpg";
+import loginImage from "../../assets/pictures/legal2.jpeg";
+import { useTranslation } from "react-i18next";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ const ResetPassword = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const { t } = useTranslation();
 
   const getCsrfToken = () => {
     let csrfToken = null;
@@ -58,19 +60,19 @@ const ResetPassword = () => {
 
     if (!validateEmail(formData.email)) {
       setIsLoading(false);
-      setError('Please enter a valid email address.');
+      setError(t('emailValidationError'));
       return;
     }
 
     if (!validatePassword(formData.new_password)) {
       setIsLoading(false);
-      setError('Password must be at least 5 characters long, contain a special character, an uppercase letter, a lowercase letter, and a number.');
+      setError(t('passwordRequirements'));
       return;
     }
 
     if (!passwordsMatch()) {
       setIsLoading(false);
-      setError('Passwords do not match.');
+      setError(t('passwordsDoNotMatch'));
       return;
     }
 
@@ -91,27 +93,27 @@ const ResetPassword = () => {
       setIsLoading(false);
 
       if (response.data.message === "Password reset successfully. A confirmation has been sent to your email.") {
-        setMessage('Password reset successfully. Redirecting to login...');
+        setMessage(t('passwordResetSuccess'));
         setTimeout(() => {
           navigate('/login');
         }, 2000);
       } else {
-        setError('An unexpected response was received.');
+        setError(t('unexpectedResponse'));
       }
     } catch (error) {
       setIsLoading(false);
       if (error.response) {
         if (error.response.status === 404) {
-          setError('Email address not found.');
+          setError(t('emailNotFound'));
         } else if (error.response.data && error.response.data.error) {
           setError(error.response.data.error);
         } else {
-          setError('An error occurred. Please try again.');
+          setError(t('generalError'));
         }
       } else if (error.request) {
-        setError('No response from server. Please check your connection.');
+        setError(t('noServerResponse'));
       } else {
-        setError('Error setting up the request. Please try again.');
+        setError(t('requestSetupError'));
       }
     }
   };
@@ -132,22 +134,22 @@ const ResetPassword = () => {
       <div className="container mx-auto max-w-md z-10">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-white mb-2">
-            Reset Your Password
+            {t('resetYourPassword')}
           </h2>
           <p className="text-gray-300 max-w-md mx-auto">
-            Enter your email and create a new secure password
+            {t('resetPasswordPrompt')}
           </p>
         </div>
 
         <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-red-600 text-white">
-            <h3 className="text-xl font-semibold">Password Recovery</h3>
-            <p className="text-gray-100 mt-1">We'll send a confirmation to your email</p>
+          <div className="p-6 bg-blue-600 text-white">
+            <h3 className="text-xl font-semibold">{t('passwordRecovery')}</h3>
+            <p className="text-gray-100 mt-1">{t('confirmationEmail')}</p>
           </div>
 
           <form className="p-6" onSubmit={handleSubmit}>
             {error && (
-              <div className="mb-5 p-3 rounded bg-red-900 text-red-100">
+              <div className="mb-5 p-3 rounded bg-blue-900 text-blue-100">
                 {error}
               </div>
             )}
@@ -161,7 +163,7 @@ const ResetPassword = () => {
 
             <div className="mb-4">
               <label className="block text-gray-300 mb-2 font-medium">
-                Email Address
+                {t('email')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -173,7 +175,7 @@ const ResetPassword = () => {
                   type="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="Enter your email address"
+                  placeholder={t('emailPlaceholder')}
                   className="w-full p-3 pl-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
                   required
                 />
@@ -182,7 +184,7 @@ const ResetPassword = () => {
 
             <div className="mb-4">
               <label className="block text-gray-300 mb-2 font-medium">
-                New Password
+                {t('newPassword')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -194,7 +196,7 @@ const ResetPassword = () => {
                   type={showNewPassword ? "text" : "password"}
                   value={formData.new_password}
                   onChange={handleChange}
-                  placeholder="Create a new password"
+                  placeholder={t('newPasswordPlaceholder')}
                   className="w-full p-3 pl-10 pr-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
                   required
                 />
@@ -210,13 +212,13 @@ const ResetPassword = () => {
                 </div>
               </div>
               <p className="mt-1 text-xs text-gray-400">
-                Must contain at least one uppercase letter, lowercase letter, number, and special character.
+                {t('passwordRequirementsHint')}
               </p>
             </div>
 
             <div className="mb-5">
               <label className="block text-gray-300 mb-2 font-medium">
-                Confirm Password
+                {t('confirmPassword')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -228,7 +230,7 @@ const ResetPassword = () => {
                   type={showConfirmPassword ? "text" : "password"}
                   value={formData.confirm_password}
                   onChange={handleChange}
-                  placeholder="Confirm your new password"
+                  placeholder={t('confirmPasswordPlaceholder')}
                   className="w-full p-3 pl-10 pr-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
                   required
                 />
@@ -247,7 +249,7 @@ const ResetPassword = () => {
 
             <button
               type="submit"
-              className="w-full p-3 bg-red-600 text-white rounded-md hover:bg-red-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
+              className="w-full p-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -256,7 +258,7 @@ const ResetPassword = () => {
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
               ) : (
-                "Reset Password"
+                t('resetPassword')
               )}
             </button>
 
@@ -266,7 +268,7 @@ const ResetPassword = () => {
                 className="text-gray-400 hover:text-white flex items-center justify-center gap-1"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to login
+                {t('backToLogin')}
               </Link>
             </div>
           </form>

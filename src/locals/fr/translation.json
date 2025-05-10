@@ -1,0 +1,97 @@
+{
+  "navbar": {
+    "home": "Accueil",
+    "findLawyer": "Trouver un Avocat",
+    "legalServices": "Services Juridiques",
+    "caseTracking": "Suivi des Affaires",
+    "contact": "Contact",
+    "login": "Se Connecter",
+    "getLegalHelp": "Obtenir de l'Aide Juridique"
+  },
+  "brand": {
+    "name": "FixLaw Chambers"
+  },
+  "hero": {
+    "title": "Services Juridiques Professionnels",
+    "subtitle": "Obtenez des conseils juridiques et une représentation par des experts",
+    "cta": "Consulter Maintenant"
+  },
+  "services": {
+    "title": "Nos Services Juridiques",
+    "subtitle": "Des solutions complètes pour vos besoins juridiques",
+    "familyLaw": "Droit de la Famille",
+    "criminalDefense": "Défense Pénale",
+    "corporateLaw": "Droit des Sociétés",
+    "realEstate": "Droit Immobilier",
+    "immigration": "Droit de l'Immigration",
+    "intellectualProperty": "Propriété Intellectuelle"
+  },
+  "contact": {
+    "title": "Contactez-Nous",
+    "name": "Nom",
+    "email": "Email",
+    "message": "Message",
+    "submit": "Envoyer"
+  },
+  "welcomeBack": "Bon retour",
+  "signInPrompt": "Connectez-vous pour accéder à votre compte et gérer vos services",
+  "accountLogin": "Connexion au compte",
+  "enterCredentials": "Entrez vos identifiants pour continuer",
+  "loginWith": "Se connecter avec",
+  "phone": "Téléphone",
+  "email": "E-mail",
+  "password": "Mot de passe",
+  "forgotPassword": "Mot de passe oublié ?",
+  "passwordPlaceholder": "Entrez votre mot de passe",
+  "phonePlaceholder": "ex. : 0781234567",
+  "emailPlaceholder": "ex. : exemple@gmail.com",
+  "signIn": "Se connecter",
+  "noAccount": "Vous n'avez pas de compte ?",
+  "signUpNow": "Inscrivez-vous maintenant",
+  "backToHome": "Retour à l'accueil",
+  "phoneValidationError": "Le numéro de téléphone doit comporter 10 chiffres et commencer par 078, 072, 079 ou 073.",
+  "emailValidationError": "L'e-mail doit être une adresse Gmail valide se terminant par @gmail.com.",
+  "passwordValidationError": "Le mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule, un chiffre et un caractère spécial.",
+  "invalidCredentialsError": "Téléphone/e-mail ou mot de passe invalide.",
+  "createAccount": "Créer un compte",
+  "signUpAccess": "Inscrivez-vous pour accéder à nos services et commencer",
+  "accountRegistration": "Enregistrement du compte",
+  "fillDetails": "Remplissez vos informations pour créer un compte",
+  "phoneNumber": "Numéro de téléphone",
+  "phoneError": "Le numéro de téléphone doit comporter 10 chiffres et commencer par 078, 079, 072 ou 073.",
+  "emailError": "Entrez une adresse e-mail valide.",
+  "passwordError": "Le mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule, un chiffre et un caractère spécial.",
+  "confirmPassword": "Confirmez le mot de passe",
+  "confirmPasswordPlaceholder": "Confirmez votre mot de passe",
+  "confirmPasswordError": "Les mots de passe ne correspondent pas.",
+  "signUp": "S'inscrire",
+  "alreadyAccount": "Vous avez déjà un compte ?",
+  "registrationSuccess": "Inscription réussie !",
+
+
+
+  "backToLogin": "Retour à la connexion",
+  
+
+  "invalidCredentials": "Identifiants invalides. Veuillez vérifier vos informations et réessayer",
+  "loginError": "Erreur de connexion",
+  "noDataError": "Aucune donnée retournée du serveur",
+  "unknownRoleError": "Rôle d'utilisateur inconnu",
+  
+  "resetYourPassword": "Réinitialiser Votre Mot de Passe",
+  "resetPasswordPrompt": "Entrez votre e-mail et créez un nouveau mot de passe sécurisé",
+  "passwordRecovery": "Récupération de Mot de Passe",
+  "confirmationEmail": "Nous enverrons une confirmation à votre e-mail",
+  "newPassword": "Nouveau Mot de Passe",
+  "newPasswordPlaceholder": "Créez un nouveau mot de passe",
+  "passwordRequirements": "Le mot de passe doit comporter au moins 5 caractères, contenir un caractère spécial, une lettre majuscule, une lettre minuscule et un chiffre",
+  "passwordRequirementsHint": "Doit contenir au moins une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial",
+  "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
+  "resetPassword": "Réinitialiser le Mot de Passe",
+  "passwordResetSuccess": "Mot de passe réinitialisé avec succès. Redirection vers la connexion...",
+  "unexpectedResponse": "Une réponse inattendue a été reçue",
+  "emailNotFound": "Adresse e-mail non trouvée",
+  "generalError": "Une erreur s'est produite. Veuillez réessayer",
+  "noServerResponse": "Aucune réponse du serveur. Veuillez vérifier votre connexion",
+  "requestSetupError": "Erreur lors de la configuration de la requête. Veuillez réessayer"
+}

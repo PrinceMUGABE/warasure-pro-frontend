@@ -2,12 +2,16 @@
 /* eslint-disable no-unused-vars */
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Phone, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { Phone, Mail, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import axios from "axios";
-import loginImage from "../../assets/pictures/driving2.jpg";
+import { useTranslation } from "react-i18next";
+
+// Placeholder image for demonstration
+const loginImage = "/api/placeholder/800/600";
 
 const Login = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [identifier, setIdentifier] = useState("");  // Use identifier for both phone and email
   const [password, setPassword] = useState("");
@@ -47,9 +51,9 @@ const Login = () => {
     setIdentifier(newIdentifier);
 
     if (isPhoneLogin && newIdentifier && !validatePhone(newIdentifier)) {
-      setError("Phone number must be 10 digits and start with 078, 072, 079, or 073.");
+      setError(t("phoneValidationError"));
     } else if (!isPhoneLogin && newIdentifier && !validateEmail(newIdentifier)) {
-      setError("Email must be a valid Gmail address ending with @gmail.com.");
+      setError(t("emailValidationError"));
     } else {
       setError("");
     }
@@ -61,17 +65,17 @@ const Login = () => {
 
     // Validate based on the login method (phone or email)
     if (isPhoneLogin && !validatePhone(identifier)) {
-      setError("Phone number must be 10 digits and start with 078, 072, 079, or 073.");
+      setError(t("phoneValidationError"));
       return;
     }
 
     if (!isPhoneLogin && !validateEmail(identifier)) {
-      setError("Email must be a valid Gmail address ending with @gmail.com.");
+      setError(t("emailValidationError"));
       return;
     }
 
     if (!validatePassword(password)) {
-      setError("Password must be at least 8 characters long, and include at least one uppercase letter, one lowercase letter, one digit, and one special character.");
+      setError(t("passwordValidationError"));
       return;
     }
 
@@ -108,19 +112,19 @@ const Login = () => {
             navigate("/driver/vehicles")
           }
           else {
-            console.log("Unknown user role. Please contact support.");
+            console.log(t("unknownRoleError"));
           }
         } else {
-          console.log("No data received from the API.");
+          console.log(t("noDataError"));
         }
       })
       .catch((error) => {
         setIsLoading(false);
         console.error(
-          "Error during login:",
+          t("loginError"),
           error.response || error.message || error
         );
-        setError("Invalid phone/email or password.");
+        setError(t("invalidCredentials"));
       });
   };
 
@@ -135,52 +139,58 @@ const Login = () => {
       <div className="container mx-auto max-w-md z-10">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-white mb-2">
-            Welcome Back
+            {t("welcomeBack")}
           </h2>
-          <p className="text-gray-300 max-w-md mx-auto">
-            Sign in to access your account and manage your services
-          </p>
+          {/* <p className="text-gray-300 max-w-md mx-auto">
+            {t("signInPrompt")}
+          </p> */}
         </div>
 
         <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-red-600 text-white">
-            <h3 className="text-xl font-semibold">Account Login</h3>
-            <p className="text-gray-100 mt-1">Enter your credentials to continue</p>
+          <div className="p-6 bg-blue-600 text-white">
+            <h3 className="text-xl font-semibold">{t("accountLogin")}</h3>
+            <p className="text-gray-100 mt-1">{t("enterCredentials")}</p>
           </div>
 
           <form className="p-6" onSubmit={handleLogin}>
             {error && (
-              <div className="mb-5 p-3 rounded bg-red-900 text-red-100">
+              <div className="mb-5 p-3 rounded bg-blue-900 text-blue-100">
                 {error}
               </div>
             )}
 
             {/* Toggle between Phone and Email */}
             <div className="mb-4 flex justify-between items-center">
-              <label className="block text-gray-300 mb-2 font-medium">Login with</label>
+              <label className="block text-gray-300 mb-2 font-medium">{t("loginWith")}</label>
               <div className="flex gap-4">
                 <button
                   type="button"
-                  className={`px-4 py-2 rounded-md ${isPhoneLogin ? "bg-red-600" : "bg-gray-700"}`}
+                  className={`px-4 py-2 rounded-md ${isPhoneLogin ? "bg-blue-600" : "bg-gray-700"}`}
                   onClick={() => setIsPhoneLogin(true)}
                 >
-                  Phone
+                  {t("phone")}
                 </button>
                 <button
                   type="button"
-                  className={`px-4 py-2 rounded-md ${!isPhoneLogin ? "bg-red-600" : "bg-gray-700"}`}
+                  className={`px-4 py-2 rounded-md ${!isPhoneLogin ? "bg-blue-600" : "bg-gray-700"}`}
                   onClick={() => setIsPhoneLogin(false)}
                 >
-                  Email
+                  {t("email")}
                 </button>
               </div>
             </div>
 
             <div className="mb-4">
-              <label className="block text-gray-300 mb-2 font-medium">Identifier</label>
+              {/* Dynamic label based on login method */}
+              <label className="block text-gray-300 mb-2 font-medium">
+                {isPhoneLogin ? t("phone") : t("email")}
+              </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  {isPhoneLogin ? <Phone className="h-5 w-5 text-gray-400" /> : null}
+                  {isPhoneLogin ? 
+                    <Phone className="h-5 w-5 text-gray-400" /> : 
+                    <Mail className="h-5 w-5 text-gray-400" />
+                  }
                 </div>
                 <input
                   type="text"
@@ -188,7 +198,7 @@ const Login = () => {
                   name="identifier"
                   value={identifier}
                   onChange={handleIdentifierChange}
-                  placeholder={isPhoneLogin ? "e.g., 0781234567" : "e.g., example@gmail.com"}
+                  placeholder={isPhoneLogin ? t("phonePlaceholder") : t("emailPlaceholder")}
                   className="w-full p-3 pl-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
                   required
                 />
@@ -197,12 +207,12 @@ const Login = () => {
 
             <div className="mb-3">
               <div className="flex justify-between items-center mb-2">
-                <label className="block text-gray-300 font-medium">Password</label>
+                <label className="block text-gray-300 font-medium">{t("password")}</label>
                 <Link
                   to="/passwordreset"
-                  className="text-sm text-red-400 hover:text-red-300"
+                  className="text-sm text-blue-400 hover:text-blue-300"
                 >
-                  Forgot password?
+                  {t("forgotPassword")}
                 </Link>
               </div>
               <div className="relative">
@@ -215,7 +225,7 @@ const Login = () => {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={t("passwordPlaceholder")}
                   className="w-full p-3 pl-10 pr-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
                   required
                 />
@@ -235,7 +245,7 @@ const Login = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full p-3 bg-red-600 text-white rounded-md hover:bg-red-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
+              className="w-full p-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
             >
               {isLoading ? (
                 <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -243,15 +253,15 @@ const Login = () => {
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
               ) : (
-                "Sign In"
+                t("signIn")
               )}
             </button>
 
             <div className="mt-5 text-center">
               <p className="text-gray-400">
-                Don't have an account?{" "}
-                <Link to="/signup" className="text-red-400 hover:text-red-300">
-                  Sign up now
+                {t("noAccount")}{" "}
+                <Link to="/signup" className="text-blue-400 hover:text-blue-300">
+                  {t("signUpNow")}
                 </Link>
               </p>
             </div>
@@ -262,7 +272,7 @@ const Login = () => {
                 className="text-gray-400 hover:text-white flex items-center justify-center gap-1"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to home
+                {t("backToHome")}
               </Link>
             </div>
           </form>

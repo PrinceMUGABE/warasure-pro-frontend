@@ -5,6 +5,7 @@ import "aos/dist/aos.css";
 
 
 
+
 // Imports
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MainLayout from "./components/MainLayout.jsx";
@@ -30,7 +31,6 @@ import UserProfile from "./components/pages/customer/UserProfile.jsx";
 import UserHome from "./components/pages/customer/Home.jsx";
 // import Admin_Manage_Inventory from "./components/pages/admin/manage_inventories.jsx";
 import Admin_DemandForecast from "./components/pages/admin/manage_demandForecast.jsx";
-import Admin_Manage_Vehicles from "./components/pages/admin/manage_vehicles.jsx";
 import Admin_Manage_Drivers from "./components/pages/admin/manage_drivers.jsx";
 import Customer_Layout from "./components/customer/Layout.jsx";
 import Customer_VehiclesDisplay from "./components/pages/customer/vehicles.jsx";
@@ -47,6 +47,8 @@ import Driver_Map from "./components/pages/driver/map.jsx";
 import Driver_Manage_Feedbacks from "./components/pages/driver/manage_feedbacks.jsx";
 import DriverProfile from "./components/pages/driver/UserProfile.jsx";
 import Driver_Manage_Relocations from "./components/pages/driver/my_relocations.jsx";
+import Admin_Manage_Man_Powers from "./components/pages/admin/manage_manPowers.jsx";
+import Specializations from "./components/pages/admin/manage_vehicles.jsx";
 
 
 
@@ -86,12 +88,13 @@ const App = () => {
             <Route path="/admin/edituser/:id" element={<EditUsers />} />
             <Route path="/admin/createUser" element={<CreateUser />} />
 
-            <Route path="/admin/vehicles" element={<Admin_Manage_Vehicles />} />
+            <Route path="/admin/vehicles" element={<Specializations />} />
             <Route path="/admin/relocations" element={<Admin_Manage_Relocations />} />
             <Route path="/admin/createRelocation" element={<Admin_Create_Relocation />} />
 
 
             <Route path="/admin/drivers" element={<Admin_Manage_Drivers />} />
+            <Route path="/admin/man_powers" element={<Admin_Manage_Man_Powers />} />
             <Route path="/admin/feedbacks" element={<Admin_Manage_Feedbacks />} />
             <Route path="/admin/forecasts" element={<Admin_DemandForecast />} />
             <Route path="/admin/profile/:id" element={<AdminProfile />} />

@@ -17,11 +17,11 @@ const MainLayout = () => {
     <>
       <Navbar />
       <Hero />
-      <About />
+      {/* <About /> */}
       <Services />
       <Partners />
       <Contact />
-      <MapDebugComponent />
+      {/* <MapDebugComponent /> */}
       
       
       <Footer />

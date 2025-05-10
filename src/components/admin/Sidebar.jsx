@@ -2,21 +2,24 @@
 import React, { useState, useEffect } from "react";
 import { 
   FaUserCircle, 
-  FaSignOutAlt, 
-  FaCommentDots
+  FaSignOutAlt
 } from "react-icons/fa";
 import { 
   MdDashboard, 
   MdPeople, 
-  MdDirectionsCar, 
+  MdGavel, 
   MdPersonPin,
-  MdCompareArrows, 
+  MdCases, 
   MdInsights, 
   MdFeedback
 } from "react-icons/md";
+import { GiHandcuffs } from "react-icons/gi";
+import { BsFillPersonLinesFill } from "react-icons/bs";
+import { RiFileList3Fill } from "react-icons/ri";
+import { FaBalanceScale } from "react-icons/fa";
 import { X, Menu } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import Logo from "../../assets/pictures/logo.png";
+import Logo from "../../assets/pictures/logo1.jpeg";
 
 function Sidebar() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -33,16 +36,16 @@ function Sidebar() {
     navigate("/login");
   };
 
-  // Enhanced sidebar links with more appropriate icons
+  // Updated sidebar links with more appropriate legal-themed icons
   const Sidebar_Links = [
-    { id: 1, name: "Dashboard", path: "/admin", icon: <MdDashboard className="text-xl" /> },
-    { id: 2, name: "Users", path: "/admin/users", icon: <MdPeople className="text-xl" /> },
-    { id: 3, name: "Vehicles", path: "/admin/vehicles", icon: <MdDirectionsCar className="text-xl" /> },
-    { id: 4, name: "Drivers", path: "/admin/drivers", icon: <MdPersonPin className="text-xl" /> },
-    { id: 5, name: "Relocations", path: "/admin/relocations", icon: <MdCompareArrows className="text-xl" /> },
-    { id: 6, name: "Forecast", path: "/admin/forecasts", icon: <MdInsights className="text-xl" /> },
-    { id: 7, name: "Feedbacks", path: "/admin/feedbacks", icon: <MdFeedback className="text-xl" /> },
-    { id: 8, name: "Profile", path: `/admin/profile/${userId}`, icon: <FaUserCircle className="text-xl" /> },
+    { id: 1, name: "Dashboard", path: "/admin", icon: <MdDashboard className="text-xl text-orange-400" /> },
+    { id: 2, name: "Users", path: "/admin/users", icon: <MdPeople className="text-xl text-orange-400" /> },
+    { id: 3, name: "Specializations", path: "/admin/vehicles", icon: <FaBalanceScale className="text-xl text-orange-400" /> },
+    { id: 3, name: "Clients", path: "/admin/clients", icon: <MdPeople className="text-xl text-orange-400" /> },
+    { id: 4, name: "Legal Professional", path: "/admin/drivers", icon: <BsFillPersonLinesFill className="text-xl text-orange-400" /> },
+    { id: 5, name: "Cases", path: "/admin/forecasts", icon: <RiFileList3Fill className="text-xl text-orange-400" /> },
+    { id: 6, name: "Feedbacks", path: "/admin/feedbacks", icon: <MdFeedback className="text-xl text-orange-400" /> },
+    { id: 7, name: "Profile", path: `/admin/profile/${userId}`, icon: <FaUserCircle className="text-xl text-orange-400" /> },
   ];
 
   // Check if the current path matches the link path
@@ -79,10 +82,10 @@ function Sidebar() {
                   : "text-gray-300 hover:text-white hover:bg-gray-700/50"
               }`}
             >
-              <span className={`${isActiveLink(link.path) ? "text-red-400" : ""}`}>{link.icon}</span>
+              <span>{link.icon}</span>
               <span>{link.name}</span>
               {isActiveLink(link.path) && (
-                <span className="ml-auto w-1.5 h-6 rounded-full bg-red-400"></span>
+                <span className="ml-auto w-1.5 h-6 rounded-full bg-orange-400"></span>
               )}
             </Link>
           ))}
@@ -93,7 +96,7 @@ function Sidebar() {
             onClick={handleLogout}
             className="text-gray-300 hover:text-white flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-700/50 transition-all duration-200 w-full text-left group"
           >
-            <FaSignOutAlt className="text-xl group-hover:text-red-400" />
+            <FaSignOutAlt className="text-xl text-orange-400" />
             <span>Logout</span>
           </button>
         </div>
@@ -129,10 +132,10 @@ function Sidebar() {
                 }`}
                 onClick={() => setIsMobileSidebarOpen(false)}
               >
-                <span className={`${isActiveLink(link.path) ? "text-red-400" : ""}`}>{link.icon}</span>
+                <span>{link.icon}</span>
                 <span>{link.name}</span>
                 {isActiveLink(link.path) && (
-                  <span className="ml-auto w-1.5 h-6 rounded-full bg-red-400"></span>
+                  <span className="ml-auto w-1.5 h-6 rounded-full bg-orange-400"></span>
                 )}
               </Link>
             ))}
@@ -146,7 +149,7 @@ function Sidebar() {
               }}
               className="text-gray-300 hover:text-white flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-700/50 transition-all duration-200 w-full text-left group"
             >
-              <FaSignOutAlt className="text-xl group-hover:text-red-400" />
+              <FaSignOutAlt className="text-xl text-orange-400" />
               <span>Logout</span>
             </button>
           </div>

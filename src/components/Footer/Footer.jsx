@@ -1,14 +1,55 @@
 /* eslint-disable no-unused-vars */
 import React from "react";
-import { FaYoutube, FaLinkedin, FaArrowUp, FaPhone, FaBriefcase, FaAward, FaRoute, FaChartLine, FaTruck } from "react-icons/fa";
-import { MdEmail, MdLocationOn, MdDashboard, MdAnalytics } from "react-icons/md";
-import { BiData } from "react-icons/bi";
-import logoImg from "../../assets/pictures/logo.png"; // Import logo directly
+import { 
+  Scale, 
+  MessagesSquare, 
+  FileText, 
+  Search, 
+  BookOpen, 
+  AlertCircle, 
+  Users, 
+  ClipboardList,
+  ChevronUp,
+  Phone,
+  Briefcase,
+  Mail,
+  MapPin,
+  Youtube,
+  Linkedin,
+  Globe
+} from "lucide-react";
+import logoImg from "../../assets/pictures/logo1.jpeg"; // Import logo directly
+import { useTranslation } from "react-i18next";
 
 const Footer = () => {
+  const { t, i18n } = useTranslation();
+  
+  // Function to change the language
+  const changeLanguage = (lng) => {
+    i18n.changeLanguage(lng);
+  };
+
   return (
-    <footer className="bg-gray-800 text-white py-8">
+    <footer className="bg-gradient-to-b from-gray-800 to-gray-900 text-white py-12">
       <div className="container mx-auto px-4">
+        {/* Language Selector */}
+        <div className="flex justify-end mb-4">
+          <div className="relative inline-block">
+            <div className="flex items-center border border-gray-600 rounded-md p-2 bg-gray-800">
+              <Globe className="h-4 w-4 mr-2 text-gray-300" />
+              <select 
+                value={i18n.language}
+                onChange={(e) => changeLanguage(e.target.value)}
+                className="bg-transparent text-gray-300 focus:outline-none"
+              >
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="rw">Kinyarwanda</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Company Logo and Info */}
           <div className="mb-6 md:mb-0">
@@ -16,138 +57,139 @@ const Footer = () => {
               <div className="mb-2">
                 <img 
                   src={logoImg} 
-                  alt="ROPS - Relocation Optimization and Prediction System" 
+                  alt="Legal Bridge" 
                   className="h-16"
                 />
-                <p className="text-sm mt-1">Smart relocation, simplified</p>
+                <p className="text-gray-300 text-sm mt-1">{t('slogan')}</p>
               </div>
-              <p className="text-sm my-2">A MOBILITAS Group company</p>
+              <p className="text-gray-300 text-sm my-2">{t('description')}</p>
               
               <div className="flex items-center mt-4">
                 <div className="mr-2">
-                  <FaPhone className="text-white h-5 w-5" />
+                  <Phone className="text-gray-300 h-5 w-5" />
                 </div>
-                <a href="#contact" className="hover:text-blue-300">Contact us</a>
+                <a href="#contact" className="text-gray-300 hover:text-blue-400 transition-colors">{t('contactUs')}</a>
               </div>
               
               <div className="flex items-center mt-4">
                 <div className="mr-2">
-                  <FaBriefcase className="text-white h-5 w-5" />
+                  <Briefcase className="text-gray-300 h-5 w-5" />
                 </div>
-                <a href="#careers" className="hover:text-blue-300">Careers</a>
+                <a href="#careers" className="text-gray-300 hover:text-blue-400 transition-colors">{t('careers')}</a>
               </div>
               
-              <a href="#dashboard" className="bg-red-600 text-white px-4 py-2 rounded mt-4 inline-block font-bold">
-                ACCESS DASHBOARD
+              <a href="#dashboard" className="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2 rounded-full mt-4 inline-block font-bold transition-colors">
+                {t('dashboard')}
               </a>
               
               {/* Social Media */}
               <div className="flex space-x-4 mt-6">
-                <a href="#" className="text-white hover:text-gray-300">
-                  <FaYoutube size={24} />
+                <a href="#" className="text-gray-300 hover:text-blue-400 transition-colors">
+                  <Youtube size={24} />
                 </a>
-                <a href="#" className="text-white hover:text-gray-300">
-                  <FaLinkedin size={24} />
+                <a href="#" className="text-gray-300 hover:text-blue-400 transition-colors">
+                  <Linkedin size={24} />
                 </a>
               </div>
             </div>
           </div>
           
-          {/* ROPS Features Column */}
+          {/* Legal Services Column */}
           <div className="mb-6 md:mb-0">
-            <h3 className="text-xl font-bold mb-4">ROPS Features</h3>
+            <h3 className="text-xl font-bold mb-4">{t('ourServices')}</h3>
             <ul className="space-y-2">
               <li>
-                <a href="#routing" className="hover:text-red-600 text-sm flex items-center">
-                  <FaRoute className="mr-2 h-4 w-4" />
-                  Route Optimization
+                <a href="#find-lawyer" className="text-gray-300 hover:text-blue-400 text-sm flex items-center transition-colors">
+                  <Search className="mr-2 h-4 w-4" />
+                  {t('aiMatchmaking')}
                 </a>
               </li>
               <li>
-                <a href="#predictive" className="hover:text-red-600 text-sm flex items-center">
-                  <FaChartLine className="mr-2 h-4 w-4" />
-                  Predictive Analytics
+                <a href="#consultations" className="text-gray-300 hover:text-blue-400 text-sm flex items-center transition-colors">
+                  <MessagesSquare className="mr-2 h-4 w-4" />
+                  {t('virtualConsultations')}
                 </a>
               </li>
               <li>
-                <a href="#resource" className="hover:text-red-600 text-sm flex items-center">
-                  <FaTruck className="mr-2 h-4 w-4" />
-                  Resource Allocation
+                <a href="#documents" className="text-gray-300 hover:text-blue-400 text-sm flex items-center transition-colors">
+                  <FileText className="mr-2 h-4 w-4" />
+                  {t('documentManagement')}
                 </a>
               </li>
               <li>
-                <a href="#customer" className="hover:text-red-600 text-sm flex items-center">
-                  <MdEmail className="mr-2 h-4 w-4" />
-                  Customer Experience
+                <a href="#case-tracking" className="text-gray-300 hover:text-blue-400 text-sm flex items-center transition-colors">
+                  <ClipboardList className="mr-2 h-4 w-4" />
+                  {t('caseTracking')}
                 </a>
               </li>
               <li>
-                <a href="#cost" className="hover:text-red-600 text-sm flex items-center">
-                  <BiData className="mr-2 h-4 w-4" />
-                  Cost Analysis
+                <a href="#resources" className="text-gray-300 hover:text-blue-400 text-sm flex items-center transition-colors">
+                  <BookOpen className="mr-2 h-4 w-4" />
+                  {t('legalResources')}
                 </a>
               </li>
               <li>
-                <a href="#reports" className="hover:text-red-600 text-sm flex items-center">
-                  <MdDashboard className="mr-2 h-4 w-4" />
-                  Reports & Dashboards
+                <a href="#advisory" className="text-gray-300 hover:text-blue-400 text-sm flex items-center transition-colors">
+                  <Scale className="mr-2 h-4 w-4" />
+                  {t('legalAdvisory')}
                 </a>
               </li>
             </ul>
           </div>
           
-          {/* Rwanda Districts Column */}
+          {/* Practice Areas Column */}
           <div className="mb-6 md:mb-0">
-            <h3 className="text-xl font-bold mb-4">Rwanda Coverage</h3>
+            <h3 className="text-xl font-bold mb-4">{t('practiceAreas')}</h3>
             <ul className="space-y-2">
-              <li><a href="#kigali" className="hover:text-red-600 text-sm">Kigali City</a></li>
-              <li><a href="#gasabo" className="hover:text-red-600 text-sm">Gasabo</a></li>
-              <li><a href="#kicukiro" className="hover:text-red-600 text-sm">Kicukiro</a></li>
-              <li><a href="#nyarugenge" className="hover:text-red-600 text-sm">Nyarugenge</a></li>
-              <li><a href="#huye" className="hover:text-red-600 text-sm">Huye</a></li>
-              <li><a href="#rubavu" className="hover:text-red-600 text-sm">Rubavu</a></li>
-              <li><a href="#musanze" className="hover:text-red-600 text-sm">Musanze</a></li>
-              <li><a href="#all-districts" className="hover:text-red-600 text-sm">All Districts</a></li>
+              <li><a href="#family-law" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('familyLaw')}</a></li>
+              <li><a href="#corporate-law" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('corporateLaw')}</a></li>
+              <li><a href="#real-estate" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('realEstate')}</a></li>
+              <li><a href="#immigration" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('immigration')}</a></li>
+              <li><a href="#criminal-defense" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('criminalDefense')}</a></li>
+              <li><a href="#intellectual-property" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('intellectualProperty')}</a></li>
+              <li><a href="#all-areas" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('allPracticeAreas')}</a></li>
             </ul>
           </div>
           
-          {/* System Updates Column */}
+          {/* Updates Column */}
           <div className="mb-6 md:mb-0">
-            <h3 className="text-xl font-bold mb-4">Latest Updates</h3>
+            <h3 className="text-xl font-bold mb-4">{t('latestUpdates')}</h3>
             <ul className="space-y-4">
-              <li><a href="#" className="hover:text-red-600 text-sm">ROPS now includes real-time weather impact analysis for better route planning</a></li>
-              <li><a href="#" className="hover:text-red-600 text-sm">New customer satisfaction metrics integrated into the dashboard</a></li>
-              <li><a href="#" className="hover:text-red-600 text-sm">Resource allocation algorithm improved with AI-driven predictions</a></li>
+              <li><a href="#" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('update1')}</a></li>
+              <li><a href="#" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('update2')}</a></li>
+              <li><a href="#" className="text-gray-300 hover:text-blue-400 text-sm transition-colors">{t('update3')}</a></li>
             </ul>
             
-            {/* Certification Logo */}
+            {/* Certification Badge */}
             <div className="mt-6 flex items-center">
-              <FaAward className="text-white h-16 w-16" />
-              <span className="ml-2 text-sm">ISO 27001 Certified for Data Security</span>
+              <div className="rounded-full bg-blue-700 p-3 flex items-center justify-center">
+                <AlertCircle className="text-white h-6 w-6" />
+              </div>
+              <span className="ml-2 text-sm text-gray-300">{t('certifiedText')}</span>
             </div>
           </div>
         </div>
       </div>
       
       {/* Copyright Section */}
-      <div className="container mx-auto px-4 mt-8 pt-4 border-t border-gray-700 flex justify-between items-center">
+      <div className="container mx-auto px-4 mt-8 pt-4 border-t border-gray-700 flex flex-col md:flex-row justify-between items-center">
         <div>
-          <p className="text-sm">Copyright ROPS ©{new Date().getFullYear()}</p>
+          <p className="text-sm text-gray-300">{t('copyright')}{new Date().getFullYear()}</p>
         </div>
-        <div className="flex items-center">
-          <a href="#" className="text-sm mr-4 hover:text-blue-300">Terms of use</a>
-          <span className="mx-2">/</span>
-          <a href="#" className="text-sm hover:text-blue-300">Privacy policy</a>
-          <span className="mx-2">/</span>
-          <a href="#" className="text-sm hover:text-blue-300">Data security</a>
+        <div className="flex items-center mt-4 md:mt-0">
+          <a href="#" className="text-sm mr-4 text-gray-300 hover:text-blue-400 transition-colors">{t('termsOfService')}</a>
+          <span className="mx-2 text-gray-600">/</span>
+          <a href="#" className="text-sm text-gray-300 hover:text-blue-400 transition-colors">{t('privacyPolicy')}</a>
+          <span className="mx-2 text-gray-600">/</span>
+          <a href="#" className="text-sm text-gray-300 hover:text-blue-400 transition-colors">{t('dataSecurity')}</a>
         </div>
-        <div>
+        <div className="mt-4 md:mt-0">
           <a 
             href="#top" 
-            className="bg-red-600 rounded-full p-2 flex items-center justify-center" 
+            className="bg-blue-700 hover:bg-blue-600 rounded-full p-2 flex items-center justify-center transition-colors" 
             aria-label="Back to top"
           >
-            <FaArrowUp />
+            <ChevronUp size={16} />
           </a>
         </div>
       </div>

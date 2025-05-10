@@ -1,0 +1,96 @@
+{
+  "navbar": {
+    "home": "Home",
+    "findLawyer": "Find a Lawyer",
+    "legalServices": "Legal Services",
+    "caseTracking": "Case Tracking",
+    "contact": "Contact",
+    "login": "Log in",
+    "getLegalHelp": "Get Legal Help"
+  },
+  "brand": {
+    "name": "FixLaw Chambers"
+  },
+  "hero": {
+    "title": "Professional Legal Services",
+    "subtitle": "Get expert legal advice and representation",
+    "cta": "Consult Now"
+  },
+  "services": {
+    "title": "Our Legal Services",
+    "subtitle": "Comprehensive solutions for your legal needs",
+    "familyLaw": "Family Law",
+    "criminalDefense": "Criminal Defense",
+    "corporateLaw": "Corporate Law",
+    "realEstate": "Real Estate Law",
+    "immigration": "Immigration Law",
+    "intellectualProperty": "Intellectual Property"
+  },
+  "contact": {
+    "title": "Contact Us",
+    "name": "Name",
+    "email": "Email",
+    "message": "Message",
+    "submit": "Submit"
+  },
+  "welcomeBack": "Welcome Back",
+  "signInPrompt": "Sign in to access your account and manage your services",
+  "accountLogin": "Account Login",
+  "enterCredentials": "Enter your credentials to continue",
+  "loginWith": "Login with",
+  "phone": "Phone",
+  "email": "Email",
+  "password": "Password",
+  "forgotPassword": "Forgot password?",
+  "passwordPlaceholder": "Enter your password",
+  "phonePlaceholder": "e.g., 0781234567",
+  "emailPlaceholder": "e.g., example@gmail.com",
+  "signIn": "Sign In",
+  "noAccount": "Don't have an account?",
+  "signUpNow": "Sign up now",
+  "backToHome": "Back to home",
+  "phoneValidationError": "Phone number must be 10 digits and start with 078, 072, 079, or 073.",
+  "emailValidationError": "Email must be a valid Gmail address ending with @gmail.com.",
+  "passwordValidationError": "Password must be at least 8 characters long, and include at least one uppercase letter, one lowercase letter, one digit, and one special character.",
+  "invalidCredentialsError": "Invalid phone/email or password.",
+  "createAccount": "Create Account",
+  "signUpAccess": "Sign up to access our services and get started",
+  "accountRegistration": "Account Registration",
+  "fillDetails": "Fill in your details to create an account",
+  "phoneNumber": "Phone Number",
+  "phoneError": "Phone number must be 10 digits starting with 078, 079, 072, or 073.",
+  "emailError": "Enter valid email.",
+
+  "passwordError": "Password must contain at least 8 characters, including an uppercase letter, a lowercase letter, a number, and a special character.",
+  "confirmPassword": "Confirm Password",
+  "confirmPasswordPlaceholder": "Confirm your password",
+  "confirmPasswordError": "Passwords do not match.",
+  "signUp": "Sign Up",
+  "alreadyAccount": "Already have an account?",
+  "registrationSuccess": "Registration successful!",
+
+  "backToLogin": "Back to Login",
+  
+
+  "invalidCredentials": "Invalid credentials. Please check your details and try again",
+  "loginError": "Login error",
+  "noDataError": "No data returned from server",
+  "unknownRoleError": "Unknown user role",
+  
+  "resetYourPassword": "Reset Your Password",
+  "resetPasswordPrompt": "Enter your email and create a new secure password",
+  "passwordRecovery": "Password Recovery",
+  "confirmationEmail": "We'll send a confirmation to your email",
+  "newPassword": "New Password",
+  "newPasswordPlaceholder": "Create a new password",
+  "passwordRequirements": "Password must be at least 5 characters long, contain a special character, an uppercase letter, a lowercase letter, and a number",
+  "passwordRequirementsHint": "Must contain at least one uppercase letter, lowercase letter, number, and special character",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "resetPassword": "Reset Password",
+  "passwordResetSuccess": "Password reset successfully. Redirecting to login...",
+  "unexpectedResponse": "An unexpected response was received",
+  "emailNotFound": "Email address not found",
+  "generalError": "An error occurred. Please try again",
+  "noServerResponse": "No response from server. Please check your connection",
+  "requestSetupError": "Error setting up the request. Please try again"
+}

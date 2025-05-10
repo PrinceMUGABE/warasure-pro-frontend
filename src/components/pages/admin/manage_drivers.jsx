@@ -28,6 +28,9 @@ import {
   faFileCsv,
   faIdCard,
   faIdBadge,
+  faGavel,
+  faUniversity,
+  faBriefcase,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   ResponsiveContainer,
@@ -38,15 +41,12 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
   PieChart,
   Pie,
   Cell,
 } from "recharts";
+// import { useTransition } from "react-i18next";
+import mapData from "../../mapData/mapData.json";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -76,28 +76,40 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function Admin_Manage_Drivers() {
-  const [driversData, setDriversData] = useState([]);
+function Admin_Manage_Lawyers() {
+  const [lawyersData, setLawyersData] = useState([]);
+  const [specializations, setSpecializations] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [driversPerPage, setDriversPerPage] = useState(10);
+  const [lawyersPerPage, setLawyersPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [downloadMenuVisible, setDownloadMenuVisible] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [currentDriver, setCurrentDriver] = useState(null);
-  const [selectedDriver, setSelectedDriver] = useState(null);
+  const [currentLawyer, setCurrentLawyer] = useState(null);
+  const [selectedLawyer, setSelectedLawyer] = useState(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
-
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedSpecializations, setSelectedSpecializations] = useState([]);
+  const [allDistricts, setAllDistricts] = useState([]);
+  const [allSectors, setAllSectors] = useState([]);
+  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const [selectedSector, setSelectedSector] = useState("");
+
+  const [lawyer, setLawyer] = useState(null);
+  const [loading, setLoading] = useState(true);
+
 
   const navigate = useNavigate();
+  // const { t } = useTransition();
 
-  const BASE_URL = "http://127.0.0.1:8000/driver/";
+  const BASE_URL = "http://127.0.0.1:8000/lawyer/";
+  const SPECIALIZATION_URL =
+    "http://127.0.0.1:8000/specialization/specializations/";
   const token = localStorage.getItem("token");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const storedUserData = localStorage.getItem("userData");
@@ -108,99 +120,239 @@ function Admin_Manage_Drivers() {
       navigate("/login");
       return;
     }
-    handleFetch();
+    handleFetchLawyers();
+    handleFetchSpecializations();
   }, [navigate]);
 
-  const handleFetch = async () => {
+  // Modified data fetching function
+  const handleFetchLawyers = async () => {
     try {
-      const res = await axios.get(`${BASE_URL}drivers/`, {
+      const res = await axios.get(`${BASE_URL}lawyers/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setDriversData(Array.isArray(res.data) ? res.data : []);
+
+      // Extract the actual data array from the response
+      const lawyers = res.data.data || [];
+      console.log("Lawyers: ", lawyers);
+
+      setLawyersData(lawyers);
+      setTotalPages(Math.ceil(lawyers.length / lawyersPerPage));
     } catch (err) {
-      console.error("Error fetching drivers:", err);
+      console.error("Error fetching lawyers:", err);
+      setMessage("Error fetching lawyers. Please try again.");
+      setMessageType("error");
     }
   };
+
+  const handleFetchSpecializations = async () => {
+    try {
+      const res = await axios.get(SPECIALIZATION_URL, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      console.log("Specializations: ", res.data);
+
+      // Check if the response is an array or has a data property
+      const specializationsData = Array.isArray(res.data)
+        ? res.data
+        : res.data.data || [];
+
+      // Store fetched specializations in state
+      setSpecializations(specializationsData);
+
+      // If editing a lawyer, set their current specializations
+      if (currentLawyer && currentLawyer.specializations) {
+        const selectedIds = currentLawyer.specializations.map(
+          (spec) => spec.id
+        );
+        setSelectedSpecializations(selectedIds);
+      }
+    } catch (err) {
+      console.error("Error fetching specializations:", err);
+      alert.error("Failed to load specializations. Please try again.");
+    }
+  };
+
+  // Populate districts on component mount
+  useEffect(() => {
+    const districts = getAllDistricts();
+    setAllDistricts(districts);
+  }, []);
+
+  // Update sectors when origin district changes
+  useEffect(() => {
+    if (selectedDistrict) {
+      const sectorsForDistrict = getSectorsForDistrict(selectedDistrict);
+      setAllSectors(sectorsForDistrict);
+    }
+  }, [selectedDistrict]);
+
+  // Get all districts from provinces
+  const getAllDistricts = () => {
+    const districts = mapData.provinces.flatMap((province) =>
+      province.coordinates.districts.map((district) => ({
+        name: district.name,
+        provinceName: province.city || province.province,
+      }))
+    );
+    return districts;
+  };
+
+  // Get sectors for a specific district
+  const getSectorsForDistrict = (districtName) => {
+    const allSectorsData = mapData.provinces.flatMap((province) =>
+      province.coordinates.districts
+        .filter((district) => district.name === districtName)
+        .flatMap((district) =>
+          district.sectors.map((sector) => ({
+            ...sector,
+            districtName: district.name,
+            provinceName: province.city || province.province,
+          }))
+        )
+    );
+    return allSectorsData;
+  };
+
+  // Sector change handlers
+  const handleSectorChange = (sectorName) => {
+    setSelectedSector(sectorName);
+  };
+
+
+// Add this useEffect in your main component
+useEffect(() => {
+  if (currentLawyer && isModalOpen) {
+    // Set location fields
+    setSelectedDistrict(currentLawyer.residence_district || "");
+    setSelectedSector(currentLawyer.residence_sector || "");
+    
+    // Set specializations if they exist
+    if (Array.isArray(currentLawyer.specializations)) {
+      const specIds = currentLawyer.specializations.map(spec => spec.id);
+      setSelectedSpecializations(specIds);
+    }
+    
+    // If the district is set, fetch sectors for that district
+    if (currentLawyer.residence_district) {
+      // You would have your function to fetch sectors based on district
+      // fetchSectorsForDistrict(currentLawyer.residence_district);
+    }
+  } else {
+    // Reset form when adding a new lawyer
+    setSelectedDistrict("");
+    setSelectedSector("");
+    setSelectedSpecializations([]);
+  }
+}, [currentLawyer, isModalOpen]);
+
+
 
   const [filters, setFilters] = useState({
     status: "",
     availability: "",
-    drivingCategories: [],
+    specializations: [],
     gender: "",
-    ageRange: { min: "", max: "" },
+    educationLevel: "",
     experience: { min: "", max: "" },
     sortBy: "",
     sortOrder: "asc",
   });
 
-  // Add summary data calculation
-  const summaryData = React.useMemo(() => {
-    if (!driversData.length) return [];
+  // Summary data calculation
+  const summaryData = useMemo(() => {
+    if (!lawyersData.length) return [];
 
-    const totalDrivers = driversData.length;
-    const approvedDrivers = driversData.filter(
-      (driver) => driver.status === "approved"
+    const totalLawyers = lawyersData.length;
+    const acceptedLawyers = lawyersData.filter(
+      (lawyer) => lawyer.status === "accepted"
     ).length;
-
-    const activeDrivers = driversData.filter(
-      (driver) => driver.availability_status === "active"
+    const pendingLawyers = lawyersData.filter(
+      (lawyer) => lawyer.status === "pending"
+    ).length;
+    const activeLawyers = lawyersData.filter(
+      (lawyer) => lawyer.availability_status === "active"
     ).length;
 
     return [
       {
-        title: "Total Drivers",
-        value: totalDrivers,
-        icon: faUser,
+        title: "Total Lawyers",
+        value: totalLawyers,
+        icon: faGavel,
         color: "bg-blue-500",
       },
       {
-        title: "Approved Drivers",
-        value: approvedDrivers,
+        title: "Accepted Lawyers",
+        value: acceptedLawyers,
         icon: faCheckCircle,
         color: "bg-green-500",
       },
-
       {
-        title: "Active Drivers",
-        value: activeDrivers,
+        title: "Pending Lawyers",
+        value: pendingLawyers,
         icon: faUser,
+        color: "bg-yellow-500",
+      },
+      {
+        title: "Active Lawyers",
+        value: activeLawyers,
+        icon: faBriefcase,
         color: "bg-purple-500",
       },
     ];
-  }, [driversData]);
+  }, [lawyersData]);
 
-  const filteredData = driversData.filter((driver) => {
-    const nameMatch = [driver.first_name, driver.last_name]
+  const filteredData = lawyersData.filter((lawyer) => {
+    const nameMatch = [lawyer.first_name, lawyer.middle_name, lawyer.last_name]
+      .filter(Boolean)
       .join(" ")
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
 
-    const statusMatch = !filters.status || driver.status === filters.status;
+    const statusMatch = !filters.status || lawyer.status === filters.status;
     const availabilityMatch =
       !filters.availability ||
-      driver.availability_status === filters.availability;
-    const genderMatch = !filters.gender || driver.gender === filters.gender;
-    const categoriesMatch =
-      filters.drivingCategories.length === 0 ||
-      filters.drivingCategories.some((category) =>
-        driver.driving_categories.includes(category)
+      lawyer.availability_status === filters.availability;
+    const genderMatch = !filters.gender || lawyer.gender === filters.gender;
+    const educationMatch =
+      !filters.educationLevel ||
+      lawyer.education_level === filters.educationLevel;
+
+    // For specializations filtering
+    const specializationsMatch =
+      filters.specializations.length === 0 ||
+      filters.specializations.some((specialization) =>
+        lawyer.specializations.some((spec) => spec.id === specialization)
       );
+
+    // For experience filtering
+    const experienceMatch =
+      (!filters.experience.min ||
+        lawyer.years_of_experience >= parseInt(filters.experience.min)) &&
+      (!filters.experience.max ||
+        lawyer.years_of_experience <= parseInt(filters.experience.max));
 
     return (
       nameMatch &&
       statusMatch &&
       availabilityMatch &&
       genderMatch &&
-      categoriesMatch
+      educationMatch &&
+      specializationsMatch &&
+      experienceMatch
     );
   });
 
-  const currentDrivers = filteredData.slice(
-    (currentPage - 1) * driversPerPage,
-    currentPage * driversPerPage
+  // Calculate current page lawyers
+  const currentLawyers = filteredData.slice(
+    (currentPage - 1) * lawyersPerPage,
+    currentPage * lawyersPerPage
   );
 
-  // Enhanced Render Summary Cards
+  useEffect(() => {
+    setTotalPages(Math.ceil(filteredData.length / lawyersPerPage));
+  }, [filteredData, lawyersPerPage]);
+
+  // Render summary cards
   const renderSummaryCards = () => (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
       {summaryData.map((card, index) => (
@@ -220,28 +372,26 @@ function Admin_Manage_Drivers() {
     </div>
   );
 
-
-  const handleViewDocument = (documentType) => {
-    if (!selectedDriver) return;
-    
-    let documentUrl = '';
-    if (documentType === 'national_id_card' && selectedDriver.national_id_card) {
-      documentUrl = selectedDriver.national_id_card;
-    } else if (documentType === 'driving_license' && selectedDriver.driving_license) {
-      documentUrl = selectedDriver.driving_license;
-    }
-    
+  const handleViewDocument = (documentUrl) => {
     if (documentUrl) {
-      window.open(documentUrl, '_blank');
+      // Check if documentUrl starts with http or https
+      if (!documentUrl.startsWith('http://') && !documentUrl.startsWith('https://')) {
+        // If it's a relative URL, prepend the origin
+        const baseUrl = window.location.origin;
+        documentUrl = `${baseUrl}${documentUrl.startsWith('/') ? '' : '/'}${documentUrl}`;
+      }
+      window.open(documentUrl, "_blank");
+    } else {
+      alert("Document not available");
     }
   };
 
-  const renderDriverDetailsModal = () =>
-    selectedDriver && (
+  const renderLawyerDetailsModal = () =>
+    selectedLawyer && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-lg p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-red-800">Driver Details</h2>
+            <h2 className="text-xl font-bold text-red-800">Lawyer Details</h2>
             <button
               onClick={() => setIsViewModalOpen(false)}
               className="text-gray-600 hover:text-gray-900"
@@ -253,138 +403,219 @@ function Admin_Manage_Drivers() {
             <div>
               <p className="font-semibold text-red-800">Full Name</p>
               <p className="font-medium text-gray-800">
-                {selectedDriver.first_name} {selectedDriver.last_name}
+                {selectedLawyer.first_name}{" "}
+                {selectedLawyer.middle_name
+                  ? selectedLawyer.middle_name + " "
+                  : ""}
+                {selectedLawyer.last_name}
               </p>
             </div>
             <div>
               <p className="font-semibold text-red-800">Gender</p>
-              <p className="capitalize text-gray-800">{selectedDriver.gender}</p>
+              <p className="capitalize text-gray-800">
+                {selectedLawyer.gender}
+              </p>
             </div>
             <div>
               <p className="font-semibold text-red-800">Phone Number</p>
-              <p className="text-gray-800">{selectedDriver.phone_number}</p>
+              <p className="text-gray-800">
+                {selectedLawyer.user?.phone_number}
+              </p>
             </div>
             <div>
               <p className="font-semibold text-red-800">Email</p>
-              <p className="text-gray-800">{selectedDriver.email}</p>
+              <p className="text-gray-800">{selectedLawyer.user?.email}</p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">Driving Categories</p>
-              <p className="text-gray-800 capitalize">{selectedDriver.driving_categories.join(", ")}</p>
+              <p className="font-semibold text-red-800">Specializations</p>
+              <p className="text-gray-800">
+                {selectedLawyer.specializations
+                  .map((spec) => spec.name)
+                  .join(", ")}
+              </p>
             </div>
             <div>
               <p className="font-semibold text-red-800">Status</p>
-              <p className="uppercase text-gray-800">{selectedDriver.status}</p>
+              <p className="uppercase text-gray-800">{selectedLawyer.status}</p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">Resident</p>
-              <p className="uppercase text-gray-800">{selectedDriver.residence}</p>
+              <p className="font-semibold text-red-800">Education Level</p>
+              <p className="capitalize text-gray-800">
+                {selectedLawyer.education_level}
+              </p>
             </div>
             <div>
               <p className="font-semibold text-red-800">Availability Status</p>
-              <p className="uppercase text-gray-800">{selectedDriver.availability_status}</p>
+              <p className="uppercase text-gray-800">
+                {selectedLawyer.availability_status}
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-red-800">Experience</p>
+              <p className="text-gray-800">
+                {selectedLawyer.years_of_experience} years
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-red-800">National ID</p>
+              <p className="text-gray-800">
+                {selectedLawyer.national_id_number}
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-red-800">Location</p>
+              <p className="text-gray-800">
+                {selectedLawyer.residence_district},{" "}
+                {selectedLawyer.residence_sector}
+              </p>
             </div>
           </div>
-          
+
           {/* Document Viewer Buttons */}
           <div className="mt-6 border-t border-gray-200 pt-4">
-            <h3 className="font-semibold text-red-800 mb-3">Driver Documents</h3>
+            <h3 className="font-semibold text-red-800 mb-3">
+              Lawyer Documents
+            </h3>
             <div className="flex space-x-4">
-              <button
-                onClick={() => handleViewDocument('national_id_card')}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center"
-                disabled={!selectedDriver.national_id_card}
-              >
-                <FontAwesomeIcon icon={faIdCard} className="mr-2" />
-                View National ID
-              </button>
-              <button
-                onClick={() => handleViewDocument('driving_license')}
-                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 flex items-center"
-                disabled={!selectedDriver.driving_license}
-              >
-                <FontAwesomeIcon icon={faIdBadge} className="mr-2" />
-                View License
-              </button>
+            <button
+              onClick={() =>
+                handleViewDocument(selectedLawyer.national_id_card)
+              }
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center"
+              disabled={!selectedLawyer.national_id_card}
+            >
+              <FontAwesomeIcon icon={faIdCard} className="mr-2" />
+              View National ID
+            </button>
+            <button
+              onClick={() => handleViewDocument(selectedLawyer.diploma)}
+              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 flex items-center"
+              disabled={!selectedLawyer.diploma}
+            >
+              <FontAwesomeIcon icon={faUniversity} className="mr-2" />
+              View Diploma
+            </button>
             </div>
           </div>
         </div>
       </div>
     );
 
-  const renderDriversTable = () => (
+  
+
+  // Updated table rendering function to match the serializer data structure
+  const renderLawyersTable = () => (
     <div className="bg-gray-900 shadow-md rounded-lg overflow-x-auto border border-gray-800">
-      <table className="w-full" id="driver-table">
+      <table className="w-full" id="lawyer-table">
         <thead className="bg-gray-800">
           <tr>
             <th className="p-3 text-left text-gray-300">Name</th>
             <th className="p-3 text-left text-gray-300">Phone</th>
-            <th className="p-3 text-left text-gray-300">Driving Categories</th>
+            <th className="p-3 text-left text-gray-300">Email</th>
+            <th className="p-3 text-left text-gray-300">Specializations</th>
             <th className="p-3 text-left text-gray-300">Status</th>
             <th className="p-3 text-left text-gray-300">Availability</th>
+            <th className="p-3 text-left text-gray-300">Experience</th>
+            <th className="p-3 text-left text-gray-300">Address</th>
             <th className="p-3 text-left text-gray-300">Actions</th>
           </tr>
         </thead>
         <tbody>
-          {currentDrivers.map((driver) => (
-            <tr
-              key={driver.id}
-              className="border-b border-gray-700 hover:bg-gray-800 transition duration-200"
-            >
-              <td className="p-3 text-gray-300">
-                {driver.first_name} {driver.last_name}
-              </td>
-              <td className="p-3 text-gray-300">{driver.phone_number}</td>
-              <td className="p-3 text-gray-300">
-                {driver.driving_categories.join(", ")}
-              </td>
-              <td className="p-3">
-                <span
-                  className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                    driver.status === "approved"
-                      ? "bg-green-900 text-green-400"
-                      : "bg-red-900 text-red-400"
-                  }`}
-                >
-                  {driver.status.toUpperCase()}
-                </span>
-              </td>
-              <td className="p-3">
-                <span
-                  className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                    driver.availability_status === "active"
-                      ? "bg-green-900 text-green-400"
-                      : "bg-red-900 text-red-400"
-                  }`}
-                >
-                  {driver.availability_status.toUpperCase()}
-                </span>
-              </td>
-              <td className="p-3 flex space-x-2">
-                <button
-                  onClick={() => {
-                    setSelectedDriver(driver);
-                    setIsViewModalOpen(true);
-                  }}
-                  className="text-blue-500 hover:text-blue-700"
-                >
-                  <FontAwesomeIcon icon={faEye} />
-                </button>
-                <button
-                  onClick={() => handleEditDriver(driver)}
-                  className="text-green-500 hover:text-green-700"
-                >
-                  <FontAwesomeIcon icon={faEdit} />
-                </button>
-                <button
-                  onClick={() => handleDelete(driver.id)}
-                  className="text-red-500 hover:text-red-700"
-                >
-                  <FontAwesomeIcon icon={faTrash} />
-                </button>
+          {currentLawyers && currentLawyers.length > 0 ? (
+            currentLawyers.map((lawyer) => (
+              <tr
+                key={lawyer.id}
+                className="border-b border-gray-700 hover:bg-gray-800 transition duration-200"
+              >
+                <td className="p-3 text-gray-300">
+                  {lawyer.full_name ||
+                    `${lawyer.first_name} ${lawyer.last_name}`}
+                </td>
+                <td className="p-3 text-gray-300">
+                  {lawyer.user_phone ||
+                    (lawyer.user && lawyer.user.phone_number) ||
+                    "N/A"}
+                </td>
+                <td className="p-3 text-gray-300">
+                  {lawyer.email || (lawyer.user && lawyer.user.email) || "N/A"}
+                </td>
+                <td className="p-3 text-gray-300">
+                  {Array.isArray(lawyer.specializations) &&
+                  lawyer.specializations.length > 0
+                    ? lawyer.specializations.map((spec) => spec.name).join(", ")
+                    : "None specified"}
+                </td>
+                <td className="p-3">
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                      lawyer.status === "accepted"
+                        ? "bg-green-900 text-green-400"
+                        : lawyer.status === "pending"
+                        ? "bg-yellow-900 text-yellow-400"
+                        : "bg-red-900 text-red-400"
+                    }`}
+                  >
+                    {(lawyer.status || "unknown").toUpperCase()}
+                  </span>
+                </td>
+                <td className="p-3">
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                      lawyer.availability_status === "active"
+                        ? "bg-green-900 text-green-400"
+                        : "bg-red-900 text-red-400"
+                    }`}
+                  >
+                    {(lawyer.availability_status || "unknown").toUpperCase()}
+                  </span>
+                </td>
+                <td className="p-3 text-gray-300">
+                  {lawyer.years_of_experience || 0} years
+                </td>
+                <td className="p-3 text-gray-300">
+                  {lawyer.residence_district && lawyer.residence_sector
+                    ? `${lawyer.residence_sector}, ${lawyer.residence_district}`
+                    : "N/A"}
+                </td>
+                <td className="p-3 flex space-x-2">
+                  <button
+                    onClick={() => {
+                      setSelectedLawyer(lawyer);
+                      setIsViewModalOpen(true);
+                    }}
+                    className="text-blue-500 hover:text-blue-700"
+                  >
+                    <FontAwesomeIcon icon={faEye} />
+                  </button>
+
+
+
+                  <button
+                    onClick={() => {
+                      setCurrentLawyer(lawyer); // Set the entire lawyer object, not just the ID
+                      setIsModalOpen(true);
+                    }}
+                    className="text-blue-500 hover:text-blue-700"
+                  >
+                    <FontAwesomeIcon icon={faEdit} />
+                  </button>
+
+                  <button
+                    onClick={() => handleDelete(lawyer.id)}
+                    className="text-red-500 hover:text-red-700"
+                  >
+                    <FontAwesomeIcon icon={faTrash} />
+                  </button>
+                </td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan="9" className="p-4 text-center text-gray-400">
+                No lawyers found
               </td>
             </tr>
-          ))}
+          )}
         </tbody>
       </table>
 
@@ -393,8 +624,8 @@ function Admin_Manage_Drivers() {
         <div className="flex items-center space-x-2">
           <span className="text-gray-300">Items per page:</span>
           <select
-            value={itemsPerPage}
-            onChange={(e) => setItemsPerPage(Number(e.target.value))}
+            value={lawyersPerPage}
+            onChange={(e) => setLawyersPerPage(Number(e.target.value))}
             className="bg-gray-900 text-gray-300 border border-gray-700 rounded px-2 py-1"
           >
             {[5, 10, 15, 20, 25].map((num) => (
@@ -413,13 +644,13 @@ function Admin_Manage_Drivers() {
             <FontAwesomeIcon icon={faChevronLeft} />
           </button>
           <span className="text-gray-300">
-            Page {currentPage} of {totalPages}
+            Page {currentPage} of {totalPages || 1}
           </span>
           <button
             onClick={() =>
-              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              setCurrentPage((prev) => Math.min(totalPages || 1, prev + 1))
             }
-            disabled={currentPage === totalPages}
+            disabled={!totalPages || currentPage === totalPages}
             className="text-gray-300 disabled:opacity-50"
           >
             <FontAwesomeIcon icon={faChevronRight} />
@@ -433,26 +664,31 @@ function Admin_Manage_Drivers() {
     const COLORS = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#FDCB6E", "#6C5CE7"];
 
     const statusData = Object.entries(
-      driversData.reduce((acc, driver) => {
-        acc[driver.status] = (acc[driver.status] || 0) + 1;
+      lawyersData.reduce((acc, lawyer) => {
+        acc[lawyer.status] = (acc[lawyer.status] || 0) + 1;
         return acc;
       }, {})
     ).map(([name, value]) => ({ name, value }));
 
-    const drivingCategoriesData = Object.entries(
-      driversData.reduce((acc, driver) => {
-        driver.driving_categories.forEach((category) => {
-          acc[category] = (acc[category] || 0) + 1;
-        });
-        return acc;
-      }, {})
-    ).map(([name, value]) => ({ name, value }));
+    // Get specialization counts
+    const specializationCounts = {};
+    lawyersData.forEach((lawyer) => {
+      lawyer.specializations.forEach((spec) => {
+        specializationCounts[spec.name] =
+          (specializationCounts[spec.name] || 0) + 1;
+      });
+    });
+
+    const specializationData = Object.entries(specializationCounts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5); // Show top 5 specializations
 
     return (
       <div className="grid md:grid-cols-2 gap-6">
         <div className="bg-gray-900 p-6 rounded-lg border border-gray-800">
           <h3 className="text-lg font-semibold mb-4 text-gray-300">
-            Driver Status Distribution
+            Lawyer Status Distribution
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -494,12 +730,12 @@ function Admin_Manage_Drivers() {
 
         <div className="bg-gray-900 p-6 rounded-lg border border-gray-800">
           <h3 className="text-lg font-semibold mb-4 text-gray-300">
-            Driving Categories Distribution
+            Top Specializations
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={drivingCategoriesData}
+                data={specializationData}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
@@ -510,7 +746,7 @@ function Admin_Manage_Drivers() {
                   `${name} ${(percent * 100).toFixed(0)}%`
                 }
               >
-                {drivingCategoriesData.map((entry, index) => (
+                {specializationData.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
                     fill={COLORS[index % COLORS.length]}
@@ -537,92 +773,7 @@ function Admin_Manage_Drivers() {
     );
   };
 
-  const renderDriverCard = (driver) => (
-    <div
-      key={driver.id}
-      className="bg-gray-800 rounded-lg shadow-lg p-6 border border-gray-700 hover:border-red-500 transition duration-300"
-    >
-      <div className="flex justify-between items-center mb-4">
-        <div className="flex items-center">
-          <FontAwesomeIcon
-            icon={
-              driver.availability_status === "active"
-                ? faCheckCircle
-                : faTimesCircle
-            }
-            className={`mr-2 ${
-              driver.availability_status === "active"
-                ? "text-green-500"
-                : "text-red-500"
-            }`}
-          />
-          <span
-            className={`font-semibold ${
-              driver.availability_status === "active"
-                ? "text-green-500"
-                : "text-red-500"
-            }`}
-          >
-            {driver.availability_status.toUpperCase()}
-          </span>
-        </div>
-        <span
-          className={`px-3 py-1 rounded-full text-sm ${
-            driver.status === "approved"
-              ? "bg-green-600 text-white"
-              : "bg-red-600 text-white"
-          }`}
-        >
-          {driver.status.toUpperCase()}
-        </span>
-      </div>
-      <div className="text-center mb-4">
-        <div className="w-24 h-24 mx-auto rounded-full bg-gray-700 flex items-center justify-center text-gray-300 text-4xl mb-3">
-          {driver.first_name[0]}
-          {driver.last_name[0]}
-        </div>
-        <h3 className="text-xl font-bold text-white">
-          {driver.first_name} {driver.last_name}
-        </h3>
-        <p className="text-gray-400">{driver.user.phone_number}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <div className="bg-gray-700 p-2 rounded text-center">
-          <span className="block text-gray-400">Driving Categories</span>
-          <span className="font-semibold text-white">
-            {driver.driving_categories.join(", ")}
-          </span>
-        </div>
-        <div className="bg-gray-700 p-2 rounded text-center">
-          <span className="block text-gray-400">Gender</span>
-          <span className="font-semibold text-white capitalize">
-            {driver.gender}
-          </span>
-        </div>
-      </div>
-      <div className="mt-4 flex justify-between">
-        <button
-          onClick={() => {
-            setCurrentDriver(driver);
-            setIsModalOpen(true);
-          }}
-          className="w-1/2 mr-2 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-        >
-          <FontAwesomeIcon icon={faEdit} className="mr-2" />
-          Edit
-        </button>
-        <button
-          onClick={() => handleDelete(driver.id)}
-          className="w-1/2 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-        >
-          <FontAwesomeIcon icon={faTrash} className="mr-2" />
-          Delete
-        </button>
-      </div>
-    </div>
-  );
-
-  // Comprehensive Filter Modal
+  // Filter modal component
   const renderFilterModal = () => (
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center ${
@@ -640,7 +791,7 @@ function Admin_Manage_Drivers() {
           Advanced Filters
         </h2>
         <div className="space-y-4">
-          {/* Existing Filters */}
+          {/* Status and Availability Filters */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-gray-300 mb-2">Status</label>
@@ -652,7 +803,8 @@ function Admin_Manage_Drivers() {
                 className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
               >
                 <option value="">All Statuses</option>
-                <option value="approved">Approved</option>
+                <option value="pending">Pending</option>
+                <option value="accepted">Accepted</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>
@@ -672,39 +824,26 @@ function Admin_Manage_Drivers() {
             </div>
           </div>
 
-          {/* Driving Categories */}
-          <div>
-            <label className="block text-gray-300 mb-2">
-              Driving Categories
-            </label>
-            <div className="grid grid-cols-4 gap-2">
-              {["A", "B", "B1", "C", "D", "D1", "E", "F"].map((category) => (
-                <label key={category} className="inline-flex items-center">
-                  <input
-                    type="checkbox"
-                    value={category}
-                    checked={filters.drivingCategories.includes(category)}
-                    onChange={(e) => {
-                      const updatedCategories = e.target.checked
-                        ? [...filters.drivingCategories, category]
-                        : filters.drivingCategories.filter(
-                            (c) => c !== category
-                          );
-                      setFilters({
-                        ...filters,
-                        drivingCategories: updatedCategories,
-                      });
-                    }}
-                    className="form-checkbox h-4 w-4 text-red-600 bg-gray-800 border-gray-700 rounded"
-                  />
-                  <span className="ml-2 text-gray-300">{category}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Additional Filters */}
+          {/* Education and Gender Filters */}
           <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-gray-300 mb-2">
+                Education Level
+              </label>
+              <select
+                value={filters.educationLevel}
+                onChange={(e) =>
+                  setFilters({ ...filters, educationLevel: e.target.value })
+                }
+                className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+              >
+                <option value="">All Levels</option>
+                <option value="bachelor">Bachelor Degree</option>
+                <option value="master">Master Degree</option>
+                <option value="phd">PhD</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
             <div>
               <label className="block text-gray-300 mb-2">Gender</label>
               <select
@@ -720,11 +859,88 @@ function Admin_Manage_Drivers() {
                 <option value="other">Other</option>
               </select>
             </div>
-            <div>
-              
+          </div>
+
+          {/* Experience Range Filter */}
+          <div>
+            <label className="block text-gray-300 mb-2">
+              Years of Experience
+            </label>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <input
+                  type="number"
+                  placeholder="Min"
+                  value={filters.experience.min}
+                  onChange={(e) =>
+                    setFilters({
+                      ...filters,
+                      experience: {
+                        ...filters.experience,
+                        min: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                />
+              </div>
+              <div>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  value={filters.experience.max}
+                  onChange={(e) =>
+                    setFilters({
+                      ...filters,
+                      experience: {
+                        ...filters.experience,
+                        max: e.target.value,
+                      },
+                    })
+                  }
+                  className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                />
+              </div>
             </div>
           </div>
 
+          {/* Specialization Filter */}
+          <div>
+            <label className="block text-gray-300 mb-2">Specializations</label>
+            <div className="max-h-40 overflow-y-auto bg-gray-800 border border-gray-700 rounded p-2">
+              {specializations.map((specialization) => (
+                <label
+                  key={specialization.id}
+                  className="flex items-center p-1 hover:bg-gray-700"
+                >
+                  <input
+                    type="checkbox"
+                    value={specialization.id}
+                    checked={filters.specializations.includes(
+                      specialization.id
+                    )}
+                    onChange={(e) => {
+                      const id = specialization.id;
+                      const updatedSpecializations = e.target.checked
+                        ? [...filters.specializations, id]
+                        : filters.specializations.filter(
+                            (specId) => specId !== id
+                          );
+
+                      setFilters({
+                        ...filters,
+                        specializations: updatedSpecializations,
+                      });
+                    }}
+                    className="form-checkbox h-4 w-4 text-red-600 bg-gray-800 border-gray-700 rounded"
+                  />
+                  <span className="ml-2 text-gray-300">
+                    {specialization.name}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex justify-end space-x-2 mt-6">
@@ -734,14 +950,13 @@ function Admin_Manage_Drivers() {
               setFilters({
                 status: "",
                 availability: "",
-                drivingCategories: [],
+                specializations: [],
                 gender: "",
-                ageRange: { min: "", max: "" },
+                educationLevel: "",
                 experience: { min: "", max: "" },
                 sortBy: "",
                 sortOrder: "asc",
               });
-              setIsFilterModalOpen(false);
             }}
             className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
           >
@@ -758,553 +973,756 @@ function Admin_Manage_Drivers() {
     </div>
   );
 
-  // Pre-fill Form on Edit
-  const handleEditDriver = (driver) => {
-    setCurrentDriver(driver);
-    setIsModalOpen(true);
+  // Completing the Admin_Manage_Lawyers component from where the code left off (form.elements.last_name...)
 
-    // Timeout to ensure modal is open before populating
-    setTimeout(() => {
-      const form = document.querySelector("form");
-      if (form) {
-        form.elements.first_name.value = driver.first_name;
-        form.elements.last_name.value = driver.last_name;
-        form.elements.gender.value = driver.gender;
-        form.elements.phone_number.value = driver.phone_number;
-        form.elements.email.value = driver.email;
-        form.elements.national_id_number.value = driver.national_id_number;
-        form.elements.driving_license_number.value =
-        driver.driving_license_number;
-        form.elements.residence.value = driver.residence;
-        form.elements.status.value = driver.status;
-        form.elements.availability_status.value = driver.availability_status;
+  // Modified renderEditModal function to pre-populate form fields
+// Your renderEditModal function without the useEffect
+const renderEditModal = () => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 overflow-y-auto py-6">
+    <div className="bg-white rounded-lg w-full max-w-4xl p-6 my-4 max-h-[90vh] flex flex-col">
+      <div className="flex justify-between items-center mb-4 sticky top-0 bg-white pt-2">
+        <h2 className="text-xl font-bold text-red-800">
+          {currentLawyer ? "Edit Lawyer" : "Add New Lawyer"}
+        </h2>
+        <button
+          onClick={() => setIsModalOpen(false)}
+          className="text-gray-600 hover:text-gray-900"
+        >
+          <FontAwesomeIcon icon={faTimes} />
+        </button>
+      </div>
 
-        // Reset and check driving categories
-        form.elements.drivingCategories.forEach((checkbox) => {
-          checkbox.checked = driver.driving_categories.includes(checkbox.value);
-        });
-      }
-    }, 100);
-  };
+      <div className="overflow-y-auto flex-grow pr-2">
+        <form id="lawyer-form" onSubmit={handleSubmitLawyer}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Personal Information Section */}
+            <div className="col-span-3">
+              <h3 className="text-lg font-semibold text-red-700 mb-2">
+                Personal Information
+              </h3>
+            </div>
 
-  // Comprehensive Filtering and Sorting Logic
-  const filteredAndSortedDrivers = useMemo(() => {
-    let result = driversData.filter((driver) => {
-      const nameMatch = [driver.first_name, driver.last_name]
-        .join(" ")
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                First Name *
+              </label>
+              <input
+                type="text"
+                name="first_name"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.first_name || ""}
+                required
+              />
+            </div>
 
-      const statusMatch = !filters.status || driver.status === filters.status;
-      const availabilityMatch =
-        !filters.availability ||
-        driver.availability_status === filters.availability;
-      const genderMatch = !filters.gender || driver.gender === filters.gender;
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Middle Name
+              </label>
+              <input
+                type="text"
+                name="middle_name"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.middle_name || ""}
+              />
+            </div>
 
-      const categoriesMatch =
-        filters.drivingCategories.length === 0 ||
-        filters.drivingCategories.some((category) =>
-          driver.driving_categories.includes(category)
-        );
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Last Name *
+              </label>
+              <input
+                type="text"
+                name="last_name"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.last_name || ""}
+                required
+              />
+            </div>
 
-      // Age and Experience Filters (assuming you have these fields)
-      const ageMatch =
-        (!filters.ageRange.min || driver.age >= filters.ageRange.min) &&
-        (!filters.ageRange.max || driver.age <= filters.ageRange.max);
+            {/* Add these fields to your form */}
+            <div className="form-group">
+              <label htmlFor="phone_number" className="text-black">
+                Phone Number*
+              </label>
+              <input
+                type="tel"
+                className="form-control text-gray-700"
+                id="phone_number"
+                name="phone_number"
+                defaultValue={currentLawyer?.user?.phone_number || ""}
+                required
+                placeholder="e.g., 0712345678"
+                pattern="0[0-9]{9}"
+                title="Phone number must be 10 digits and start with 0"
+              />
+            </div>
 
-      const experienceMatch =
-        (!filters.experience.min ||
-          driver.years_of_experience >= filters.experience.min) &&
-        (!filters.experience.max ||
-          driver.years_of_experience <= filters.experience.max);
+            <div className="form-group">
+              <label htmlFor="email" className="text-black">
+                Email Address*
+              </label>
+              <input
+                type="email"
+                className="form-control text-gray-700"
+                id="email"
+                name="email"
+                defaultValue={currentLawyer?.user?.email || ""}
+                required
+                placeholder="e.g., example@email.com"
+              />
+            </div>
 
-      return (
-        nameMatch &&
-        statusMatch &&
-        availabilityMatch &&
-        genderMatch &&
-        categoriesMatch &&
-        ageMatch &&
-        experienceMatch
-      );
-    });
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Gender *
+              </label>
+              <select
+                name="gender"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.gender || "male"}
+                required
+              >
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
 
-    // Sorting
-    if (filters.sortBy) {
-      result.sort((a, b) => {
-        const sortValue = filters.sortBy;
-        const sortMultiplier = filters.sortOrder === "asc" ? 1 : -1;
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Marital Status *
+              </label>
+              <select
+                name="marital_status"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.marital_status || "single"}
+                required
+              >
+                <option value="single">Single</option>
+                <option value="married">Married</option>
+                <option value="divorced">Divorced</option>
+                <option value="widowed">Widowed</option>
+              </select>
+            </div>
 
-        if (sortValue === "name") {
-          return (
-            sortMultiplier *
-            (a.first_name + a.last_name).localeCompare(
-              b.first_name + b.last_name
-            )
-          );
-        }
-        if (sortValue === "status") {
-          return sortMultiplier * a.status.localeCompare(b.status);
-        }
-        // Add more sorting conditions as needed
-        return 0;
-      });
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                National ID Number *
+              </label>
+              <input
+                type="text"
+                name="national_id_number"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.national_id_number || ""}
+                required
+              />
+            </div>
+
+            {/* Location Section */}
+            <div className="col-span-3">
+              <h3 className="text-lg font-semibold text-red-700 mb-2 mt-4">
+                Location Information
+              </h3>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">
+                District *
+              </label>
+              <select
+                value={selectedDistrict}
+                onChange={(e) => {
+                  setSelectedDistrict(e.target.value);
+                  // Reset origin sector when district changes
+                  setSelectedSector("");
+                }}
+                className="mt-1 text-black block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+              >
+                <option value="">Select Origin District</option>
+                {allDistricts.map((district) => (
+                  <option
+                    key={`${district.name}-${district.provinceName}`}
+                    value={district.name}
+                  >
+                    {district.name} ({district.provinceName})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">
+                Origin Sector
+              </label>
+              <select
+                value={selectedSector}
+                onChange={(e) => handleSectorChange(e.target.value)}
+                disabled={!selectedDistrict}
+                className="mt-1 text-black block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+              >
+                <option value="">Select Origin Sector</option>
+                {allSectors.map((sector) => (
+                  <option
+                    key={`${sector.name}-${sector.districtName}`}
+                    value={sector.name}
+                  >
+                    {sector.name} (District: {sector.districtName})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Professional Information Section */}
+            <div className="col-span-3">
+              <h3 className="text-lg font-semibold text-red-700 mb-2 mt-4">
+                Professional Information
+              </h3>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Education Level *
+              </label>
+              <select
+                name="education_level"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.education_level || "bachelor"}
+                required
+              >
+                <option value="bachelor">Bachelor Degree</option>
+                <option value="master">Master Degree</option>
+                <option value="phd">PhD</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Years of Experience *
+              </label>
+              <input
+                type="number"
+                name="years_of_experience"
+                min="0"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.years_of_experience || "0"}
+                required
+              />
+            </div>
+
+            {/* Status Information */}
+            <div className="col-span-3">
+              <h3 className="text-lg font-semibold text-red-700 mb-2 mt-4">
+                Status Information
+              </h3>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Status *
+              </label>
+              <select
+                name="status"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.status || "pending"}
+                required
+              >
+                <option value="pending">Pending</option>
+                <option value="accepted">Accepted</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Availability Status *
+              </label>
+              <select
+                name="availability_status"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.availability_status || "active"}
+                required
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+
+            {/* Specializations Section */}
+            <div className="col-span-3">
+              <h3 className="text-lg font-semibold text-red-700 mb-2 mt-4">
+                Specializations
+              </h3>
+              <div className="relative">
+                <label className="block text-gray-700 text-sm font-bold mb-2">
+                  Select Specializations *
+                </label>
+                <select
+                  multiple
+                  name="specializations"
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline h-32"
+                  value={selectedSpecializations}
+                  onChange={(e) => {
+                    const selected = Array.from(
+                      e.target.selectedOptions,
+                      (option) => parseInt(option.value)
+                    );
+                    setSelectedSpecializations(selected);
+                  }}
+                >
+                  {specializations.map((spec) => (
+                    <option key={spec.id} value={spec.id}>
+                      {spec.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-sm text-gray-500 mt-1">
+                  Hold Ctrl (or Cmd on Mac) to select multiple specializations
+                </p>
+              </div>
+            </div>
+
+            {/* Bio Section */}
+            <div className="col-span-3">
+              <label className="block text-gray-700 text-sm font-bold mb-2">
+                Biography
+              </label>
+              <textarea
+                name="bio"
+                rows="4"
+                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                defaultValue={currentLawyer?.bio || ""}
+              ></textarea>
+            </div>
+
+            {/* Documents Upload Section - Only show for new lawyers */}
+            {!currentLawyer && (
+              <>
+                <div className="col-span-3">
+                  <h3 className="text-lg font-semibold text-red-700 mb-2 mt-4">
+                    Documents
+                  </h3>
+                </div>
+                <div>
+                  <label className="block text-gray-700 text-sm font-bold mb-2">
+                    National ID Card
+                  </label>
+                  <input
+                    type="file"
+                    name="national_id_card"
+                    accept=".pdf"
+                    className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-700 text-sm font-bold mb-2">
+                    Diploma
+                  </label>
+                  <input
+                    type="file"
+                    name="diploma"
+                    accept=".pdf"
+                    className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="flex justify-end mt-6 space-x-2 sticky bottom-0 pt-4 bg-white">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="bg-red-700 hover:bg-red-800 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline flex items-center"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <FontAwesomeIcon
+                    icon={faSpinner}
+                    className="animate-spin mr-2"
+                  />
+                  Saving...
+                </>
+              ) : (
+                "Save"
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+);
+
+  const handleSubmitLawyer = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    const form = e.target;
+    const formData = new FormData();
+
+    // Add basic fields
+    formData.append("first_name", form.first_name.value);
+    formData.append("middle_name", form.middle_name.value || "");
+    formData.append("last_name", form.last_name.value);
+    formData.append("gender", form.gender.value);
+    formData.append("marital_status", form.marital_status.value);
+
+    // Location information
+    formData.append("residence_district", selectedDistrict);
+    formData.append("residence_sector", selectedSector);
+
+    // Professional information
+    formData.append("education_level", form.education_level.value);
+    formData.append("years_of_experience", form.years_of_experience.value);
+    formData.append("bio", form.bio.value || "");
+    formData.append("status", form.status.value);
+    formData.append("availability_status", form.availability_status.value);
+    formData.append("national_id", form.national_id_number.value);
+
+    // Add phone number and email
+    if (form.phone_number) {
+      formData.append("phone_number", form.phone_number.value);
+    } else if (currentLawyer?.user?.phone_number) {
+      formData.append("phone_number", currentLawyer.user.phone_number);
+    } else {
+      setMessage("Phone number is required");
+      setMessageType("error");
+      setIsSubmitting(false);
+      return;
     }
 
-    return result;
-  }, [driversData, searchQuery, filters]);
+    if (form.email) {
+      formData.append("email", form.email.value);
+    } else if (currentLawyer?.user?.email) {
+      formData.append("email", currentLawyer.user.email);
+    } else {
+      setMessage("Email is required");
+      setMessageType("error");
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Add selected specializations - ensuring they're properly sent to backend
+    console.log("Selected specializations:", selectedSpecializations);
+    if (selectedSpecializations.length === 0) {
+      setMessage("Please select at least one specialization");
+      setMessageType("error");
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Append each specialization ID individually to the FormData
+    selectedSpecializations.forEach((specId) => {
+      formData.append("specializations", specId);
+    });
+
+    // For debugging - log all form data being sent
+    for (let [key, value] of formData.entries()) {
+      console.log(`${key}: ${value}`);
+    }
+
+    // Handle file uploads for new lawyers
+    if (!currentLawyer) {
+      if (form.national_id_card?.files[0]) {
+        formData.append("national_id_card", form.national_id_card.files[0]);
+      }
+      if (form.diploma?.files[0]) {
+        formData.append("diploma", form.diploma.files[0]);
+      }
+    }
+
+    try {
+      let response;
+
+      if (currentLawyer) {
+        // Update existing lawyer
+        response = await axios.put(
+          `${BASE_URL}update/${currentLawyer.id}/`,
+          formData,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "multipart/form-data",
+            },
+          }
+        );
+        setMessage("Lawyer updated successfully!");
+      } else {
+        // Create new lawyer
+        console.log("Submitting new lawyer data");
+        response = await axios.post(`${BASE_URL}create/`, formData, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        });
+        setMessage("Lawyer added successfully!");
+      }
+
+      setMessageType("success");
+      setIsModalOpen(false);
+      handleFetchLawyers(); // Refresh the list
+    } catch (err) {
+      console.error("Error saving lawyer:", err);
+      // Improved error handling to display more specific errors from the backend
+      const errorMessage = err.response?.data?.errors
+        ? Array.isArray(err.response.data.errors)
+          ? err.response.data.errors.join(", ")
+          : err.response.data.errors
+        : err.response?.data?.message ||
+          "Error saving lawyer. Please try again.";
+
+      setMessage(errorMessage);
+      setMessageType("error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Do you want to delete this driver?")) return;
+    if (!window.confirm("Are you sure you want to delete this lawyer?")) {
+      return;
+    }
+
     try {
       await axios.delete(`${BASE_URL}delete/${id}/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      await handleFetch();
-      setMessage("Driver deleted successfully");
+      setMessage("Lawyer deleted successfully!");
       setMessageType("success");
-      setCurrentPage(1);
+      handleFetchLawyers(); // Refresh the list
     } catch (err) {
-      setMessage(err.response?.data.message || "An error occurred");
+      console.error("Error deleting lawyer:", err);
+      setMessage(
+        err.response?.data?.message ||
+          "Error deleting lawyer. Please try again."
+      );
       setMessageType("error");
     }
   };
 
-  const handleDownload = {
-    PDF: () => {
-      const doc = new jsPDF();
-      doc.autoTable({ html: "#driver-table" });
-      doc.save("drivers.pdf");
-    },
-    Excel: () => {
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(
-        workbook,
-        XLSX.utils.json_to_sheet(driversData),
-        "Drivers"
-      );
-      XLSX.writeFile(workbook, "drivers.xlsx");
-    },
-    CSV: () => {
-      const csvContent =
-        "data:text/csv;charset=utf-8," +
-        Object.keys(driversData[0]).join(",") +
-        "\n" +
-        driversData.map((row) => Object.values(row).join(",")).join("\n");
-      const link = document.createElement("a");
-      link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", "drivers.csv");
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    },
-  };
-
-  const handleDriverSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setMessage("");
-
-    try {
-        const formData = new FormData();
-        const form = e.target;
-        
-        const fields = [
-            "first_name", "last_name", "gender", "phone_number", "email", 
-            "national_id_number", "driving_license_number", "residence", "status", "availability_status"
-        ];
-
-        // Directly use the form's current values
-        fields.forEach((field) => {
-            formData.append(field, form.elements[field].value);
-        });
-
-        const selectedCategories = Array.from(form.elements.drivingCategories)
-            .filter((checkbox) => checkbox.checked)
-            .map((checkbox) => checkbox.value);
-        formData.append("driving_categories", selectedCategories);
-
-        const nationalIdFile = form.elements.nationalIdUpload.files[0];
-        const drivingLicenseFile = form.elements.drivingLicenseUpload.files[0];
-
-        if (nationalIdFile) {
-            formData.append("national_id_card", nationalIdFile);
-        }
-        if (drivingLicenseFile) {
-            formData.append("driving_license", drivingLicenseFile);
-        }
-
-        const token = localStorage.getItem("token");
-        const url = currentDriver 
-            ? `${BASE_URL}update/${currentDriver.id}/` 
-            : `${BASE_URL}create/`;
-
-        const response = await axios({
-            method: currentDriver ? "put" : "post",
-            url,
-            data: formData,
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "multipart/form-data",
-            },
-        });
-
-        setMessage(currentDriver ? "Driver updated successfully" : "Driver added successfully");
-        setMessageType("success");
-
-        await handleFetch();
-        setIsModalOpen(false);
-    } catch (err) {
-        console.error("Error submitting driver:", err);
-        setMessage(err.response?.data.message || "An error occurred");
-        setMessageType("error");
-    } finally {
-        setIsSubmitting(false);
-    }
-};
-
-
-  const renderDownloadDropdown = () => (
+  const renderDownloadMenu = () => (
     <div className="relative">
       <button
         onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
-        className="bg-gray-800 text-gray-300 px-4 py-2 rounded flex items-center"
+        className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded flex items-center space-x-1"
       >
-        <FontAwesomeIcon icon={faDownload} className="mr-2" />
-        Download
+        <FontAwesomeIcon icon={faDownload} className="mr-1" />
+        <span>Export</span>
       </button>
       {downloadMenuVisible && (
-        <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-lg z-50">
+        <div className="absolute right-0 mt-2 py-2 w-48 bg-white rounded-md shadow-xl z-20 border border-gray-200">
           <button
-            onClick={() => {
-              handleDownload.PDF();
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+            onClick={() => handleExportPDF()}
+            className="block w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100 flex items-center"
           >
-            <FontAwesomeIcon icon={faFile} className="mr-2" /> PDF
+            <FontAwesomeIcon icon={faFile} className="mr-2 text-red-600" />
+            Export as PDF
           </button>
           <button
-            onClick={() => {
-              handleDownload.Excel();
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+            onClick={() => handleExportExcel()}
+            className="block w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100 flex items-center"
           >
-            <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> Excel
+            <FontAwesomeIcon
+              icon={faFileExcel}
+              className="mr-2 text-green-600"
+            />
+            Export as Excel
           </button>
           <button
-            onClick={() => {
-              handleDownload.CSV();
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+            onClick={() => handleExportCSV()}
+            className="block w-full text-left px-4 py-2 text-gray-800 hover:bg-gray-100 flex items-center"
           >
-            <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> CSV
+            <FontAwesomeIcon icon={faFileCsv} className="mr-2 text-blue-600" />
+            Export as CSV
           </button>
         </div>
       )}
     </div>
   );
 
-  return (
-    <div className="container mx-auto p-4 bg-gray-950 min-h-screen text-gray-300">
-      {renderSummaryCards()}
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    const tableData = filteredData.map((lawyer) => [
+      `${lawyer.first_name} ${lawyer.middle_name || ""} ${lawyer.last_name}`,
+      lawyer.user?.phone_number || "",
+      lawyer.specializations.map((spec) => spec.name).join(", "),
+      lawyer.status,
+      lawyer.availability_status,
+      `${lawyer.years_of_experience} years`,
+    ]);
 
-      <div className="bg-gray-900 shadow-md rounded-lg p-6 mb-6">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-red-500">
-            Drivers Management
-          </h2>
-          <div className="flex space-x-4">
-            {renderDownloadDropdown()}
-            <button
-              onClick={() => setIsFilterModalOpen(true)}
-              className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition flex items-center"
-            >
-              <FontAwesomeIcon icon={faFilter} className="mr-2" />
-              Filters
-            </button>
-            <button
-              onClick={() => {
-                setCurrentDriver(null);
-                setIsModalOpen(true);
-              }}
-              className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition"
-            >
-              Add Driver
-            </button>
-          </div>
+    doc.text("Lawyers Management Report", 14, 15);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 23);
+
+    doc.autoTable({
+      head: [
+        [
+          "Name",
+          "Phone",
+          "Specializations",
+          "Status",
+          "Availability",
+          "Experience",
+        ],
+      ],
+      body: tableData,
+      startY: 30,
+    });
+
+    doc.save("lawyers_report.pdf");
+  };
+
+  const handleExportExcel = () => {
+    const excelData = filteredData.map((lawyer) => ({
+      Name: `${lawyer.first_name} ${lawyer.middle_name || ""} ${
+        lawyer.last_name
+      }`,
+      Phone: lawyer.user?.phone_number || "",
+      Email: lawyer.user?.email || "",
+      Specializations: lawyer.specializations
+        .map((spec) => spec.name)
+        .join(", "),
+      Status: lawyer.status,
+      Availability: lawyer.availability_status,
+      Experience: `${lawyer.years_of_experience} years`,
+      Education: lawyer.education_level,
+      Location: `${lawyer.residence_district}, ${lawyer.residence_sector}`,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Lawyers");
+    XLSX.writeFile(workbook, "lawyers_report.xlsx");
+  };
+
+  const handleExportCSV = () => {
+    const csvData = filteredData.map((lawyer) => ({
+      Name: `${lawyer.first_name} ${lawyer.middle_name || ""} ${
+        lawyer.last_name
+      }`,
+      Phone: lawyer.user?.phone_number || "",
+      Email: lawyer.user?.email || "",
+      Specializations: lawyer.specializations
+        .map((spec) => spec.name)
+        .join(", "),
+      Status: lawyer.status,
+      Availability: lawyer.availability_status,
+      Experience: `${lawyer.years_of_experience} years`,
+      Education: lawyer.education_level,
+      Location: `${lawyer.residence_district}, ${lawyer.residence_sector}`,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(csvData);
+    const csvContent = XLSX.utils.sheet_to_csv(worksheet);
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "lawyers_report.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Messages display
+  const renderMessage = () => {
+    if (!message) return null;
+
+    return (
+      <div
+        className={`p-4 mb-4 rounded-md ${
+          messageType === "success"
+            ? "bg-green-100 text-green-700"
+            : "bg-red-100 text-red-700"
+        }`}
+      >
+        <div className="flex items-center">
+          <FontAwesomeIcon
+            icon={messageType === "success" ? faCheckCircle : faTimesCircle}
+            className="mr-2"
+          />
+          <span>{message}</span>
         </div>
-
-        {renderDriversTable()}
       </div>
+    );
+  };
 
-      {renderCharts()}
-      {renderFilterModal()} 
+  // Main component return
+  return (
+    <ErrorBoundary>
+      <div className="p-6 bg-gray-950 min-h-screen">
+        <div className="max-w-7xl mx-auto">
+          <h1 className="text-2xl font-bold mb-6 text-gray-200">
+            Lawyers Management
+          </h1>
 
-      {/* Modals */}
-      {isViewModalOpen && renderDriverDetailsModal()}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center px-4 py-8">
-          <div className="bg-gray-900 rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 border border-gray-800 relative">
-            <div className="sticky top-0 bg-gray-900 z-10 flex justify-between items-center mb-6 pb-2 border-b border-gray-800">
-              <h2 className="text-xl font-bold text-red-500">
-                {currentDriver ? "Update Driver" : "Add New Driver"}
-              </h2>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-white"
-              >
-                <FontAwesomeIcon icon={faTimes} />
-              </button>
+          {renderMessage()}
+          {renderSummaryCards()}
+
+          <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 mb-6">
+            <div className="flex flex-col md:flex-row justify-between items-center mb-6 space-y-4 md:space-y-0">
+              <div className="flex items-center space-x-2 w-full md:w-auto">
+                <div className="relative flex-grow">
+                  <input
+                    type="text"
+                    placeholder="Search lawyers..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-300"
+                  />
+                  <FontAwesomeIcon
+                    icon={faSearch}
+                    className="absolute left-3 top-3 text-gray-500"
+                  />
+                </div>
+                <button
+                  onClick={() => setIsFilterModalOpen(true)}
+                  className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded flex items-center space-x-1"
+                >
+                  <FontAwesomeIcon icon={faFilter} className="mr-1" />
+                  <span>Filter</span>
+                </button>
+              </div>
+
+              <div className="flex space-x-2 w-full md:w-auto justify-end">
+                {renderDownloadMenu()}
+                <button
+                  onClick={() => {
+                    setCurrentLawyer(null);
+                    setSelectedSpecializations([]);
+                    setIsModalOpen(true);
+                  }}
+                  className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded flex items-center space-x-1"
+                >
+                  <FontAwesomeIcon icon={faPlus} className="mr-1" />
+                  <span>Add Lawyer</span>
+                </button>
+              </div>
             </div>
 
-            {/* Form Fields */}
-            <form
-              className="grid md:grid-cols-2 gap-6"
-              onSubmit={handleDriverSubmit}
-            >
-              {/* First Column */}
-              <div className="space-y-4">
-                {/* First Name */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">First Name</label>
-                  <input
-                    type="text"
-                    name="first_name"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter first name"
-                  />
-                </div>
-
-                {/* Last Name */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Last Name</label>
-                  <input
-                    type="text"
-                    name="last_name"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter last name"
-                  />
-                </div>
-
-                {/* Gender */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Gender</label>
-                  <select
-                    name="gender"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                {/* Phone Number */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    Phone Number
-                  </label>
-                  <input
-                    type="text"
-                    name="phone_number"
-                    maxLength={10}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter phone number"
-                  />
-                </div>
-
-                {/* Email */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter email address"
-                  />
-                </div>
-              </div>
-
-              {/* Second Column */}
-              <div className="space-y-4">
-                {/* National ID Number */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    National ID Number
-                  </label>
-                  <input
-                    type="text"
-                    name="national_id_number"
-                    maxLength={16}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter national ID number"
-                  />
-                </div>
-
-                {/* Driving License Number */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    Driving License Number
-                  </label>
-                  <input
-                    type="text"
-                    name="driving_license_number"
-                    maxLength={16}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter driving license number"
-                  />
-                </div>
-
-                {/* Driving Categories */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    Driving Categories
-                  </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {["A", "B", "B1", "C", "D", "D1", "E", "F"].map(
-                      (category) => (
-                        <label
-                          key={category}
-                          className="inline-flex items-center"
-                        >
-                          <input
-                            type="checkbox"
-                            name="drivingCategories" // Add this
-                            value={category}
-                            className="form-checkbox h-4 w-4 text-red-600 bg-gray-800 border-gray-700 rounded"
-                          />
-                          <span className="ml-2 text-gray-300">{category}</span>
-                        </label>
-                      )
-                    )}
-                  </div>
-                </div>
-
-                {/* Residence */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Residence</label>
-                  <input
-                    type="text"
-                    name="residence"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter residence"
-                  />
-                </div>
-
-                {/* Status */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Status</label>
-                  <select
-                    name="status"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="approved">Approved</option>
-                    <option value="rejected">Rejected</option>
-                  </select>
-                </div>
-
-
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Availability Status</label>
-                  <select
-                    name="availability_status"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">In Active</option>
-            
-                  </select>
-                </div>
-              </div>
-
-              {/* File Uploads (Span Both Columns) */}
-              <div className="md:col-span-2 space-y-4">
-                {/* National ID Card Upload */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    National ID Card
-                  </label>
-                  <div className="flex items-center">
-                    <input
-                      type="file"
-                      name="nationalIdUpload"
-                      className="hidden"
-                      id="national-id-upload"
-                    />
-                    <label
-                      htmlFor="national-id-upload"
-                      className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300 flex items-center cursor-pointer"
-                    >
-                      <FontAwesomeIcon icon={faUpload} className="mr-2" />
-                      Upload National ID
-                    </label>
-                  </div>
-                </div>
-
-                {/* Driving License Upload */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    Driving License
-                  </label>
-                  <div className="flex items-center">
-                    <input
-                      type="file"
-                      name="drivingLicenseUpload"
-                      className="hidden"
-                      id="driving-license-upload"
-                    />
-                    <label
-                      htmlFor="driving-license-upload"
-                      className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300 flex items-center cursor-pointer"
-                    >
-                      <FontAwesomeIcon icon={faUpload} className="mr-2" />
-                      Upload Driving License
-                    </label>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex justify-end space-x-2 mt-6">
-                  <button
-                    type="button"
-                    className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className={`px-4 py-2 text-white rounded ${
-                      isSubmitting
-                        ? "bg-gray-500 cursor-not-allowed"
-                        : "bg-red-600 hover:bg-red-700"
-                    }`}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <FontAwesomeIcon
-                          icon={faSpinner}
-                          spin
-                          className="mr-2"
-                        />
-                        {currentDriver ? "Updating..." : "Adding..."}
-                      </>
-                    ) : currentDriver ? (
-                      "Update"
-                    ) : (
-                      "Add"
-                    )}
-                  </button>
-                </div>
-              </div>
-            </form>
+            {renderLawyersTable()}
           </div>
+
+          {renderCharts()}
         </div>
-      )}
-    </div>
+
+        {isModalOpen && renderEditModal()}
+        {isViewModalOpen && renderLawyerDetailsModal()}
+        {isFilterModalOpen && renderFilterModal()}
+      </div>
+    </ErrorBoundary>
   );
 }
-export default Admin_Manage_Drivers;
+
+export default Admin_Manage_Lawyers;
