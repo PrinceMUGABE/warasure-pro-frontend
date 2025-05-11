@@ -49,6 +49,7 @@ import DriverProfile from "./components/pages/driver/UserProfile.jsx";
 import Driver_Manage_Relocations from "./components/pages/driver/my_relocations.jsx";
 import Admin_Manage_Man_Powers from "./components/pages/admin/manage_manPowers.jsx";
 import Specializations from "./components/pages/admin/manage_vehicles.jsx";
+import Admin_Manage_clients from "./components/pages/admin/AdminManageClients.jsx";
 
 
 
@@ -91,6 +92,7 @@ const App = () => {
             <Route path="/admin/vehicles" element={<Specializations />} />
             <Route path="/admin/relocations" element={<Admin_Manage_Relocations />} />
             <Route path="/admin/createRelocation" element={<Admin_Create_Relocation />} />
+            <Route path="/admin/clients" element={<Admin_Manage_clients />} />
 
 
             <Route path="/admin/drivers" element={<Admin_Manage_Drivers />} />

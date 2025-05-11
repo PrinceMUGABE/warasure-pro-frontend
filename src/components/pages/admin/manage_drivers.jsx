@@ -46,7 +46,7 @@ import {
   Cell,
 } from "recharts";
 // import { useTransition } from "react-i18next";
-import mapData from "../../mapData/mapData.json";
+import mapData from "../../mapData/rwandaStructure.json";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -189,7 +189,7 @@ function Admin_Manage_Lawyers() {
   // Get all districts from provinces
   const getAllDistricts = () => {
     const districts = mapData.provinces.flatMap((province) =>
-      province.coordinates.districts.map((district) => ({
+      province.districts.map((district) => ({
         name: district.name,
         provinceName: province.city || province.province,
       }))
@@ -200,7 +200,7 @@ function Admin_Manage_Lawyers() {
   // Get sectors for a specific district
   const getSectorsForDistrict = (districtName) => {
     const allSectorsData = mapData.provinces.flatMap((province) =>
-      province.coordinates.districts
+      province.districts
         .filter((district) => district.name === districtName)
         .flatMap((district) =>
           district.sectors.map((sector) => ({
