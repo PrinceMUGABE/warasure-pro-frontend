@@ -43,7 +43,7 @@ function Sidebar() {
     { id: 3, name: "Specializations", path: "/admin/vehicles", icon: <FaBalanceScale className="text-xl text-orange-400" /> },
     { id: 3, name: "Clients", path: "/admin/clients", icon: <MdPeople className="text-xl text-orange-400" /> },
     { id: 4, name: "Legal Professional", path: "/admin/drivers", icon: <BsFillPersonLinesFill className="text-xl text-orange-400" /> },
-    { id: 5, name: "Cases", path: "/admin/forecasts", icon: <RiFileList3Fill className="text-xl text-orange-400" /> },
+    { id: 5, name: "Cases", path: "/admin/cases", icon: <RiFileList3Fill className="text-xl text-orange-400" /> },
     { id: 6, name: "Feedbacks", path: "/admin/feedbacks", icon: <MdFeedback className="text-xl text-orange-400" /> },
     { id: 7, name: "Profile", path: `/admin/profile/${userId}`, icon: <FaUserCircle className="text-xl text-orange-400" /> },
   ];
