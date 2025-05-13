@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -8,12 +9,16 @@ import {
   ThumbsUp,
   ThumbsDown,
   Clock,
-  Car,
-  MapPin,
-
-
- 
-
+  FileText,
+  Scale,
+  UserCheck,
+  BarChart2,
+  PieChart as PieChartIcon,
+  Info,
+  HelpCircle,
+  Calendar,
+  Award,
+  Briefcase,
 } from "lucide-react";
 import {
   LineChart,
@@ -21,7 +26,6 @@ import {
   PieChart,
   Legend,
   Tooltip,
-
   Pie,
   Cell,
   XAxis,
@@ -30,37 +34,36 @@ import {
   ResponsiveContainer,
   Area,
   AreaChart,
-  Label,
-  Tooltip as RechartsTooltip,
-  Legend as RechartsLegend,
   Line,
   Bar,
 } from "recharts";
+import PropTypes from "prop-types";
 
-// Color palette for charts
+// Color palette for charts - professional legal theme
 const COLORS = [
-  "#0088FE", // Blue
-  "#00C49F", // Green
-  "#FFBB28", // Yellow
-  "#FF8042", // Orange
-  "#8884d8", // Purple
-  "#82ca9d", // Light Green
-  "#FF6B6B", // Red
-  "#747EF7", // Indigo
-  "#4ECDC4", // Teal
-  "#F7B801", // Gold
+  "#3366CC", // Primary Blue
+  "#DC3912", // Red
+  "#FF9900", // Orange
+  "#109618", // Green
+  "#990099", // Purple
+  "#0099C6", // Sky Blue
+  "#DD4477", // Pink
+  "#66AA00", // Green
+  "#B82E2E", // Burgundy
+  "#316395", // Dark Blue
 ];
 
+// Status color scheme based on legal terminology
 const STATUS_COLORS = {
-  active: "#10B981", // Green
-  inactive: "#F87171", // Red
-  pending: "#F59E0B", // Amber
-  completed: "#3B82F6", // Blue
-  inProgress: "#8B5CF6", // Purple
-  canceled: "#6B7280", // Gray
-  success: "#10B981", // Green
-  failed: "#F87171", // Red
-  error: "#EF4444", // Bright Red
+  active: "#2E7D32", // Forest Green
+  inactive: "#C62828", // Deep Red
+  pending: "#F57F17", // Amber
+  completed: "#1565C0", // Royal Blue
+  inProgress: "#6A1B9A", // Purple
+  canceled: "#616161", // Gray
+  accepted: "#00695C", // Teal
+  assigned: "#EF6C00", // Orange
+  "non-active": "#D32F2F", // Red
 };
 
 const BASE_URL = "http://127.0.0.1:8000";
@@ -68,173 +71,184 @@ const BASE_URL = "http://127.0.0.1:8000";
 function AdminDashboard() {
   const navigate = useNavigate();
 
- // Fixed adapter functions
-const adaptUsersData = (backendUsers) => {
-  // Correctly handle array structure that's already working
-  return backendUsers.map(user => ({
-    id: user.id,
-    role: user.role || 'user',
-    created_at: user.created_at || user.date_joined,
-    // Other fields as needed
-  }));
-};
+  // Adapter functions to normalize data from the backend
+  const adaptUsersData = (backendUsers) => {
+    // Handle both array and nested object structures
+    const usersArray = Array.isArray(backendUsers)
+      ? backendUsers
+      : backendUsers?.users || [];
 
-const adaptVehicleData = (backendVehicles) => {
-  // Handle the case where vehicles is an array of objects without nested structure
-  // Based on the console logs, vehicles are direct objects not in a nested 'vehicles' property
-  return backendVehicles.map((vehicle) => ({
-    id: vehicle.id,
-    type: vehicle.type || 'unknown',
-    vehicle_status: vehicle.status || "active", // Use status if available
-    created_date: vehicle.created_at || vehicle.created_date, // Handle different date field names
-    plate_number: vehicle.plate_number,
-    relocation_size: vehicle.relocation_size,
-    driving_category: vehicle.driving_category,
-  }));
-};
-
-const adaptDriversData = (backendDrivers) => {
-  // Handle the case where drivers is an array of objects without nested structure
-  // Based on the console logs, drivers are direct objects not in a nested 'drivers' property
-  return backendDrivers.map(driver => ({
-    id: driver.id,
-    availability_status: driver.availability_status || driver.status || 'inactive',
-    status: driver.status || 'inactive',
-    created_at: driver.created_at,
-    first_name: driver.first_name,
-    last_name: driver.last_name,
-    driving_categories: driver.driving_categories,
-  }));
-};
-
-const adaptFeedbackData = (backendFeedbacks) => {
-  // Handle the case where feedbacks is an array of objects without nested structure
-  return backendFeedbacks.map(feedback => {
-    // More robust rating extraction
-    let rating = 0;
-    if (typeof feedback.rating === 'number') {
-      rating = feedback.rating;
-    } else if (typeof feedback.rating === 'string' && !isNaN(parseFloat(feedback.rating))) {
-      rating = parseFloat(feedback.rating);
-    } else if (typeof feedback.rate === 'number') {
-      rating = feedback.rate;
-    } else if (typeof feedback.rate === 'string' && !isNaN(parseFloat(feedback.rate))) {
-      rating = parseFloat(feedback.rate);
-    }
-
-    return {
-      id: feedback.id,
-      rating: rating,
-      created_at: feedback.created_at || new Date().toISOString(),
-    };
-  });
-};
-
-// Modified function to handle demands data correctly
-// Modified function to handle demands data correctly and include predicted demand
-const adaptDemandsData = (demandsResponse) => {
-  // Create a result array that will contain both past data and prediction
-  let result = [];
-  
-  // Process past data if available
-  if (demandsResponse.past_data && Array.isArray(demandsResponse.past_data)) {
-    result = demandsResponse.past_data.map(demand => ({
-      id: demand.id || Math.random().toString(36).substring(7), // Generate ID if not present
-      created_at: demand.date || demand.created_at || new Date().toISOString(),
-      value: demand.value || demand.demand || 0,
-      status: demand.status || 'active',
-      type: 'historical' // Mark as historical data
-      // Add other fields as needed
+    return usersArray.map((user) => ({
+      id: user.id,
+      role: user.role || "user",
+      status: user.status || "inactive",
+      email: user.email || "",
+      phone_number: user.phone_number || "",
+      created_at:
+        user.created_at || user.date_joined || new Date().toISOString(),
     }));
-  }
-  
-  // Add the predicted demand as a separate entry if available
-  if (demandsResponse.predicted_demand !== undefined) {
-    // Create a prediction entry for tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    
-    result.push({
-      id: 'predicted-' + Math.random().toString(36).substring(7),
-      created_at: tomorrow.toISOString(),
-      value: demandsResponse.predicted_demand,
-      status: 'predicted',
-      type: 'prediction' // Mark as prediction data
+  };
+
+  const adaptSpecializationsData = (backendSpecializations) => {
+    // Handle both array and nested object structures
+    const specializationsArray = Array.isArray(backendSpecializations)
+      ? backendSpecializations
+      : backendSpecializations?.data || [];
+
+    return specializationsArray.map((spec) => ({
+      id: spec.id,
+      name: spec.name || "",
+      description: spec.description || "",
+      active: spec.active || false,
+      created_at: spec.created_at || new Date().toISOString(),
+    }));
+  };
+
+  const adaptLawyersData = (backendLawyers) => {
+    // Handle both array and nested object structures
+    const lawyersArray = Array.isArray(backendLawyers)
+      ? backendLawyers
+      : backendLawyers?.data || [];
+
+    return lawyersArray.map((lawyer) => ({
+      id: lawyer.id,
+      full_name:
+        lawyer.full_name ||
+        `${lawyer.first_name || ""} ${lawyer.last_name || ""}`,
+      first_name: lawyer.first_name || "",
+      last_name: lawyer.last_name || "",
+      status: lawyer.status || "inactive",
+      specializations: lawyer.specializations || [],
+      gender: lawyer.gender || "",
+      created_at: lawyer.created_at || new Date().toISOString(),
+      user: lawyer.user || {},
+    }));
+  };
+
+  const adaptClientsData = (backendClients) => {
+    // Handle both array and nested object structures
+    const clientsArray = Array.isArray(backendClients)
+      ? backendClients
+      : backendClients?.data || [];
+
+    return clientsArray.map((client) => ({
+      id: client.id,
+      full_name:
+        client.full_name ||
+        `${client.first_name || ""} ${client.last_name || ""}`,
+      first_name: client.first_name || "",
+      last_name: client.last_name || "",
+      status: client.status || client.availability_status || "inactive",
+      created_at: client.created_at || new Date().toISOString(),
+      user: client.user || {},
+    }));
+  };
+
+  const adaptCasesData = (backendCases) => {
+    // Handle both array and nested object structures
+    const casesArray = Array.isArray(backendCases)
+      ? backendCases
+      : backendCases?.data || [];
+
+    return casesArray.map((caseItem) => ({
+      id: caseItem.id,
+      title: caseItem.title || "",
+      case_number: caseItem.case_number || "",
+      description: caseItem.description || "",
+      status: caseItem.status || "pending",
+      created_at: caseItem.created_at || new Date().toISOString(),
+      client: caseItem.client || {},
+      lawyer: caseItem.lawyer || {},
+      specialization: caseItem.specialization || {},
+    }));
+  };
+
+  const adaptFeedbackData = (backendFeedbacks) => {
+    // Handle both array and nested object structures
+    const feedbacksArray = Array.isArray(backendFeedbacks)
+      ? backendFeedbacks
+      : backendFeedbacks?.data || [];
+
+    return feedbacksArray.map((feedback) => {
+      // More robust rating extraction
+      let rating = 0;
+      if (typeof feedback.rating === "number") {
+        rating = feedback.rating;
+      } else if (
+        typeof feedback.rating === "string" &&
+        !isNaN(parseFloat(feedback.rating))
+      ) {
+        rating = parseFloat(feedback.rating);
+      } else if (typeof feedback.rate === "number") {
+        rating = feedback.rate;
+      } else if (
+        typeof feedback.rate === "string" &&
+        !isNaN(parseFloat(feedback.rate))
+      ) {
+        rating = parseFloat(feedback.rate);
+      }
+
+      return {
+        id: feedback.id,
+        rating,
+        comment: feedback.comment || "",
+        created_at: feedback.created_at || new Date().toISOString(),
+        created_by: feedback.created_by || {},
+        case: feedback.case || {},
+      };
     });
-  }
-  
-  return result;
-};
-
-// Modified function to handle relocations data correctly
-const adaptRelocationsData = (relocationsData) => {
-  // Handle direct array of relocation objects
-  return relocationsData.map(relocation => ({
-    id: relocation.id,
-    status: relocation.status || 'pending',
-    created_at: relocation.created_at || relocation.date || new Date().toISOString(),
-    location: relocation.location || relocation.pickup_location || 'Unknown',
-    // Add other relevant fields
-    destination: relocation.destination || relocation.dropoff_location,
-    driver_id: relocation.driver_id,
-    vehicle_id: relocation.vehicle_id,
-  }));
-};
-
-
+  };
 
   // State Management
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [userData, setUserData] = useState([]);
-  const [vehicleData, setVehicleData] = useState([]);
-  const [driverData, setDriverData] = useState([]);
-  const [relocationData, setRelocationData] = useState([]);
+  const [specializationData, setSpecializationData] = useState([]);
+  const [lawyerData, setLawyerData] = useState([]);
+  const [clientData, setClientData] = useState([]);
+  const [caseData, setCaseData] = useState([]);
   const [feedbackData, setFeedbackData] = useState([]);
-  const [demandData, setDemandData] = useState([]);
-  const [relocationsData, setRelocationsData] = useState([]);
-  const [usersData, setUsersData] = useState([]);
-  const [driversData, setDriversData] = useState([]);
-  const [feedbacksData, setFeedbacksData] = useState([]);
 
-  // Time-based metrics state
+  // Dashboard view options
+  const [selectedTimePeriod, setSelectedTimePeriod] = useState("weekly");
+  const [showInfoTooltip, setShowInfoTooltip] = useState({});
+
+  // Analytics state
   const [timeMetrics, setTimeMetrics] = useState({
     daily: {
       users: [],
-      vehicles: [],
-      drivers: [],
-      relocations: [],
+      specializations: [],
+      clients: [],
+      lawyers: [],
+      cases: [],
       feedbacks: [],
-      demands: [],
     },
     weekly: {
       users: [],
-      vehicles: [],
-      drivers: [],
-      relocations: [],
+      specializations: [],
+      clients: [],
+      lawyers: [],
+      cases: [],
       feedbacks: [],
-      demands: [],
     },
     monthly: {
       users: [],
-      vehicles: [],
-      drivers: [],
-      relocations: [],
+      specializations: [],
+      clients: [],
+      lawyers: [],
+      cases: [],
       feedbacks: [],
-      demands: [],
     },
   });
 
-  // Status distribution state
   const [statusDistribution, setStatusDistribution] = useState({
     users: [],
-    vehicles: [],
-    drivers: [],
-    relocations: [],
-    demands: [],
+    specializations: [],
+    clients: [],
+    lawyers: [],
+    cases: [],
   });
 
-  // Feedback metrics state
   const [feedbackMetrics, setFeedbackMetrics] = useState({
     overallRating: 0,
     positiveCount: 0,
@@ -243,285 +257,203 @@ const adaptRelocationsData = (relocationsData) => {
     ratingTrend: [],
   });
 
-  // Time period selector
-  const [selectedTimePeriod, setSelectedTimePeriod] = useState("weekly");
+  const [roleDistribution, setRoleDistribution] = useState([]);
+  const [specializationDistribution, setSpecializationDistribution] = useState(
+    []
+  );
+  const [genderDistribution, setGenderDistribution] = useState([]);
 
-  // Process location metrics
-  // Update the processLocationMetrics function to handle null locations
-  const processLocationMetrics = (relocations) => {
+  // Process time metrics function
+  const processTimeMetrics = (
+    users,
+    specializations,
+    clients,
+    lawyers,
+    cases,
+    feedbacks
+  ) => {
     try {
-      if (!relocations || !relocations.length) {
-        return [];
-      }
+      // Helper function to get date strings
+      const getDateString = (dateObj) => {
+        if (!dateObj) return null;
+        const date = new Date(dateObj);
+        if (isNaN(date.getTime())) return null;
+        return date.toISOString().split("T")[0];
+      };
 
-      // Group relocations by location with better null handling
-      const locationCounts = {};
-      relocations.forEach((relocation) => {
-        const location = relocation.location || "Unknown";
-        if (!locationCounts[location]) {
-          locationCounts[location] = {
-            count: 0,
-            completed: 0,
-            pending: 0,
-            canceled: 0,
-            in_progress: 0,
+      // Helper function to create date buckets
+      const createDateBuckets = (daysAgo) => {
+        const dates = [];
+        for (let i = daysAgo; i >= 0; i--) {
+          const date = new Date();
+          date.setDate(date.getDate() - i);
+          dates.push(getDateString(date));
+        }
+        return dates;
+      };
+
+      // Generic helper for counting items by date
+      const countItemsByDate = (items, dates, dateField = "created_at") => {
+        if (!items || !Array.isArray(items))
+          return dates.map((date) => ({ date, count: 0 }));
+
+        return dates.map((date) => {
+          // More robust checking for various date field names
+          const count = items.filter((item) => {
+            // Check different possible date field names
+            const itemDateRaw =
+              item[dateField] ||
+              item.created_date ||
+              item.date_created ||
+              item.date_joined;
+            if (!itemDateRaw) return false;
+
+            const itemDate = getDateString(new Date(itemDateRaw));
+            return itemDate === date;
+          }).length;
+
+          return {
+            date,
+            count,
           };
-        }
-        locationCounts[location].count++;
+        });
+      };
 
-        // Check both uppercase and lowercase status values
-        const status = (relocation.status || "").toLowerCase();
+      // Create daily, weekly, and monthly date buckets
+      const dailyDates = createDateBuckets(6); // Last 7 days
+      const weeklyDates = createDateBuckets(28); // Last 4 weeks
+      const monthlyDates = createDateBuckets(180); // Last 6 months
 
-        if (status === "completed") {
-          locationCounts[location].completed++;
-        } else if (status === "pending") {
-          locationCounts[location].pending++;
-        } else if (status === "canceled") {
-          locationCounts[location].canceled++;
-        } else if (status === "in_progress" || status === "inprogress") {
-          locationCounts[location].in_progress++;
-        }
-      });
+      // Process metrics for each time period
+      const daily = {
+        users: countItemsByDate(users, dailyDates),
+        specializations: countItemsByDate(specializations, dailyDates),
+        clients: countItemsByDate(clients, dailyDates),
+        lawyers: countItemsByDate(lawyers, dailyDates),
+        cases: countItemsByDate(cases, dailyDates),
+        feedbacks: countItemsByDate(feedbacks, dailyDates),
+      };
 
-      return Object.entries(locationCounts)
-        .map(([location, data]) => ({
-          location,
-          count: data.count,
-          completed: data.completed,
-          pending: data.pending,
-          canceled: data.canceled,
-          in_progress: data.in_progress,
-          completionRate:
-            data.count > 0
-              ? Math.round((data.completed / data.count) * 100)
-              : 0,
-        }))
-        .sort((a, b) => b.count - a.count);
+      const weekly = {
+        users: countItemsByDate(users, weeklyDates),
+        specializations: countItemsByDate(specializations, weeklyDates),
+        clients: countItemsByDate(clients, weeklyDates),
+        lawyers: countItemsByDate(lawyers, weeklyDates),
+        cases: countItemsByDate(cases, weeklyDates),
+        feedbacks: countItemsByDate(feedbacks, weeklyDates),
+      };
+
+      const monthly = {
+        users: countItemsByDate(users, monthlyDates),
+        specializations: countItemsByDate(specializations, monthlyDates),
+        clients: countItemsByDate(clients, monthlyDates),
+        lawyers: countItemsByDate(lawyers, monthlyDates),
+        cases: countItemsByDate(cases, monthlyDates),
+        feedbacks: countItemsByDate(feedbacks, monthlyDates),
+      };
+
+      return { daily, weekly, monthly };
     } catch (error) {
-      console.error("Error processing location metrics:", error);
-      return [];
+      console.error("Error processing time metrics:", error);
+      return {
+        daily: {
+          users: [],
+          specializations: [],
+          clients: [],
+          lawyers: [],
+          cases: [],
+          feedbacks: [],
+        },
+        weekly: {
+          users: [],
+          specializations: [],
+          clients: [],
+          lawyers: [],
+          cases: [],
+          feedbacks: [],
+        },
+        monthly: {
+          users: [],
+          specializations: [],
+          clients: [],
+          lawyers: [],
+          cases: [],
+          feedbacks: [],
+        },
+      };
     }
   };
 
+  // Process status distribution
+  const processStatusDistribution = (
+    users,
+    specializations,
+    clients,
+    lawyers,
+    cases
+  ) => {
+    try {
+      // Helper function with improved status detection
+      const countByStatus = (
+        items,
+        statusField = "status",
+        defaultValue = "unknown"
+      ) => {
+        if (!items || !Array.isArray(items) || items.length === 0) return [];
 
-  // 2. Fix the processTimeMetrics function
- // Also update the processTimeMetrics function to handle demand prediction
-const processTimeMetrics = (users, vehicles, drivers, relocations, feedbacks, demands) => {
-  try {
-    // Rest of the function remains the same...
-    
-    // Helper function to get date strings
-    const getDateString = (dateObj) => {
-      if (!dateObj) return null;
-      const date = new Date(dateObj);
-      if (isNaN(date.getTime())) return null;
-      return date.toISOString().split("T")[0];
-    };
+        const statusCounts = {};
+        items.forEach((item) => {
+          let status;
 
-    // Helper function to create date buckets
-    const createDateBuckets = (daysAgo) => {
-      const dates = [];
-      for (let i = daysAgo; i >= 0; i--) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        dates.push(getDateString(date));
-      }
-      return dates;
-    };
+          if (statusField === "active") {
+            // For specializations
+            status = item.active ? "active" : "inactive";
+          } else {
+            status = item[statusField] || defaultValue;
+          }
 
-    // Modified helper function to handle demands with prediction
-    const countDemandsByDate = (demands, dates) => {
-      return dates.map((date) => {
-        // Find historical data for this date
-        const historicalItems = demands.filter((item) => {
-          const itemDateRaw = item.created_at || item.date;
-          if (!itemDateRaw) return false;
+          // Normalize status to lowercase for consistency
+          status = String(status).toLowerCase();
 
-          const itemDate = getDateString(new Date(itemDateRaw));
-          return itemDate === date && item.type === 'historical';
+          statusCounts[status] = (statusCounts[status] || 0) + 1;
         });
-        
-        // Find prediction data for this date
-        const predictionItems = demands.filter((item) => {
-          const itemDateRaw = item.created_at || item.date;
-          if (!itemDateRaw) return false;
 
-          const itemDate = getDateString(new Date(itemDateRaw));
-          return itemDate === date && item.type === 'prediction';
-        });
-        
-        // If we have prediction data, use that value, otherwise use the count of historical data
-        const count = predictionItems.length > 0 
-          ? predictionItems[0].value 
-          : historicalItems.length > 0 
-            ? historicalItems.reduce((sum, item) => sum + (item.value || 0), 0)
-            : 0;
-            
-        return {
-          date,
+        return Object.entries(statusCounts).map(([status, count]) => ({
+          status,
           count,
-          isPrediction: predictionItems.length > 0
-        };
-      });
-    };
-
-    // Generic helper for other data types
-    const countItemsByDate = (items, dates, dateField = "created_at") => {
-      return dates.map((date) => {
-        // More robust checking for various date field names
-        const count = items.filter((item) => {
-          // Check different possible date field names
-          const itemDateRaw = item[dateField] || item.created_date || item.date_created || item.date_joined;
-          if (!itemDateRaw) return false;
-
-          const itemDate = getDateString(new Date(itemDateRaw));
-          return itemDate === date;
-        }).length;
-
-        return {
-          date,
-          count,
-        };
-      });
-    };
-
-    // Create daily, weekly, and monthly date buckets
-    const dailyDates = createDateBuckets(6); // Last 7 days
-    const weeklyDates = createDateBuckets(28); // Last 4 weeks
-    const monthlyDates = createDateBuckets(180); // Last 6 months
-
-    // Process metrics for each time period
-    const daily = {
-      users: countItemsByDate(users, dailyDates, "created_at"),
-      vehicles: countItemsByDate(vehicles, dailyDates, "created_date"),
-      drivers: countItemsByDate(drivers, dailyDates, "created_at"),
-      relocations: countItemsByDate(relocations, dailyDates, "created_at"),
-      feedbacks: countItemsByDate(feedbacks, dailyDates, "created_at"),
-      demands: countDemandsByDate(demands, dailyDates),
-    };
-
-    const weekly = {
-      users: countItemsByDate(users, weeklyDates, "created_at"),
-      vehicles: countItemsByDate(vehicles, weeklyDates, "created_date"),
-      drivers: countItemsByDate(drivers, weeklyDates, "created_at"),
-      relocations: countItemsByDate(relocations, weeklyDates, "created_at"),
-      feedbacks: countItemsByDate(feedbacks, weeklyDates, "created_at"),
-      demands: countDemandsByDate(demands, weeklyDates),
-    };
-
-    const monthly = {
-      users: countItemsByDate(users, monthlyDates, "created_at"),
-      vehicles: countItemsByDate(vehicles, monthlyDates, "created_date"),
-      drivers: countItemsByDate(drivers, monthlyDates, "created_at"),
-      relocations: countItemsByDate(relocations, monthlyDates, "created_at"),
-      feedbacks: countItemsByDate(feedbacks, monthlyDates, "created_at"),
-      demands: countDemandsByDate(demands, monthlyDates),
-    };
-
-    return { daily, weekly, monthly };
-  } catch (error) {
-    console.error("Error processing time metrics:", error);
-    return {
-      daily: {
-        users: [], vehicles: [], drivers: [], relocations: [], feedbacks: [], demands: []
-      },
-      weekly: {
-        users: [], vehicles: [], drivers: [], relocations: [], feedbacks: [], demands: []
-      },
-      monthly: {
-        users: [], vehicles: [], drivers: [], relocations: [], feedbacks: [], demands: []
-      }
-    };
-  }
-};
-
-
-  // 3. Fix the processStatusDistribution function
-// You'll also want to update the processStatusDistribution to handle prediction status
-const processStatusDistribution = (users, vehicles, drivers, relocations, demands) => {
-  try {
-    // Helper function with improved status detection
-    const countByStatus = (items, statusField = "status", defaultValue = "unknown") => {
-      if (!items || !items.length) return [];
-
-      const statusCounts = {};
-      items.forEach((item) => {
-        let status;
-
-        if (statusField === "vehicle_status") {
-          // More robust detection for vehicle status
-          status = item.vehicle_status || "active";
-        } else if (statusField === "availability_status") {
-          // For drivers, check multiple fields
-          status = item.availability_status || item.status || defaultValue;
-        } else if (statusField === "role") {
-          status = item.role || defaultValue;
-        } else {
-          status = item[statusField] || defaultValue;
-        }
-
-        // Normalize status to lowercase for consistency
-        status = String(status).toLowerCase();
-
-        statusCounts[status] = (statusCounts[status] || 0) + 1;
-      });
-
-      return Object.entries(statusCounts).map(([status, count]) => ({
-        status,
-        count,
-        percentage: items.length ? Math.round((count / items.length) * 100) : 0,
-      }));
-    };
-
-    // Special handling for demands to include prediction status
-    const countDemandsByStatus = (demands) => {
-      if (!demands || !demands.length) return [];
-
-      const statusCounts = {
-        historical: 0,
-        predicted: 0
+          percentage: items.length
+            ? Math.round((count / items.length) * 100)
+            : 0,
+        }));
       };
-      
-      demands.forEach((item) => {
-        if (item.type === 'prediction') {
-          statusCounts.predicted = (statusCounts.predicted || 0) + 1;
-        } else {
-          statusCounts.historical = (statusCounts.historical || 0) + 1;
-        }
-      });
 
-      return Object.entries(statusCounts).map(([status, count]) => ({
-        status,
-        count,
-        percentage: demands.length ? Math.round((count / demands.length) * 100) : 0,
-      }));
-    };
+      // Process with improved status detection
+      return {
+        users: countByStatus(users, "status", "inactive"),
+        specializations: countByStatus(specializations, "active", "inactive"),
+        clients: countByStatus(clients, "status", "inactive"),
+        lawyers: countByStatus(lawyers, "status", "inactive"),
+        cases: countByStatus(cases, "status", "pending"),
+      };
+    } catch (error) {
+      console.error("Error processing status distribution:", error);
+      return {
+        users: [],
+        specializations: [],
+        clients: [],
+        lawyers: [],
+        cases: [],
+      };
+    }
+  };
 
-    // Process with improved status detection
-    return {
-      users: countByStatus(users, "role", "user"),
-      vehicles: countByStatus(vehicles, "vehicle_status", "active"),
-      drivers: countByStatus(drivers, "availability_status", "inactive"),
-      relocations: countByStatus(relocations, "status", "pending"),
-      demands: countDemandsByStatus(demands),
-    };
-  } catch (error) {
-    console.error("Error processing status distribution:", error);
-    return {
-      users: [], vehicles: [], drivers: [], relocations: [], demands: []
-    };
-  }
-};
-
-
-
-  // 4. Fix the processFeedbackMetrics function
+  // Process feedback metrics
   const processFeedbackMetrics = (feedbacks) => {
     try {
       // Skip processing if no feedback data
-      if (!feedbacks || !feedbacks.length) {
+      if (!feedbacks || !Array.isArray(feedbacks) || feedbacks.length === 0) {
         return {
-          overallRating: "0.0",
+          overallRating: 0,
           positiveCount: 0,
           negativeCount: 0,
           ratingDistribution: [],
@@ -529,72 +461,57 @@ const processStatusDistribution = (users, vehicles, drivers, relocations, demand
         };
       }
 
-      // Helper function to safely extract rating value
-      const getRating = (feedback) => {
-        // First try the primary rating field
-        if (typeof feedback.rating === 'number') return feedback.rating;
-
-        // Next try to parse it as a number if it's a string
-        if (typeof feedback.rating === 'string') {
-          const parsed = parseFloat(feedback.rating);
-          if (!isNaN(parsed)) return parsed;
-        }
-
-        // Fall back to rate field
-        if (typeof feedback.rate === 'number') return feedback.rate;
-
-        // Try to parse rate as number if it's a string
-        if (typeof feedback.rate === 'string') {
-          const parsed = parseFloat(feedback.rate);
-          if (!isNaN(parsed)) return parsed;
-        }
-
-        // Default to 0
-        return 0;
-      };
-
-      // Calculate overall rating with improved parsing
-      const ratings = feedbacks.map(feedback => getRating(feedback));
-      const validRatings = ratings.filter(r => r > 0);
-
-      let overallRating = "0.0";
-      if (validRatings.length > 0) {
-        const totalRating = validRatings.reduce((sum, rating) => sum + rating, 0);
-        overallRating = (totalRating / validRatings.length).toFixed(1);
-      }
+      // Calculate overall rating
+      const validRatings = feedbacks
+        .filter((fb) => fb.rating > 0)
+        .map((fb) => fb.rating);
+      const overallRating =
+        validRatings.length > 0
+          ? (
+              validRatings.reduce((sum, rating) => sum + rating, 0) /
+              validRatings.length
+            ).toFixed(1)
+          : 0;
 
       // Count positive (≥3) and negative (<3) feedbacks
-      const positiveCount = ratings.filter(r => r >= 3).length;
-      const negativeCount = ratings.filter(r => r > 0 && r < 3).length;
+      const positiveCount = validRatings.filter((rating) => rating >= 3).length;
+      const negativeCount = validRatings.filter(
+        (rating) => rating > 0 && rating < 3
+      ).length;
 
-      // Create rating distribution with improved parsing
+      // Create rating distribution
       const ratingCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-      feedbacks.forEach((feedback) => {
-        const rating = Math.round(getRating(feedback));
-        if (rating >= 1 && rating <= 5) {
-          ratingCounts[rating]++;
+      validRatings.forEach((rating) => {
+        const roundedRating = Math.round(rating);
+        if (roundedRating >= 1 && roundedRating <= 5) {
+          ratingCounts[roundedRating]++;
         }
       });
 
-      const ratingDistribution = Object.entries(ratingCounts).map(([rating, count]) => ({
-        rating: parseInt(rating),
-        count,
-        percentage: validRatings.length ? Math.round((count / validRatings.length) * 100) : 0,
-      }));
+      const ratingDistribution = Object.entries(ratingCounts).map(
+        ([rating, count]) => ({
+          rating: parseInt(rating),
+          count,
+          percentage: validRatings.length
+            ? Math.round((count / validRatings.length) * 100)
+            : 0,
+        })
+      );
 
       // Create rating trend (monthly)
       const ratingByMonth = {};
       const countByMonth = {};
 
       feedbacks.forEach((feedback) => {
-        // More robust date handling
         if (!feedback.created_at) return;
 
         const date = new Date(feedback.created_at);
         if (isNaN(date.getTime())) return;
 
-        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        const rating = getRating(feedback);
+        const monthKey = `${date.getFullYear()}-${String(
+          date.getMonth() + 1
+        ).padStart(2, "0")}`;
+        const rating = feedback.rating;
         if (rating <= 0) return;
 
         if (!ratingByMonth[monthKey]) {
@@ -624,7 +541,7 @@ const processStatusDistribution = (users, vehicles, drivers, relocations, demand
     } catch (error) {
       console.error("Error processing feedback metrics:", error);
       return {
-        overallRating: "0.0",
+        overallRating: 0,
         positiveCount: 0,
         negativeCount: 0,
         ratingDistribution: [],
@@ -633,158 +550,270 @@ const processStatusDistribution = (users, vehicles, drivers, relocations, demand
     }
   };
 
-
-// Fetch Data
-// Fetch Data - Fix the data fetching and state updates
-useEffect(() => {
-  const fetchAllData = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    };
-
+  // Process role distribution
+  const processRoleDistribution = (users) => {
     try {
-      // Fetch all data from endpoints
-      const [
-        usersRes,
-        vehiclesRes,
-        relocationsRes,
-        driversRes,
-        demandsRes,
-        feedbacksRes,
-      ] = await Promise.all([
-        fetch(`${BASE_URL}/users/`, { headers }),
-        fetch(`${BASE_URL}/vehicle/list_vehicles/`, { headers }),
-        fetch(`${BASE_URL}/relocation/all/`, { headers }),
-        fetch(`${BASE_URL}/driver/drivers/`, { headers }),
-        fetch(`${BASE_URL}/demand/forecasts/`, { headers }),
-        fetch(`${BASE_URL}/feedback/feedbacks/`, { headers }),
-      ]);
+      if (!users || !Array.isArray(users) || users.length === 0) return [];
 
-      // Parse the JSON responses
-      const [
-        usersData,
-        vehiclesData,
-        relocationsData,
-        driversData,
-        demandsData,
-        feedbacksData,
-      ] = await Promise.all([
-        usersRes.json(),
-        vehiclesRes.json(),
-        relocationsRes.json(),
-        driversRes.json(),
-        demandsRes.json(),
-        feedbacksRes.json(),
-      ]);
+      const roleCounts = {};
+      users.forEach((user) => {
+        const role = user.role || "unknown";
+        roleCounts[role] = (roleCounts[role] || 0) + 1;
+      });
 
-      // Log the raw data
-      console.log("Users Data:", usersData);
-      console.log("Vehicles Data:", vehiclesData);
-      console.log("Relocations Data:", relocationsData);
-      console.log("Drivers Data:", driversData);
-      console.log("Demands Data:", demandsData);
-      console.log("Feedbacks Data:", feedbacksData);
-
-      // Use adapter functions with correct input structure
-      const adaptedUsers = adaptUsersData(usersData?.users || []);
-      
-      // For vehicles, use the direct array if no nested vehicles property
-      const vehiclesToAdapt = Array.isArray(vehiclesData) ? vehiclesData : 
-                             (vehiclesData?.vehicles || []);
-      const adaptedVehicles = adaptVehicleData(vehiclesToAdapt);
-      
-      // For relocations, use the direct array if no nested relocations property
-      const relocationsToAdapt = Array.isArray(relocationsData) ? relocationsData : 
-                               (relocationsData?.relocations || []);
-      const adaptedRelocations = adaptRelocationsData(relocationsToAdapt);
-      
-      // For drivers, use the direct array if no nested drivers property
-      const driversToAdapt = Array.isArray(driversData) ? driversData : 
-                           (driversData?.drivers || []);
-      const adaptedDrivers = adaptDriversData(driversToAdapt);
-      
-      // For demands, use the specialized adapter that handles the nested structure
-      const adaptedDemands = adaptDemandsData(demandsData);
-      
-      // For feedbacks, use the direct array if no nested feedbacks property
-      const feedbacksToAdapt = Array.isArray(feedbacksData) ? feedbacksData : 
-                             (feedbacksData?.feedbacks || []);
-      const adaptedFeedbacks = adaptFeedbackData(feedbacksToAdapt);
-
-      // Log the adapted data
-      console.log("Adapted Users:", adaptedUsers);
-      console.log("Adapted Vehicles:", adaptedVehicles);
-      console.log("Adapted Relocations:", adaptedRelocations);
-      console.log("Adapted Drivers:", adaptedDrivers);
-      console.log("Adapted Demands:", adaptedDemands);
-      console.log("Adapted Feedbacks:", adaptedFeedbacks);
-
-      // Set state with the adapted data
-      setUserData(adaptedUsers);
-      setVehicleData(adaptedVehicles);
-      setDriverData(adaptedDrivers);
-      setFeedbackData(adaptedFeedbacks);
-      setDemandData(adaptedDemands);
-      setRelocationData(adaptedRelocations);
-
-      // Calculate location metrics
-      const locationMetrics = processLocationMetrics(adaptedRelocations);
-      setRelocationsData(locationMetrics);
-
-      // Process time-based metrics and set state
-      const timeMetricsData = processTimeMetrics(
-        adaptedUsers,
-        adaptedVehicles,
-        adaptedDrivers,
-        adaptedRelocations,
-        adaptedFeedbacks,
-        adaptedDemands
-      );
-      setTimeMetrics(timeMetricsData);
-
-      // Process status distribution
-      const statusDistData = processStatusDistribution(
-        adaptedUsers,
-        adaptedVehicles,
-        adaptedDrivers,
-        adaptedRelocations,
-        adaptedDemands
-      );
-      setStatusDistribution(statusDistData);
-
-      // Process feedback metrics
-      const feedbackMetricsData = processFeedbackMetrics(adaptedFeedbacks);
-      setFeedbackMetrics(feedbackMetricsData);
-
+      return Object.entries(roleCounts).map(([role, count]) => ({
+        role,
+        count,
+        percentage: users.length ? Math.round((count / users.length) * 100) : 0,
+      }));
     } catch (error) {
-      console.error("Error fetching data:", error);
-      setError(error.message);
-    } finally {
-      setLoading(false);
+      console.error("Error processing role distribution:", error);
+      return [];
     }
   };
 
-  fetchAllData();
-}, [navigate]);
+  // Process specialization distribution
+  const processSpecializationDistribution = (specializations) => {
+    try {
+      if (
+        !specializations ||
+        !Array.isArray(specializations) ||
+        specializations.length === 0
+      ) {
+        return [];
+      }
 
-  // Format display date
+      return specializations.map((spec) => ({
+        name: spec.name,
+        count: 1, // Each specialization counts as 1
+        active: spec.active,
+      }));
+    } catch (error) {
+      console.error("Error processing specialization distribution:", error);
+      return [];
+    }
+  };
+
+  // Process gender distribution
+  const processGenderDistribution = (lawyers) => {
+    try {
+      if (!lawyers || !Array.isArray(lawyers) || lawyers.length === 0)
+        return [];
+
+      const genderCounts = {
+        male: 0,
+        female: 0,
+        other: 0,
+      };
+
+      lawyers.forEach((lawyer) => {
+        const gender = lawyer.gender?.toLowerCase() || "other";
+        if (gender === "male" || gender === "female") {
+          genderCounts[gender]++;
+        } else {
+          genderCounts.other++;
+        }
+      });
+
+      return Object.entries(genderCounts).map(([gender, count]) => ({
+        gender,
+        count,
+        percentage: lawyers.length
+          ? Math.round((count / lawyers.length) * 100)
+          : 0,
+      }));
+    } catch (error) {
+      console.error("Error processing gender distribution:", error);
+      return [];
+    }
+  };
+
+  // Fetch Data
+  useEffect(() => {
+    const fetchAllData = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      };
+
+      setLoading(true);
+      setError(null);
+
+      try {
+        // Fetch all data from endpoints
+        const [
+          usersRes,
+          specializationsRes,
+          lawyersRes,
+          clientsRes,
+          casesRes,
+          feedbacksRes,
+        ] = await Promise.all([
+          fetch(`${BASE_URL}/users/`, { headers }),
+          fetch(`${BASE_URL}/specialization/specializations/`, { headers }),
+          fetch(`${BASE_URL}/lawyer/lawyers/`, { headers }),
+          fetch(`${BASE_URL}/client/clients/`, { headers }),
+          fetch(`${BASE_URL}/case/cases/`, { headers }),
+          fetch(`${BASE_URL}/feedback/feedbacks/`, { headers }),
+        ]);
+
+        // Parse the JSON responses
+        const [
+          usersData,
+          specializationsData,
+          lawyersData,
+          clientsData,
+          casesData,
+          feedbacksData,
+        ] = await Promise.all([
+          usersRes.json(),
+          specializationsRes.json(),
+          lawyersRes.json(),
+          clientsRes.json(),
+          casesRes.json(),
+          feedbacksRes.json(),
+        ]);
+
+        // Use adapter functions to normalize data
+        const adaptedUsers = adaptUsersData(usersData);
+        const adaptedSpecializations =
+          adaptSpecializationsData(specializationsData);
+        const adaptedLawyers = adaptLawyersData(lawyersData);
+        const adaptedClients = adaptClientsData(clientsData);
+        const adaptedCases = adaptCasesData(casesData);
+        const adaptedFeedbacks = adaptFeedbackData(feedbacksData);
+
+        // Set state with the adapted data
+        setUserData(adaptedUsers);
+        setSpecializationData(adaptedSpecializations);
+        setLawyerData(adaptedLawyers);
+        setClientData(adaptedClients);
+        setCaseData(adaptedCases);
+        setFeedbackData(adaptedFeedbacks);
+
+        // Process metrics
+        const timeMetricsData = processTimeMetrics(
+          adaptedUsers,
+          adaptedSpecializations,
+          adaptedClients,
+          adaptedLawyers,
+          adaptedCases,
+          adaptedFeedbacks
+        );
+        setTimeMetrics(timeMetricsData);
+
+        const statusDistData = processStatusDistribution(
+          adaptedUsers,
+          adaptedSpecializations,
+          adaptedClients,
+          adaptedLawyers,
+          adaptedCases
+        );
+        setStatusDistribution(statusDistData);
+
+        const feedbackMetricsData = processFeedbackMetrics(adaptedFeedbacks);
+        setFeedbackMetrics(feedbackMetricsData);
+
+        // Additional distribution analytics
+        const roleDistData = processRoleDistribution(adaptedUsers);
+        setRoleDistribution(roleDistData);
+
+        const specializationDistData = processSpecializationDistribution(
+          adaptedSpecializations
+        );
+        setSpecializationDistribution(specializationDistData);
+
+        const genderDistData = processGenderDistribution(adaptedLawyers);
+        setGenderDistribution(genderDistData);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        setError(error.message || "An error occurred while fetching data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAllData();
+  }, [navigate]);
+
+  // Helper functions
   const formatDisplayDate = (dateStr) => {
+    if (!dateStr) return "";
     const date = new Date(dateStr);
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
+  const toggleInfoTooltip = (id) => {
+    setShowInfoTooltip((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  // Get counts for summary cards
+  const getUserRoleCount = (role) => {
+    return userData.filter(
+      (user) => user.role?.toLowerCase() === role.toLowerCase()
+    ).length;
+  };
+
+  const getStatusCount = (collection, status) => {
+    return collection.filter(
+      (item) => item.status?.toLowerCase() === status.toLowerCase()
+    ).length;
+  };
+
+  // Format growth indicators
+  const calculateGrowth = (data, days = 7) => {
+    if (!Array.isArray(data) || data.length < days + 1)
+      return { value: 0, isPositive: true };
+
+    const recentCount = data
+      .slice(-days)
+      .reduce((sum, day) => sum + day.count, 0);
+    const previousCount = data
+      .slice(-days * 2, -days)
+      .reduce((sum, day) => sum + day.count, 0);
+
+    if (previousCount === 0)
+      return { value: recentCount > 0 ? 100 : 0, isPositive: recentCount > 0 };
+
+    const growthRate = ((recentCount - previousCount) / previousCount) * 100;
+    return {
+      value: Math.abs(Math.round(growthRate)),
+      isPositive: growthRate >= 0,
+    };
+  };
+
+  // Get active metrics based on selected time period
+  const activeMetrics = timeMetrics[selectedTimePeriod] || {
+    users: [],
+    specializations: [],
+    clients: [],
+    lawyers: [],
+    feedbacks: [],
+    cases: [],
+  };
+
   if (loading) {
     return (
-      <div className="mt-20 p-6 flex items-center justify-center">
-        <div className="text-lg font-semibold text-gray-600">
-          Loading dashboard data...
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="p-8 rounded-lg shadow-lg bg-white">
+          <div className="flex flex-col items-center">
+            <Scale className="h-16 w-16 text-blue-600 mb-4 animate-pulse" />
+            <h2 className="text-2xl font-semibold text-gray-800 mb-2">
+              Loading Legal Dashboard
+            </h2>
+            <p className="text-gray-500">
+              Retrieving case information and analytics...
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -792,526 +821,758 @@ useEffect(() => {
 
   if (error) {
     return (
-      <div className="mt-20 p-6 flex items-center justify-center">
-        <div className="text-lg font-semibold text-red-600">Error: {error}</div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="p-8 rounded-lg shadow-lg bg-white border-l-4 border-red-500">
+          <div className="flex flex-col">
+            <h2 className="text-2xl font-semibold text-gray-800 mb-2">
+              Dashboard Error
+            </h2>
+            <p className="text-red-600">Error: {error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const activeMetrics = timeMetrics[selectedTimePeriod] ||
-    timeMetrics.weekly || {
-    users: [],
-    vehicles: [],
-    drivers: [],
-    relocations: [],
-    feedbacks: [],
-    demands: [],
-  };
-
-
-  const renderDemandChart = () => {
-    const demandData = timeMetrics[selectedTimePeriod]?.demands || [];
-    
-    return (
-      <div className="relative">
-        <BarChart
-          data={demandData}
-          width={600}
-          height={300}
-          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="date" tickFormatter={formatDisplayDate} />
-          <YAxis />
-          <Tooltip />
-          <Legend />
-          {/* Render different bars for predictions vs historical data */}
-          <Bar 
-            dataKey="count" 
-            name="Demand" 
-            fill={(data) => data.isPrediction ? "#8884d8" : "#82ca9d"}
-          />
-        </BarChart>
-        <div className="absolute top-0 right-0 flex items-center space-x-2 p-2">
-          <div className="flex items-center">
-            <div className="w-3 h-3 rounded-full bg-[#82ca9d] mr-1"></div>
-            <span className="text-xs">Historical</span>
-          </div>
-          <div className="flex items-center">
-            <div className="w-3 h-3 rounded-full bg-[#8884d8] mr-1"></div>
-            <span className="text-xs">Predicted</span>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   return (
-    <div className="p-6 space-y-6 bg-gray-950 min-h-screen text-gray-300">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-red-500">Admin Dashboard</h1>
-        <div className="flex space-x-2">
-          <button
-            onClick={() => setSelectedTimePeriod("daily")}
-            className={`px-4 py-2 rounded-md ${
-              selectedTimePeriod === "daily"
-                ? "bg-red-600 text-white"
-                : "bg-gray-800 text-gray-300 hover:bg-gray-700"
-            }`}
-          >
-            Daily
-          </button>
-          <button
-            onClick={() => setSelectedTimePeriod("weekly")}
-            className={`px-4 py-2 rounded-md ${
-              selectedTimePeriod === "weekly"
-                ? "bg-red-600 text-white"
-                : "bg-gray-800 text-gray-300 hover:bg-gray-700"
-            }`}
-          >
-            Weekly
-          </button>
-          <button
-            onClick={() => setSelectedTimePeriod("monthly")}
-            className={`px-4 py-2 rounded-md ${
-              selectedTimePeriod === "monthly"
-                ? "bg-red-600 text-white"
-                : "bg-gray-800 text-gray-300 hover:bg-gray-700"
-            }`}
-          >
-            Monthly
-          </button>
+    <div className="min-h-screen bg-gray-50 text-gray-800">
+      {/* Dashboard Header */}
+      <div className="bg-gradient-to-r from-blue-800 to-indigo-900 text-white shadow-lg">
+        <div className="container mx-auto py-6 px-4">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold">Legal Practice Dashboard</h1>
+              <p className="mt-1 text-blue-100">
+                Real-time analytics and case management overview
+              </p>
+            </div>
+            <div className="flex space-x-2">
+              <button
+                onClick={() => setSelectedTimePeriod("daily")}
+                className={`px-4 py-2 rounded-md transition ${
+                  selectedTimePeriod === "daily"
+                    ? "bg-white text-blue-800 font-medium shadow-md"
+                    : "bg-blue-700 bg-opacity-50 text-white hover:bg-blue-600"
+                }`}
+              >
+                <div className="flex items-center">
+                  <Clock className="h-4 w-4 mr-1" />
+                  <span>Daily</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setSelectedTimePeriod("weekly")}
+                className={`px-4 py-2 rounded-md transition ${
+                  selectedTimePeriod === "weekly"
+                    ? "bg-white text-blue-800 font-medium shadow-md"
+                    : "bg-blue-700 bg-opacity-50 text-white hover:bg-blue-600"
+                }`}
+              >
+                <div className="flex items-center">
+                  <Calendar className="h-4 w-4 mr-1" />
+                  <span>Weekly</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setSelectedTimePeriod("monthly")}
+                className={`px-4 py-2 rounded-md transition ${
+                  selectedTimePeriod === "monthly"
+                    ? "bg-white text-blue-800 font-medium shadow-md"
+                    : "bg-blue-700 bg-opacity-50 text-white hover:bg-blue-600"
+                }`}
+              >
+                <div className="flex items-center">
+                  <ChartBar className="h-4 w-4 mr-1" />
+                  <span>Monthly</span>
+                </div>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-  
-      {/* Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
-        {/* Users Card */}
-        <div className="bg-gray-900 rounded-xl shadow-md overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="rounded-full bg-gray-800 p-3">
-                <Users className="h-6 w-6 text-red-500" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm text-gray-400">Total Users</p>
-                <p className="text-2xl font-bold text-gray-200">
-                  {userData.length}
-                </p>
+
+      <div className="container mx-auto px-4 py-6">
+        {/* Overview Cards Section */}
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+            <Activity className="h-5 w-5 mr-2 text-blue-600" />
+            System Overview
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Users Card */}
+            <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100 hover:shadow-lg transition-all">
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="rounded-full bg-blue-100 p-3">
+                      <Users className="h-6 w-6 text-blue-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm text-gray-500">Total Users</p>
+                      <p className="text-2xl font-bold text-gray-800">
+                        {userData.length}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <button
+                      onClick={() => toggleInfoTooltip("users")}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <HelpCircle className="h-5 w-5" />
+                    </button>
+                    {showInfoTooltip["users"] && (
+                      <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                        <p className="text-sm text-gray-700">
+                          Total number of registered users in the system,
+                          including admins, lawyers, and clients.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-between items-center">
+                  <div className="flex space-x-2">
+                    <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded">
+                      {getUserRoleCount("admin")} Admin
+                    </span>
+                    <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded">
+                      {getUserRoleCount("lawyer")} Lawyers
+                    </span>
+                    <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs font-medium rounded">
+                      {getUserRoleCount("customer")} Clients
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="mt-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">
-                  Active:{" "}
-                  {statusDistribution.users.find((s) => s.role === "customer")
-                    ?.count || 0}
-                </span>
-                <span className="text-green-400">
-                  +
-                  {activeMetrics.users
-                    .slice(-7)
-                    .reduce((sum, day) => sum + day.count, 0)}{" "}
-                  new
-                </span>
+
+            {/* Lawyers Card */}
+            <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100 hover:shadow-lg transition-all">
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="rounded-full bg-green-100 p-3">
+                      <UserCheck className="h-6 w-6 text-green-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm text-gray-500">Lawyers</p>
+                      <p className="text-2xl font-bold text-gray-800">
+                        {lawyerData.length}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <button
+                      onClick={() => toggleInfoTooltip("lawyers")}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <HelpCircle className="h-5 w-5" />
+                    </button>
+                    {showInfoTooltip["lawyers"] && (
+                      <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                        <p className="text-sm text-gray-700">
+                          Legal professionals registered in the system,
+                          including their specialization areas.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-between items-center">
+                  <div className="flex space-x-2">
+                    <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded">
+                      {getStatusCount(lawyerData, "Active")} Active
+                    </span>
+                    <span className="px-2 py-1 bg-gray-100 text-gray-800 text-xs font-medium rounded">
+                      {getStatusCount(lawyerData, "Non-Active")} Inactive
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Clients Card */}
+            <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100 hover:shadow-lg transition-all">
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="rounded-full bg-purple-100 p-3">
+                      <Briefcase className="h-6 w-6 text-purple-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm text-gray-500">Clients</p>
+                      <p className="text-2xl font-bold text-gray-800">
+                        {clientData.length}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <button
+                      onClick={() => toggleInfoTooltip("clients")}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <HelpCircle className="h-5 w-5" />
+                    </button>
+                    {showInfoTooltip["clients"] && (
+                      <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                        <p className="text-sm text-gray-700">
+                          Clients seeking legal services, categorized by their
+                          case types and status.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-between items-center">
+                  <div className="flex space-x-2">
+                    <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs font-medium rounded">
+                      {getStatusCount(clientData, "active")} Active
+                    </span>
+                    <span className="px-2 py-1 bg-gray-100 text-gray-800 text-xs font-medium rounded">
+                      {getStatusCount(clientData, "Non-Active")} Inactive
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Cases Card */}
+            <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100 hover:shadow-lg transition-all">
+              <div className="p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div className="rounded-full bg-orange-100 p-3">
+                      <FileText className="h-6 w-6 text-orange-600" />
+                    </div>
+                    <div className="ml-4">
+                      <p className="text-sm text-gray-500">Active Cases</p>
+                      <p className="text-2xl font-bold text-gray-800">
+                        {caseData.length}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <button
+                      onClick={() => toggleInfoTooltip("cases")}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <HelpCircle className="h-5 w-5" />
+                    </button>
+                    {showInfoTooltip["cases"] && (
+                      <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                        <p className="text-sm text-gray-700">
+                          Legal cases currently being handled, including their
+                          status and assigned lawyers.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-between items-center">
+                  <div className="flex space-x-2">
+                    <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded">
+                      {getStatusCount(caseData, "assigned")} Assigned
+                    </span>
+                    <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded">
+                      {getStatusCount(caseData, "pending")} Pending
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
-  
-        {/* Vehicles Card */}
-        <div className="bg-gray-900 rounded-xl shadow-md overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="rounded-full bg-gray-800 p-3">
-                <Car className="h-6 w-6 text-red-500" />
+
+        {/* Analytics Section */}
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+            <BarChart2 className="h-5 w-5 mr-2 text-blue-600" />
+            System Analytics
+          </h2>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            {/* User Growth Chart */}
+            <div className="bg-white p-5 rounded-xl shadow-md border border-gray-100">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-semibold text-lg text-gray-800 flex items-center">
+                  <Users className="h-5 w-5 mr-2 text-blue-600" />
+                  User Registration Trend
+                </h3>
+                <div className="relative">
+                  <button
+                    onClick={() => toggleInfoTooltip("userGrowth")}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <HelpCircle className="h-5 w-5" />
+                  </button>
+                  {showInfoTooltip["userGrowth"] && (
+                    <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                      <p className="text-sm text-gray-700">
+                        Shows the growth of user registrations over time,
+                        helping identify peak registration periods.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="ml-4">
-                <p className="text-sm text-gray-400">Total Vehicles</p>
-                <p className="text-2xl font-bold text-gray-200">
-                  {vehicleData.length}
-                </p>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={activeMetrics.users}
+                    margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="colorUsers"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="#3366CC"
+                          stopOpacity={0.8}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#3366CC"
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(date) => formatDisplayDate(date)}
+                    />
+                    <YAxis />
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                    <Tooltip
+                      formatter={(value) => [`${value} users`, "Count"]}
+                      labelFormatter={(date) =>
+                        `Date: ${formatDisplayDate(date)}`
+                      }
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="count"
+                      stroke="#3366CC"
+                      fillOpacity={1}
+                      fill="url(#colorUsers)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
               </div>
             </div>
-            <div className="mt-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">
-                  Active:{" "}
-                  {statusDistribution.vehicles.find((s) => s.status === "active")
-                    ?.count || 0}
-                </span>
-                <span className="text-green-400">
-                  +
-                  {activeMetrics.vehicles
-                    .slice(-7)
-                    .reduce((sum, day) => sum + day.count, 0)}{" "}
-                  new
-                </span>
+
+            {/* Case Status Distribution */}
+            <div className="bg-white p-5 rounded-xl shadow-md border border-gray-100">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-semibold text-lg text-gray-800 flex items-center">
+                  <Scale className="h-5 w-5 mr-2 text-blue-600" />
+                  Case Status Distribution
+                </h3>
+                <div className="relative">
+                  <button
+                    onClick={() => toggleInfoTooltip("caseStatus")}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <HelpCircle className="h-5 w-5" />
+                  </button>
+                  {showInfoTooltip["caseStatus"] && (
+                    <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                      <p className="text-sm text-gray-700">
+                        Distribution of cases by their current status, showing
+                        how many are pending, assigned, or completed.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusDistribution.cases}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="count"
+                      nameKey="status"
+                      label={({ name, percent }) =>
+                        `${name}: ${(percent * 100).toFixed(0)}%`
+                      }
+                    >
+                      {statusDistribution.cases.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={
+                            STATUS_COLORS[entry.status.toLowerCase()] ||
+                            COLORS[index % COLORS.length]
+                          }
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      // eslint-disable-next-line react/prop-types
+                      formatter={(value, name, props) => [
+                        value,
+                        props.payload.status,
+                        `Percentage: ${props.payload.percentage}%`,
+                      ]}
+                    />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
             </div>
           </div>
-        </div>
-  
-        {/* Drivers Card */}
-        <div className="bg-gray-900 rounded-xl shadow-md overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="rounded-full bg-gray-800 p-3">
-                <Users className="h-6 w-6 text-red-500" />
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            {/* User Role Distribution */}
+            <div className="bg-white p-5 rounded-xl shadow-md border border-gray-100">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-semibold text-lg text-gray-800 flex items-center">
+                  <UserCheck className="h-5 w-5 mr-2 text-blue-600" />
+                  User Roles
+                </h3>
+                <div className="relative">
+                  <button
+                    onClick={() => toggleInfoTooltip("userRoles")}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <HelpCircle className="h-5 w-5" />
+                  </button>
+                  {showInfoTooltip["userRoles"] && (
+                    <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                      <p className="text-sm text-gray-700">
+                        Breakdown of user accounts by their role in the system
+                        (Admin, Lawyer, Client).
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="ml-4">
-                <p className="text-sm text-gray-400">Total Drivers</p>
-                <p className="text-2xl font-bold text-gray-200">
-                  {driverData.length}
-                </p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">
-                  Active:{" "}
-                  {statusDistribution.drivers.find((s) => s.status === "active")
-                    ?.count || 0}
-                </span>
-                <span className="text-green-400">
-                  +
-                  {activeMetrics.drivers
-                    .slice(-7)
-                    .reduce((sum, day) => sum + day.count, 0)}{" "}
-                  new
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-  
-        {/* Relocations Card */}
-        <div className="bg-gray-900 rounded-xl shadow-md overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="rounded-full bg-gray-800 p-3">
-                <MapPin className="h-6 w-6 text-red-500" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm text-gray-400">Relocations</p>
-                <p className="text-2xl font-bold text-gray-200">
-                  {relocationData.length}
-                </p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">
-                  Completed:{" "}
-                  {statusDistribution.relocations.find(
-                    (s) => s.status === "completed"
-                  )?.count || 0}
-                </span>
-                <span className="text-green-400">
-                  +
-                  {activeMetrics.relocations
-                    .slice(-7)
-                    .reduce((sum, day) => sum + day.count, 0)}{" "}
-                  new
-                </span>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={roleDistribution}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="count"
+                      nameKey="role"
+                      label={({ name, percent }) =>
+                        `${name}: ${(percent * 100).toFixed(0)}%`
+                      }
+                    >
+                      {roleDistribution.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      // eslint-disable-next-line react/prop-types
+                      formatter={(value, name, props) => [
+                        value,
+                        props.payload.role,
+                        `Percentage: ${props.payload.percentage}%`,
+                      ]}
+                    />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
             </div>
-          </div>
-        </div>
-  
-        {/* Demands Card */}
-        <div className="bg-gray-900 rounded-xl shadow-md overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="rounded-full bg-gray-800 p-3">
-                <ChartBar className="h-6 w-6 text-red-500" />
+
+            {/* Specialization Distribution */}
+            <div className="bg-white p-5 rounded-xl shadow-md border border-gray-100">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-semibold text-lg text-gray-800 flex items-center">
+                  <Award className="h-5 w-5 mr-2 text-blue-600" />
+                  Legal Specializations
+                </h3>
+                <div className="relative">
+                  <button
+                    onClick={() => toggleInfoTooltip("specializations")}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <HelpCircle className="h-5 w-5" />
+                  </button>
+                  {showInfoTooltip["specializations"] && (
+                    <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                      <p className="text-sm text-gray-700">
+                        Shows the different legal specializations available in
+                        the system and their activity status.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="ml-4">
-                <p className="text-sm text-gray-400">Demands</p>
-                <p className="text-2xl font-bold text-gray-200">
-                  {demandData.length}
-                </p>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={specializationDistribution}
+                    layout="vertical"
+                    margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                    <XAxis type="number" />
+                    <YAxis
+                      dataKey="name"
+                      type="category"
+                      width={100}
+                      tick={{ fontSize: 12 }}
+                    />
+                    <Tooltip />
+                    <Legend />
+                    <Bar
+                      dataKey="count"
+                      name="Specializations"
+                      fill="#3366CC"
+                      radius={[0, 4, 4, 0]}
+                    >
+                      {specializationDistribution.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.active ? "#109618" : "#C62828"}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             </div>
-            <div className="mt-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">
-                  Active:{" "}
-                  {statusDistribution.demands.find((s) => s.status === "active")
-                    ?.count || 0}
-                </span>
-                <span className="text-green-400">
-                  +
-                  {activeMetrics.demands
-                    .slice(-7)
-                    .reduce((sum, day) => sum + day.count, 0)}{" "}
-                  new
-                </span>
+
+            {/* Feedback Ratings */}
+            <div className="bg-white p-5 rounded-xl shadow-md border border-gray-100">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-semibold text-lg text-gray-800 flex items-center">
+                  <ThumbsUp className="h-5 w-5 mr-2 text-blue-600" />
+                  Client Feedback
+                </h3>
+                <div className="relative">
+                  <button
+                    onClick={() => toggleInfoTooltip("feedback")}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <HelpCircle className="h-5 w-5" />
+                  </button>
+                  {showInfoTooltip["feedback"] && (
+                    <div className="absolute right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-md border border-gray-200 z-10">
+                      <p className="text-sm text-gray-700">
+                        Shows client satisfaction ratings and feedback trends
+                        over time.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-  
-        {/* Feedback Card */}
-        <div className="bg-gray-900 rounded-xl shadow-md overflow-hidden border border-gray-800 hover:border-gray-700 transition-all">
-          <div className="p-5">
-            <div className="flex items-center">
-              <div className="rounded-full bg-gray-800 p-3">
-                <Activity className="h-6 w-6 text-red-500" />
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={feedbackMetrics.ratingDistribution}
+                    margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                    <XAxis dataKey="rating" />
+                    <YAxis />
+                    <Tooltip
+                      formatter={(value) => [`${value} feedbacks`, "Count"]}
+                      labelFormatter={(rating) => `Rating: ${rating} stars`}
+                    />
+                    <Legend />
+                    <Bar
+                      dataKey="count"
+                      name="Feedback Count"
+                      fill="#3366CC"
+                      radius={[4, 4, 0, 0]}
+                    >
+                      {feedbackMetrics.ratingDistribution.map(
+                        (entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={
+                              entry.rating >= 4
+                                ? "#109618"
+                                : entry.rating >= 3
+                                ? "#FF9900"
+                                : "#DC3912"
+                            }
+                          />
+                        )
+                      )}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-              <div className="ml-4">
-                <p className="text-sm text-gray-400">Feedbacks</p>
-                <p className="text-2xl font-bold text-gray-200">
-                  {feedbackData.length}
-                </p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="flex justify-between text-sm">
+              <div className="mt-4 flex justify-between items-center">
                 <div className="flex items-center">
-                  <ThumbsUp className="h-4 w-4 text-green-400 mr-1" />
-                  <span className="text-gray-400">
-                    {feedbackMetrics.positiveCount || 0}
-                  </span>
-                  <ThumbsDown className="h-4 w-4 text-red-400 ml-3 mr-1" />
-                  <span className="text-gray-400">
-                    {feedbackMetrics.negativeCount || 0}
+                  <ThumbsUp className="h-4 w-4 text-green-600 mr-1" />
+                  <span className="text-sm font-medium text-gray-700">
+                    {feedbackMetrics.positiveCount} Positive
                   </span>
                 </div>
-                <span className="text-blue-400">
-                  {feedbackMetrics.overallRating || "0"}/5
-                </span>
+                <div className="flex items-center">
+                  <ThumbsDown className="h-4 w-4 text-red-600 mr-1" />
+                  <span className="text-sm font-medium text-gray-700">
+                    {feedbackMetrics.negativeCount} Negative
+                  </span>
+                </div>
+                <div className="flex items-center">
+                  <Award className="h-4 w-4 text-blue-600 mr-1" />
+                  <span className="text-sm font-medium text-gray-700">
+                    Avg: {feedbackMetrics.overallRating}/5
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-  
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-        {/* Time Series Chart - Activity Over Time */}
-        <div className="bg-gray-900 p-6 rounded-xl shadow-md border border-gray-800">
-          <h3 className="text-lg font-semibold mb-4 text-red-500">
-            Activity Over Time
-          </h3>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={activeMetrics.users.map((day, index) => ({
-                  date: formatDisplayDate(day.date),
-                  Users: day.count,
-                  Vehicles: activeMetrics.vehicles[index]?.count || 0,
-                  Drivers: activeMetrics.drivers[index]?.count || 0,
-                  Relocations: activeMetrics.relocations[index]?.count || 0,
-                  Demands: activeMetrics.demands[index]?.count || 0,
-                }))}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                <XAxis dataKey="date" tick={{ fontSize: 12, fill: "#9CA3AF" }} />
-                <YAxis tick={{ fontSize: 12, fill: "#9CA3AF" }} />
-                <RechartsTooltip 
-                  contentStyle={{ backgroundColor: '#1F2937', borderColor: '#374151', color: '#E5E7EB' }}
-                  formatter={(value) => [`${value}`, ``]} 
-                />
-                <RechartsLegend wrapperStyle={{ color: '#9CA3AF' }} />
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-  
-                {["Users", "Vehicles", "Drivers", "Relocations", "Demands"].map(
-                  (key, index) => (
-                    <Line
-                      key={key}
-                      type="monotone"
-                      dataKey={key}
-                      stroke={COLORS[index % COLORS.length]}
-                      activeDot={{ r: 8 }}
-                      strokeWidth={2}
-                    />
-                  )
-                )}
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-  
-        {/* Status Distribution Chart */}
-        <div className="bg-gray-900 p-6 rounded-xl shadow-md border border-gray-800">
-          <h3 className="text-lg font-semibold mb-4 text-red-500">
-            Status Distribution
-          </h3>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={[
-                  ...statusDistribution.users.map((item) => ({
-                    name: `Users: ${item.status}`,
-                    count: item.count,
-                    fill: STATUS_COLORS[item.status] || COLORS[0],
-                  })),
-                  ...statusDistribution.vehicles.map((item) => ({
-                    name: `Vehicles: ${item.status}`,
-                    count: item.count,
-                    fill: STATUS_COLORS[item.status] || COLORS[1],
-                  })),
-                  ...statusDistribution.relocations.map((item) => ({
-                    name: `Relocations: ${item.status}`,
-                    count: item.count,
-                    fill: STATUS_COLORS[item.status] || COLORS[2],
-                  })),
-                ]}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 10, angle: -45, textAnchor: "end", fill: "#9CA3AF" }}
-                  height={80}
-                />
-                <YAxis tick={{ fill: "#9CA3AF" }} />
-                <RechartsTooltip 
-                  contentStyle={{ backgroundColor: '#1F2937', borderColor: '#374151', color: '#E5E7EB' }}
-                  formatter={(value) => [`${value}`, ``]} 
-                />
-                <Bar
-                  dataKey="count"
-                  name="Count"
-                  fill={(entry) => entry.fill}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-  
-        {/* Feedback Distribution Chart */}
-        <div className="bg-gray-900 p-6 rounded-xl shadow-md border border-gray-800">
-          <h3 className="text-lg font-semibold mb-4 text-red-500">
-            Feedback Rating Distribution
-          </h3>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={feedbackMetrics.ratingDistribution}
-                  dataKey="count"
-                  nameKey="rating"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={120}
-                  fill="#8884d8"
-                  label={({ rating, percentage }) =>
-                    `${rating} ★ (${percentage}%)`
-                  }
-                  labelLine={{ stroke: "#9CA3AF" }}
-                >
-                  {feedbackMetrics.ratingDistribution.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={entry.rating >= 3 ? "#10B981" : "#EF4444"}
-                    />
-                  ))}
-                </Pie>
-                <RechartsTooltip
-                  contentStyle={{ backgroundColor: '#1F2937', borderColor: '#374151', color: '#E5E7EB' }}
-                  formatter={(value, name) => [
-                    `${value} ratings`,
-                    `${name} stars`,
-                  ]}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-  
-        {/* Feedback Trend Chart */}
-        <div className="bg-gray-900 p-6 rounded-xl shadow-md border border-gray-800">
-          <h3 className="text-lg font-semibold mb-4 text-red-500">
-            Feedback Rating Trend
-          </h3>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={feedbackMetrics.ratingTrend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                <XAxis dataKey="month" tick={{ fill: "#9CA3AF" }} />
-                <YAxis domain={[0, 5]} tick={{ fill: "#9CA3AF" }} />
-                <RechartsTooltip 
-                  contentStyle={{ backgroundColor: '#1F2937', borderColor: '#374151', color: '#E5E7EB' }}
-                  formatter={(value) => [`${value}`, ``]} 
-                />
-                <Area
-                  type="monotone"
-                  dataKey="avgRating"
-                  stroke="#EF4444"
-                  fill="#EF4444"
-                  fillOpacity={0.2}
-                  name="Average Rating"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="count"
-                  stroke="#3B82F6"
-                  fill="#3B82F6"
-                  fillOpacity={0.2}
-                  name="Number of Feedbacks"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-  
-      {/* Recent Activity Table */}
-      <div className="bg-gray-900 rounded-xl shadow-md p-6 mt-6 border border-gray-800">
-        <h3 className="text-lg font-semibold mb-4 text-red-500">
-          Location Distribution
-        </h3>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-700">
-            <thead>
-              <tr>
-                <th className="px-6 py-3 bg-gray-800 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Total Relocations
-                </th>
-                <th className="px-6 py-3 bg-gray-800 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Completed
-                </th>
-                <th className="px-6 py-3 bg-gray-800 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Pending
-                </th>
-                <th className="px-6 py-3 bg-gray-800 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Completion Rate
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-gray-900 divide-y divide-gray-700">
-              {relocationsData.slice(0, 5).map((location, index) => (
-                <tr
-                  key={location.relocation}
-                  className={index % 2 === 0 ? "bg-gray-800" : "bg-gray-900"}
-                >
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
-                    {location.count}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
-                    {location.completed}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
-                    {location.pending}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="w-full bg-gray-700 rounded-full h-2.5">
-                        <div
-                          className="bg-red-600 h-2.5 rounded-full"
-                          style={{ width: `${location.completionRate}%` }}
-                        ></div>
+
+          {/* Recent Activity Section */}
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold mb-4 text-gray-800 flex items-center">
+              <Activity className="h-5 w-5 mr-2 text-blue-600" />
+              Recent Activity
+            </h2>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Recent Cases */}
+              <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100">
+                <div className="p-5 border-b border-gray-200">
+                  <h3 className="font-semibold text-lg text-gray-800 flex items-center">
+                    <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                    Recent Cases
+                  </h3>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {caseData.slice(0, 5).map((caseItem) => (
+                    <div
+                      key={caseItem.id}
+                      className="p-4 hover:bg-gray-50 transition"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="font-medium text-gray-800">
+                            {caseItem.title}
+                          </h4>
+                          <p className="text-sm text-gray-500 mt-1">
+                            Case #{caseItem.case_number} • {caseItem.status}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2 py-1 text-xs font-medium rounded ${
+                            caseItem.status === "assigned"
+                              ? "bg-blue-100 text-blue-800"
+                              : caseItem.status === "pending"
+                              ? "bg-yellow-100 text-yellow-800"
+                              : "bg-gray-100 text-gray-800"
+                          }`}
+                        >
+                          {caseItem.status}
+                        </span>
                       </div>
-                      <span className="ml-2 text-sm text-gray-300">
-                        {location.completionRate}%
-                      </span>
+                      <div className="mt-2 flex items-center text-sm text-gray-500">
+                        <span>
+                          Client: {caseItem.client?.full_name || "Unknown"}
+                        </span>
+                        <span className="mx-2">•</span>
+                        <span>
+                          Lawyer: {caseItem.lawyer?.full_name || "Unassigned"}
+                        </span>
+                      </div>
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  ))}
+                  {caseData.length === 0 && (
+                    <div className="p-4 text-center text-gray-500">
+                      No recent cases found
+                    </div>
+                  )}
+                </div>
+                {caseData.length > 5 && (
+                  <div className="p-4 border-t border-gray-200 text-center">
+                    <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                      View All Cases
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Recent Feedback */}
+              <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100">
+                <div className="p-5 border-b border-gray-200">
+                  <h3 className="font-semibold text-lg text-gray-800 flex items-center">
+                    <ThumbsUp className="h-5 w-5 mr-2 text-blue-600" />
+                    Recent Feedback
+                  </h3>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {feedbackData.slice(0, 5).map((feedback) => (
+                    <div
+                      key={feedback.id}
+                      className="p-4 hover:bg-gray-50 transition"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <div className="flex items-center">
+                            {[...Array(5)].map((_, i) => (
+                              <svg
+                                key={i}
+                                className={`h-4 w-4 ${
+                                  i < feedback.rating
+                                    ? "text-yellow-400"
+                                    : "text-gray-300"
+                                }`}
+                                fill="currentColor"
+                                viewBox="0 0 20 20"
+                              >
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                              </svg>
+                            ))}
+                          </div>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {feedback.comment || "No comment provided"}
+                          </p>
+                        </div>
+                        <span className="text-xs text-gray-400">
+                          {new Date(feedback.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="mt-2 text-sm text-gray-500">
+                        Case: {feedback.case?.title || "Unknown case"}
+                      </div>
+                    </div>
+                  ))}
+                  {feedbackData.length === 0 && (
+                    <div className="p-4 text-center text-gray-500">
+                      No recent feedback found
+                    </div>
+                  )}
+                </div>
+                {feedbackData.length > 5 && (
+                  <div className="p-4 border-t border-gray-200 text-center">
+                    <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                      View All Feedback
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

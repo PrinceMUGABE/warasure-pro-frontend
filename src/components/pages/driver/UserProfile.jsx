@@ -4,40 +4,34 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   User, Mail, Phone, MapPin, Calendar, Award, Edit,
   Save, X, AlertCircle, CheckCircle, Loader, FileText,
-  Truck, Clock, Shield, ToggleLeft
+  Briefcase, Clock, Shield, ToggleLeft, BookOpen
 } from 'lucide-react';
 
-function DriverProfile() {
-  const { id } = useParams();
+function LawyerProfile() {
   const navigate = useNavigate();
   const [userData, setUserData] = useState(null);
-  const [driverData, setDriverData] = useState(null);
+  const [lawyerData, setLawyerData] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     phone_number: '',
     email: '',
     first_name: '',
     last_name: '',
+    middle_name: '',
     gender: '',
     residence: '',
-    national_id_number: '',
-    driving_license_number: '',
-    driving_categories: [],
-    availability_status: ''
+    bio: '',
+    availability_status: 'inactive'
   });
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Available driving categories for checkboxes
-  const availableDrivingCategories = ['A', 'B', 'B1', 'C', 'D', 'D1', 'E', 'F'];
-
   useEffect(() => {
-    // Fetch the user and driver data
-    fetchDriverData();
-  }, [id]);
+    fetchLawyerData();
+  }, []);
 
-  const fetchDriverData = async () => {
+  const fetchLawyerData = async () => {
     try {
       const storedUser = JSON.parse(localStorage.getItem('userData'));
       if (!storedUser || !storedUser.access_token) {
@@ -46,7 +40,7 @@ function DriverProfile() {
         return;
       }
 
-      const response = await fetch(`http://127.0.0.1:8000/driver/driver/profile/`, {
+      const response = await fetch(`http://127.0.0.1:8000/lawyer/profile/`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${storedUser.access_token}`
@@ -55,27 +49,26 @@ function DriverProfile() {
 
       if (response.ok) {
         const data = await response.json();
-        setUserData(data.user);
-        setDriverData(data);
+        setUserData(data.data.user);
+        setLawyerData(data.data);
         setFormData({
-          phone_number: data.user.phone_number,
-          email: data.user.email || '',
-          first_name: data.first_name || '',
-          last_name: data.last_name || '',
-          gender: data.gender || '',
-          residence: data.residence || '',
-          national_id_number: data.national_id_number || '',
-          driving_license_number: data.driving_license_number || '',
-          driving_categories: data.driving_categories || [],
-          availability_status: data.availability_status || 'inactive'
+          phone_number: data.data.user.phone_number,
+          email: data.data.user.email || '',
+          first_name: data.data.first_name || '',
+          last_name: data.data.last_name || '',
+          middle_name: data.data.middle_name || '',
+          gender: data.data.gender || '',
+          residence: data.data.residence || '',
+          bio: data.data.bio || '',
+          availability_status: data.data.availability_status || 'inactive'
         });
       } else {
-        console.error('Failed to fetch driver data');
+        console.error('Failed to fetch lawyer data');
         const errorData = await response.json();
         console.error(errorData);
       }
     } catch (error) {
-      console.error('Error fetching driver data:', error);
+      console.error('Error fetching lawyer data:', error);
     }
   };
 
@@ -92,31 +85,12 @@ function DriverProfile() {
       [name]: value
     });
 
-    // Clear error for this field when user starts typing
     if (errors[name]) {
       setErrors({
         ...errors,
         [name]: null
       });
     }
-  };
-
-  const handleCategoryChange = (category) => {
-    const updatedCategories = [...formData.driving_categories];
-
-    if (updatedCategories.includes(category)) {
-      // Remove category if already selected
-      const index = updatedCategories.indexOf(category);
-      updatedCategories.splice(index, 1);
-    } else {
-      // Add category if not already selected
-      updatedCategories.push(category);
-    }
-
-    setFormData({
-      ...formData,
-      driving_categories: updatedCategories
-    });
   };
 
   const handleSubmit = async (e) => {
@@ -136,7 +110,7 @@ function DriverProfile() {
     }
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/driver/driver/update-profile/', {
+      const response = await fetch('http://127.0.0.1:8000/lawyer/profile/update/', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -151,25 +125,24 @@ function DriverProfile() {
         // Update local storage with updated user data
         const updatedUserData = {
           ...storedUser,
-          phone: responseData.user.phone_number,
-          email: responseData.user.email
+          phone: responseData.data.user.phone_number,
+          email: responseData.data.user.email
         };
         localStorage.setItem('userData', JSON.stringify(updatedUserData));
 
-        setUserData(responseData.user);
-        setDriverData(responseData);
+        setUserData(responseData.data.user);
+        setLawyerData(responseData.data);
         setIsEditing(false);
         setSuccessMessage('Profile updated successfully!');
 
         // Refresh the component data
-        fetchDriverData();
+        fetchLawyerData();
       } else {
-        // Handle validation errors
         console.error('Failed to update profile:', responseData);
-        if (responseData.error) {
-          setErrors({ general: responseData.error });
+        if (responseData.errors) {
+          setErrors(responseData.errors);
         } else {
-          setErrors(responseData);
+          setErrors({ general: responseData.message || 'Failed to update profile' });
         }
       }
     } catch (error) {
@@ -180,11 +153,11 @@ function DriverProfile() {
     }
   };
 
-  if (!userData || !driverData) {
+  if (!userData || !lawyerData) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-800">
         <div className="flex flex-col items-center justify-center gap-3">
-          <div className="animate-spin text-red-600">
+          <div className="animate-spin text-orange-600">
             <Loader size={32} />
           </div>
           <p className="text-white text-lg">Loading profile data...</p>
@@ -197,12 +170,12 @@ function DriverProfile() {
     <section className="bg-gray-800 min-h-screen flex items-center justify-center px-4 py-8">
       <div className="container mx-auto max-w-4xl z-10">
         <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-red-600 text-white">
+          <div className="p-6 bg-orange-600 text-white">
             <h2 className="text-2xl font-bold flex items-center gap-2">
               <User className="h-6 w-6" />
-              Driver Profile
+              Lawyer Profile
             </h2>
-            <p className="text-gray-100 mt-1">Manage your personal information</p>
+            <p className="text-gray-100 mt-1">Manage your professional information</p>
           </div>
 
           {successMessage && (
@@ -213,7 +186,7 @@ function DriverProfile() {
           )}
 
           {errors.general && (
-            <div className="mx-6 mt-6 p-4 bg-red-900 text-red-100 rounded-lg flex items-center gap-2">
+            <div className="mx-6 mt-6 p-4 bg-orange-900 text-orange-100 rounded-lg flex items-center gap-2">
               <AlertCircle className="h-5 w-5" />
               {errors.general}
             </div>
@@ -226,9 +199,9 @@ function DriverProfile() {
                   Personal Information
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <Phone size={20} />
                       </div>
                       <div>
@@ -238,9 +211,9 @@ function DriverProfile() {
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <Mail size={20} />
                       </div>
                       <div>
@@ -250,61 +223,73 @@ function DriverProfile() {
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <User size={20} />
                       </div>
                       <div>
                         <h3 className="text-gray-400 text-sm">First Name</h3>
-                        <p className="text-white text-lg font-medium">{driverData.first_name || 'Not provided'}</p>
+                        <p className="text-white text-lg font-medium">{lawyerData.first_name || 'Not provided'}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <User size={20} />
                       </div>
                       <div>
                         <h3 className="text-gray-400 text-sm">Last Name</h3>
-                        <p className="text-white text-lg font-medium">{driverData.last_name || 'Not provided'}</p>
+                        <p className="text-white text-lg font-medium">{lawyerData.last_name || 'Not provided'}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
+                        <User size={20} />
+                      </div>
+                      <div>
+                        <h3 className="text-gray-400 text-sm">Middle Name</h3>
+                        <p className="text-white text-lg font-medium">{lawyerData.middle_name || 'Not provided'}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <User size={20} />
                       </div>
                       <div>
                         <h3 className="text-gray-400 text-sm">Gender</h3>
                         <p className="text-white text-lg font-medium">
-                          {driverData.gender === 'male' ? 'Male' :
-                            driverData.gender === 'female' ? 'Female' :
-                              driverData.gender === 'other' ? 'Other' : 'Not provided'}
+                          {lawyerData.gender === 'male' ? 'Male' :
+                            lawyerData.gender === 'female' ? 'Female' :
+                              lawyerData.gender === 'other' ? 'Other' : 'Not provided'}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <MapPin size={20} />
                       </div>
                       <div>
                         <h3 className="text-gray-400 text-sm">Residence</h3>
-                        <p className="text-white text-lg font-medium">{driverData.residence || 'Not provided'}</p>
+                        <p className="text-white text-lg font-medium">{lawyerData.residence || 'Not provided'}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <Award size={20} />
                       </div>
                       <div>
@@ -314,9 +299,9 @@ function DriverProfile() {
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <Calendar size={20} />
                       </div>
                       <div>
@@ -329,54 +314,44 @@ function DriverProfile() {
                   </div>
                 </div>
 
-                {/* License Information Section */}
+                {/* Professional Information Section */}
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
-                  License Information
+                  Professional Information
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
-                        <FileText size={20} />
-                      </div>
-                      <div>
-                        <h3 className="text-gray-400 text-sm">National ID Number</h3>
-                        <p className="text-white text-lg font-medium">{driverData.national_id_number || 'Not provided'}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
-                        <FileText size={20} />
-                      </div>
-                      <div>
-                        <h3 className="text-gray-400 text-sm">Driving License Number</h3>
-                        <p className="text-white text-lg font-medium">{driverData.driving_license_number || 'Not provided'}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all col-span-1 md:col-span-2">
+                <div className="grid grid-cols-1 gap-6">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
-                        <Truck size={20} />
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
+                        <BookOpen size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Driving Categories</h3>
+                        <h3 className="text-gray-400 text-sm">Bio</h3>
                       </div>
                     </div>
-                    {driverData.driving_categories && driverData.driving_categories.length > 0 ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
-                        {driverData.driving_categories.map(category => (
-                          <span key={category} className="bg-red-900 text-white px-3 py-1 rounded-full text-sm inline-block text-center">
-                            Category {category}
+                    <p className="text-white mt-2">
+                      {lawyerData.bio || 'No bio provided'}
+                    </p>
+                  </div>
+
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
+                        <Briefcase size={20} />
+                      </div>
+                      <div>
+                        <h3 className="text-gray-400 text-sm">Specializations</h3>
+                      </div>
+                    </div>
+                    {lawyerData.specializations && lawyerData.specializations.length > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+                        {lawyerData.specializations.map(spec => (
+                          <span key={spec.id} className="bg-orange-900 text-white px-3 py-1 rounded-full text-sm inline-block text-center">
+                            {spec.name}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-gray-400">No driving categories specified</p>
+                      <p className="text-gray-400">No specializations specified</p>
                     )}
                   </div>
                 </div>
@@ -386,85 +361,43 @@ function DriverProfile() {
                   Status Information
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <ToggleLeft size={20} />
                       </div>
                       <div>
                         <h3 className="text-gray-400 text-sm">Availability Status</h3>
-                        <div className={`mt-1 px-3 py-1 rounded-full inline-flex items-center gap-2 ${driverData.availability_status === 'active'
+                        <div className={`mt-1 px-3 py-1 rounded-full inline-flex items-center gap-2 ${lawyerData.availability_status === 'active'
                             ? 'bg-green-700 text-green-100'
                             : 'bg-gray-700 text-gray-300'
                           }`}>
-                          <span className={`w-2 h-2 rounded-full ${driverData.availability_status === 'active' ? 'bg-green-300' : 'bg-gray-400'
+                          <span className={`w-2 h-2 rounded-full ${lawyerData.availability_status === 'active' ? 'bg-green-300' : 'bg-gray-400'
                             }`}></span>
-                          <span className="font-medium capitalize">{driverData.availability_status || 'Inactive'}</span>
+                          <span className="font-medium capitalize">{lawyerData.availability_status || 'Inactive'}</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
+                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
+                      <div className="p-2 bg-orange-600 rounded-full text-white">
                         <Shield size={20} />
                       </div>
                       <div>
                         <h3 className="text-gray-400 text-sm">Account Status</h3>
-                        <div className={`mt-1 px-3 py-1 rounded-full inline-flex items-center gap-2 ${driverData.status === 'approved'
+                        <div className={`mt-1 px-3 py-1 rounded-full inline-flex items-center gap-2 ${lawyerData.status === 'accepted'
                             ? 'bg-green-700 text-green-100'
+                            : lawyerData.status === 'pending' ? 'bg-yellow-700 text-yellow-100'
                             : 'bg-red-700 text-red-100'
                           }`}>
-                          <span className={`w-2 h-2 rounded-full ${driverData.status === 'approved' ? 'bg-green-300' : 'bg-red-300'
+                          <span className={`w-2 h-2 rounded-full ${lawyerData.status === 'accepted' ? 'bg-green-300' 
+                            : lawyerData.status === 'pending' ? 'bg-yellow-300'
+                            : 'bg-red-300'
                             }`}></span>
-                          <span className="font-medium capitalize">{driverData.status}</span>
+                          <span className="font-medium capitalize">{lawyerData.status}</span>
                         </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Document Uploads Section */}
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
-                        <FileText size={20} />
-                      </div>
-                      <div>
-                        <h3 className="text-gray-400 text-sm">National ID Document</h3>
-                        {driverData.national_id_card ? (
-                          <p className="text-green-400 mt-2 flex items-center gap-1">
-                            <CheckCircle size={16} />
-                            Document Uploaded
-                          </p>
-                        ) : (
-                          <p className="text-red-400 mt-2 flex items-center gap-1">
-                            <AlertCircle size={16} />
-                            No Document Uploaded
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-red-500 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-600 rounded-full text-white">
-                        <FileText size={20} />
-                      </div>
-                      <div>
-                        <h3 className="text-gray-400 text-sm">Driving License Document</h3>
-                        {driverData.driving_license ? (
-                          <p className="text-green-400 mt-2 flex items-center gap-1">
-                            <CheckCircle size={16} />
-                            Document Uploaded
-                          </p>
-                        ) : (
-                          <p className="text-red-400 mt-2 flex items-center gap-1">
-                            <AlertCircle size={16} />
-                            No Document Uploaded
-                          </p>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -473,7 +406,7 @@ function DriverProfile() {
                 <div className="flex justify-center mt-8">
                   <button
                     onClick={handleEditClick}
-                    className="px-6 py-3 flex items-center gap-2 text-white bg-red-600 hover:bg-red-700 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50"
+                    className="px-6 py-3 flex items-center gap-2 text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-opacity-50"
                   >
                     <Edit size={18} />
                     Edit Profile
@@ -503,24 +436,18 @@ function DriverProfile() {
                         name="phone_number"
                         value={formData.phone_number}
                         onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.phone_number ? 'border-red-500' : 'border-gray-700'} rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600`}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                         required
                       />
+                      {errors.phone_number && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.phone_number}</p>
+                      )}
                     </div>
-                    {errors.phone_number && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.phone_number}
-                      </p>
-                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      className="block text-white text-sm font-medium"
-                      htmlFor="email"
-                    >
-                      Email
+                    <label className="block text-white text-sm font-medium" htmlFor="email">
+                      Email Address
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -532,22 +459,16 @@ function DriverProfile() {
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.email ? 'border-red-500' : 'border-gray-700'} rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600`}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
+                      {errors.email && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.email}</p>
+                      )}
                     </div>
-                    {errors.email && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.email}
-                      </p>
-                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      className="block text-white text-sm font-medium"
-                      htmlFor="first_name"
-                    >
+                    <label className="block text-white text-sm font-medium" htmlFor="first_name">
                       First Name
                     </label>
                     <div className="relative">
@@ -560,22 +481,16 @@ function DriverProfile() {
                         name="first_name"
                         value={formData.first_name}
                         onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.first_name ? 'border-red-500' : 'border-gray-700'} rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600`}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
+                      {errors.first_name && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.first_name}</p>
+                      )}
                     </div>
-                    {errors.first_name && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.first_name}
-                      </p>
-                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      className="block text-white text-sm font-medium"
-                      htmlFor="last_name"
-                    >
+                    <label className="block text-white text-sm font-medium" htmlFor="last_name">
                       Last Name
                     </label>
                     <div className="relative">
@@ -588,22 +503,38 @@ function DriverProfile() {
                         name="last_name"
                         value={formData.last_name}
                         onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.last_name ? 'border-red-500' : 'border-gray-700'} rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600`}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
+                      {errors.last_name && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.last_name}</p>
+                      )}
                     </div>
-                    {errors.last_name && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.last_name}
-                      </p>
-                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      className="block text-white text-sm font-medium"
-                      htmlFor="gender"
-                    >
+                    <label className="block text-white text-sm font-medium" htmlFor="middle_name">
+                      Middle Name
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <User className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <input
+                        type="text"
+                        id="middle_name"
+                        name="middle_name"
+                        value={formData.middle_name}
+                        onChange={handleChange}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      />
+                      {errors.middle_name && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.middle_name}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-white text-sm font-medium" htmlFor="gender">
                       Gender
                     </label>
                     <div className="relative">
@@ -615,27 +546,21 @@ function DriverProfile() {
                         name="gender"
                         value={formData.gender}
                         onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.gender ? 'border-red-500' : 'border-gray-700'} rounded-md text-white focus:outline-none focus:ring-2 focus:ring-red-600`}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       >
                         <option value="">Select Gender</option>
                         <option value="male">Male</option>
                         <option value="female">Female</option>
                         <option value="other">Other</option>
                       </select>
+                      {errors.gender && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.gender}</p>
+                      )}
                     </div>
-                    {errors.gender && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.gender}
-                      </p>
-                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      className="block text-white text-sm font-medium"
-                      htmlFor="residence"
-                    >
+                    <label className="block text-white text-sm font-medium" htmlFor="residence">
                       Residence
                     </label>
                     <div className="relative">
@@ -648,158 +573,75 @@ function DriverProfile() {
                         name="residence"
                         value={formData.residence}
                         onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.residence ? 'border-red-500' : 'border-gray-700'} rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600`}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       />
+                      {errors.residence && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.residence}</p>
+                      )}
                     </div>
-                    {errors.residence && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.residence}
-                      </p>
-                    )}
                   </div>
                 </div>
 
-                {/* License Information Edit Section */}
+                {/* Professional Information Section - Edit Form */}
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
-                  License Information
+                  Professional Information
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-4">
                   <div className="space-y-2">
-                    <label
-                      className="block text-white text-sm font-medium"
-                      htmlFor="national_id_number"
-                    >
-                      National ID Number
+                    <label className="block text-white text-sm font-medium" htmlFor="bio">
+                      Bio
+                    </label>
+                    <div className="relative">
+                      <div className="absolute top-3 left-3 flex items-start pointer-events-none">
+                        <BookOpen className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <textarea
+                        id="bio"
+                        name="bio"
+                        value={formData.bio}
+                        onChange={handleChange}
+                        rows="4"
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                        placeholder="Share your professional background and experience..."
+                      ></textarea>
+                      {errors.bio && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.bio}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Status Information Section - Edit Form */}
+                <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
+                  Status Information
+                </h3>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="block text-white text-sm font-medium" htmlFor="availability_status">
+                      Availability Status
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <FileText className="h-5 w-5 text-gray-400" />
+                        <ToggleLeft className="h-5 w-5 text-gray-400" />
                       </div>
-                      <input
-                        type="text"
-                        id="national_id_number"
-                        name="national_id_number"
-                        value={formData.national_id_number}
+                      <select
+                        id="availability_status"
+                        name="availability_status"
+                        value={formData.availability_status}
                         onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.national_id_number ? 'border-red-500' : 'border-gray-700'} rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600`}
-                      />
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      >
+                        <option value="inactive">Inactive</option>
+                        <option value="active">Active</option>
+                      </select>
+                      {errors.availability_status && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.availability_status}</p>
+                      )}
                     </div>
-                    {errors.national_id_number && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.national_id_number}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <label
-                      className="block text-white text-sm font-medium"
-                      htmlFor="driving_license_number"
-                    >
-                      Driving License Number
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <FileText className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        type="text"
-                        id="driving_license_number"
-                        name="driving_license_number"
-                        value={formData.driving_license_number}
-                        onChange={handleChange}
-                        className={`w-full p-3 pl-10 bg-gray-800 border ${errors.driving_license_number ? 'border-red-500' : 'border-gray-700'} rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600`}
-                      />
-                    </div>
-                    {errors.driving_license_number && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.driving_license_number}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="col-span-1 md:col-span-2 space-y-2">
-                    <label className="block text-white text-sm font-medium">
-                      Driving Categories
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {availableDrivingCategories.map(category => (
-                        <div
-                          key={category}
-                          className={`p-2 border ${formData.driving_categories.includes(category) ? 'border-red-500 bg-red-900/30' : 'border-gray-700 bg-gray-800'} rounded-md cursor-pointer hover:border-red-400 transition-all`}
-                          onClick={() => handleCategoryChange(category)}
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className={`w-4 h-4 rounded border ${formData.driving_categories.includes(category) ? 'bg-red-500 border-red-500' : 'border-gray-500'} flex items-center justify-center`}>
-                              {formData.driving_categories.includes(category) && (
-                                <CheckCircle className="h-3 w-3 text-white" />
-                              )}
-                            </div>
-                            <span className="text-white">Category {category}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {errors.driving_categories && (
-                      <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                        <AlertCircle size={14} />
-                        {errors.driving_categories}
-                      </p>
-                    )}
                   </div>
                 </div>
 
-                {/* Availability Status Edit Section */}
-                <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
-                  Availability Status
-                </h3>
-                <div className="space-y-2">
-                  <label className="block text-white text-sm font-medium">
-                    Set your availability status
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div
-                      className={`p-3 border rounded-md cursor-pointer transition-all flex items-center gap-3 ${formData.availability_status === 'active' ? 'border-green-500 bg-green-900/30' : 'border-gray-700 bg-gray-800 hover:border-gray-500'}`}
-                      onClick={() => setFormData({ ...formData, availability_status: 'active' })}
-                    >
-                      <div className={`w-5 h-5 rounded-full ${formData.availability_status === 'active' ? 'bg-green-500' : 'bg-gray-700'} flex items-center justify-center`}>
-                        {formData.availability_status === 'active' && (
-                          <CheckCircle className="h-3 w-3 text-white" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-white font-medium">Active</p>
-                        <p className="text-gray-400 text-sm">You are available for work</p>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`p-3 border rounded-md cursor-pointer transition-all flex items-center gap-3 ${formData.availability_status === 'inactive' ? 'border-red-500 bg-red-900/30' : 'border-gray-700 bg-gray-800 hover:border-gray-500'}`}
-                      onClick={() => setFormData({ ...formData, availability_status: 'inactive' })}
-                    >
-                      <div className={`w-5 h-5 rounded-full ${formData.availability_status === 'inactive' ? 'bg-red-500' : 'bg-gray-700'} flex items-center justify-center`}>
-                        {formData.availability_status === 'inactive' && (
-                          <CheckCircle className="h-3 w-3 text-white" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-white font-medium">Inactive</p>
-                        <p className="text-gray-400 text-sm">You are not available for work</p>
-                      </div>
-                    </div>
-                  </div>
-                  {errors.availability_status && (
-                    <p className="mt-1 text-red-500 text-sm flex items-center gap-1">
-                      <AlertCircle size={14} />
-                      {errors.availability_status}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex justify-center gap-4 mt-8">
+                <div className="flex justify-center gap-3 mt-8">
                   <button
                     type="button"
                     onClick={handleEditClick}
@@ -811,7 +653,7 @@ function DriverProfile() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="px-6 py-3 flex items-center gap-2 text-white bg-red-600 hover:bg-red-700 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="px-6 py-3 flex items-center gap-2 text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-opacity-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (
                       <>
@@ -826,31 +668,13 @@ function DriverProfile() {
                     )}
                   </button>
                 </div>
-
               </form>
-
-            )},
+            )}
           </div>
         </div>
-       </div>
+      </div>
     </section>
-  )
+  );
 }
 
-export default DriverProfile;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+export default LawyerProfile;

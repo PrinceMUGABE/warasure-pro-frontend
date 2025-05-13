@@ -43,14 +43,15 @@ import Customer_Manage_Feedbacks from "./components/pages/customer/manage_feedba
 import Driver_Layout from "./components/driver/Layout.jsx";
 import Driver_Home from "./components/pages/driver/Home.jsx";
 import Driver_VehiclesDisplay from "./components/pages/driver/vehicles.jsx";
-import Driver_Map from "./components/pages/driver/map.jsx";
+// import Driver_Map from "./components/pages/driver/map.jsx";
 import Driver_Manage_Feedbacks from "./components/pages/driver/manage_feedbacks.jsx";
 import DriverProfile from "./components/pages/driver/UserProfile.jsx";
-import Driver_Manage_Relocations from "./components/pages/driver/my_relocations.jsx";
+// import Driver_Manage_Relocations from "./components/pages/driver/my_relocations.jsx";
 import Admin_Manage_Man_Powers from "./components/pages/admin/manage_manPowers.jsx";
 import Specializations from "./components/pages/admin/manage_vehicles.jsx";
 import Admin_Manage_clients from "./components/pages/admin/AdminManageClients.jsx";
 import Admin_Manage_Cases from "./components/pages/admin/AdminManageCases.jsx";
+import Lawyer_Manage_clients from "./components/pages/driver/manageClients.jsx";
 
 
 
@@ -122,15 +123,15 @@ const App = () => {
 
 
 
-          <Route path="/driver" element={<Driver_Layout />}>
+          <Route path="/lawyer" element={<Driver_Layout />}>
             <Route index element={<Driver_Home />} />
-            <Route path="/driver/vehicles" element={<Driver_VehiclesDisplay />} />
-            <Route path="/driver/predict" element={<Driver_Map />} />
-            <Route path="/driver/feedbacks" element={<Driver_Manage_Feedbacks />} />
+            <Route path="/lawyer/cases" element={<Driver_VehiclesDisplay />} />
+            <Route path="/lawyer/clients" element={<Lawyer_Manage_clients />} />
+            <Route path="/lawyer/feedbacks" element={<Driver_Manage_Feedbacks />} />
 
-            <Route path="/driver/profile" element={<DriverProfile />} />
+            <Route path="/lawyer/profile" element={<DriverProfile />} />
 
-            <Route path="/driver/relocations" element={<Driver_Manage_Relocations />} />
+            {/* <Route path="/driver/relocations" element={<Driver_Manage_Relocations />} /> */}
      
           </Route>
 

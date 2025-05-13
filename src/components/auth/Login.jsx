@@ -108,8 +108,8 @@ const Login = () => {
             navigate("/admin");
           } else if (user.role.trim().toLowerCase() === "customer") {
             navigate("/customer/vehicles");
-          } else if (user.role.trim().toLowerCase() === 'driver'){
-            navigate("/driver/vehicles")
+          } else if (user.role.trim().toLowerCase() === 'lawyer'){
+            navigate("/lawyer/cases")
           }
           else {
             console.log(t("unknownRoleError"));

@@ -4,18 +4,20 @@ import {
   FaUserCircle, 
   FaSignOutAlt, 
   FaComments,
-  FaCar, 
-  FaTruckMoving
+  FaBalanceScale,
+  FaUsers,
+  FaBook,
+  FaFileAlt
 } from "react-icons/fa";
 import { MdDashboard } from "react-icons/md";
 import { X, Menu, LogOut, ChevronDown, Bell } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import Logo from "../../assets/pictures/logo.png";
+import Logo from "../../assets/pictures/logo1.jpeg";
 
 const DriverHeader = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  // const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,9 +38,9 @@ const DriverHeader = () => {
     setDropdownOpen(!dropdownOpen);
   };
 
-  // const toggleNotifications = () => {
-  //   setNotificationsOpen(!notificationsOpen);
-  // };
+  const toggleNotifications = () => {
+    setNotificationsOpen(!notificationsOpen);
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("userData");
@@ -47,13 +49,14 @@ const DriverHeader = () => {
   };
 
   const Navbar_Links = [
-    // { id: 1, name: "Dashboard", path: "/customer", icon: <MdDashboard className="text-xl" /> },
-    { id: 1, name: "Vehicles", path: "/driver/vehicles", icon: <FaCar className="text-xl" /> },
-    { id: 2, name: "Relocations", path: "/driver/relocations", icon: <FaTruckMoving className="text-xl" /> },
-    // { id: 5, name: "Forecast", path: "/customer/forecasts", icon: <MdInsights className="text-xl" /> },
-    { id: 3, name: "Feedbacks", path: "/driver/feedbacks", icon: <FaComments className="text-xl" /> },
-    { id: 4, name: "Profile", path: `/driver/profile`, icon: <FaUserCircle className="text-xl" /> },
+    { id: 1, name: "Clients", path: "/lawyer/clients", icon: <FaUsers className="text-xl" /> },
+    { id: 2, name: "Cases", path: "/lawyer/cases", icon: <FaBalanceScale className="text-xl" /> },
+    { id: 3, name: "Feedbacks", path: "/lawyer/feedbacks", icon: <FaComments className="text-xl" /> },
+    { id: 4, name: "Profile", path: `/lawyer/profile`, icon: <FaUserCircle className="text-xl" /> },
   ];
+
+  // Links for desktop navigation (excluding Profile)
+  const Desktop_Nav_Links = Navbar_Links.filter(link => link.name !== "Profile");
 
   // Check if a link is active
   const isActive = (path) => {
@@ -66,22 +69,22 @@ const DriverHeader = () => {
         <div className="flex justify-between items-center h-20">
           {/* Logo and Brand */}
           <div className="flex items-center">
-            <Link to="/driver/vehicles" className="flex items-center">
+            <Link to="/lawyer/cases" className="flex items-center">
               <img src={Logo} alt="Logo" className="h-12 w-auto mr-2" />
-              <span className="text-white font-bold text-xl hidden sm:block">VehicleMove</span>
+              <span className="text-white font-bold text-xl hidden sm:block">BLHS</span>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center justify-between space-x-1">
-            {Navbar_Links.map((link) => (
+            {Desktop_Nav_Links.map((link) => (
               <Link
                 key={link.id}
                 to={link.path}
                 className={`text-white flex items-center space-x-2 px-4 py-3 rounded-md transition-all duration-200 ${
                   isActive(link.path)
-                    ? "bg-red-600 hover:bg-red-700 text-white font-medium"
-                    : "hover:bg-gray-700 hover:text-red-400"
+                    ? "bg-orange-600 hover:bg-orange-700 text-white font-medium"
+                    : "hover:bg-gray-700 hover:text-orange-400"
                 }`}
               >
                 <span className="text-lg">{link.icon}</span>
@@ -95,11 +98,11 @@ const DriverHeader = () => {
             {/* Notifications */}
             <div className="relative">
               {/* <button 
-                className="text-white hover:text-red-400 p-2 rounded-full hover:bg-gray-700 transition-colors"
+                className="text-white hover:text-orange-400 p-2 rounded-full hover:bg-gray-700 transition-colors"
                 onClick={toggleNotifications}
               >
                 <Bell className="h-6 w-6" />
-                <span className="absolute top-0 right-0 h-4 w-4 rounded-full bg-red-500 text-xs flex items-center justify-center">3</span>
+                <span className="absolute top-0 right-0 h-4 w-4 rounded-full bg-orange-500 text-xs flex items-center justify-center">3</span>
               </button> */}
               
               {/* {notificationsOpen && (
@@ -109,7 +112,7 @@ const DriverHeader = () => {
                   </div>
                   <div className="max-h-96 overflow-y-auto">
                     <div className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
-                      <p className="text-sm text-gray-800">Your vehicle relocation has been confirmed</p>
+                      <p className="text-sm text-gray-800">Your Case relocation has been confirmed</p>
                       <p className="text-xs text-gray-500 mt-1">2 hours ago</p>
                     </div>
                     <div className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
@@ -142,7 +145,7 @@ const DriverHeader = () => {
               {dropdownOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50">
                   <Link 
-                    to={`/driver/profile`}
+                    to={`/lawyer/profile`}
                     className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 rounded-t-md"
                     onClick={() => setDropdownOpen(false)}
                   >
@@ -154,7 +157,7 @@ const DriverHeader = () => {
                   <div className="border-t border-gray-100"></div>
                   <button
                     onClick={handleLogout}
-                    className="block w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-gray-100 rounded-b-md"
+                    className="block w-full text-left px-4 py-3 text-sm text-orange-600 hover:bg-gray-100 rounded-b-md"
                   >
                     <div className="flex items-center">
                       <LogOut className="h-4 w-4 mr-2" />
@@ -170,7 +173,7 @@ const DriverHeader = () => {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="text-white hover:text-red-400 focus:outline-none p-2 rounded-md"
+              className="text-white hover:text-orange-400 focus:outline-none p-2 rounded-md"
             >
               <Menu className="h-6 w-6" />
             </button>
@@ -187,11 +190,11 @@ const DriverHeader = () => {
         <div className="flex justify-between items-center p-4 border-b border-gray-700">
           <div className="flex items-center">
             <img src={Logo} alt="Logo" className="h-10 w-auto mr-2" />
-            <h2 className="text-white text-lg font-semibold">VehicleMove</h2>
+            <h2 className="text-white text-lg font-semibold">BLHS</h2>
           </div>
           <button
             onClick={() => setIsOpen(false)}
-            className="text-white hover:text-red-400 focus:outline-none p-2 rounded-full hover:bg-gray-700"
+            className="text-white hover:text-orange-400 focus:outline-none p-2 rounded-full hover:bg-gray-700"
           >
             <X className="h-6 w-6" />
           </button>
@@ -217,7 +220,7 @@ const DriverHeader = () => {
               to={link.path}
               className={`text-white flex items-center space-x-3 p-3 rounded-md transition-colors duration-200 mb-2 ${
                 isActive(link.path)
-                  ? "bg-red-600 hover:bg-red-700"
+                  ? "bg-orange-600 hover:bg-orange-700"
                   : "hover:bg-gray-700"
               }`}
               onClick={() => setIsOpen(false)}
@@ -234,7 +237,7 @@ const DriverHeader = () => {
               handleLogout();
               setIsOpen(false);
             }}
-            className="text-white hover:text-red-400 flex items-center space-x-3 p-3 rounded-md hover:bg-gray-700 transition-colors duration-200"
+            className="text-white hover:text-orange-400 flex items-center space-x-3 p-3 rounded-md hover:bg-gray-700 transition-colors duration-200"
           >
             <LogOut className="h-5 w-5" />
             <span>Logout</span>
@@ -252,6 +255,5 @@ const DriverHeader = () => {
     </nav>
   );
 };
-
 
 export default DriverHeader;

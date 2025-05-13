@@ -24,6 +24,7 @@ import {
   faCalendarAlt,
   faUser,
   faMapMarkerAlt,
+  faGavel,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   ResponsiveContainer,
@@ -54,11 +55,11 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-4 text-red-100 bg-red-900 rounded-lg">
+        <div className="p-4 text-orange-100 bg-orange-900 rounded-lg">
           <h3 className="font-semibold">Something went wrong</h3>
           <button
             onClick={() => window.location.reload()}
-            className="mt-2 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+            className="mt-2 px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700"
           >
             Refresh Page
           </button>
@@ -71,7 +72,8 @@ class ErrorBoundary extends React.Component {
 
 function Admin_Manage_Feedbacks() {
   const [feedbackData, setFeedbackData] = useState([]);
-  const [relocations, setRelocations] = useState([]);
+  const [cases, setCases] = useState([]);
+  const [casesList, setCasesList] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [feedbacksPerPage, setFeedbacksPerPage] = useState(5);
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,7 +92,7 @@ function Admin_Manage_Feedbacks() {
   const [filterConfig, setFilterConfig] = useState({
     rating: [],
     dateRange: { start: "", end: "" },
-    relocation: "",
+    case: "",
   });
   const [activeFilters, setActiveFilters] = useState(0);
   const [summaryStats, setSummaryStats] = useState({
@@ -102,7 +104,7 @@ function Admin_Manage_Feedbacks() {
 
   const COLORS = ["#FF6B6B", "#4ECDC4", "#FFD166", "#F9F871", "#A58FE3"];
   const BASE_URL = "http://127.0.0.1:8000/feedback/";
-  const RELOCATIONS_URL = "http://127.0.0.1:8000/relocation/all/";
+  const CASES_URL = "http://127.0.0.1:8000/case/cases/";
   const token = localStorage.getItem("token");
 
   useEffect(() => {
@@ -115,7 +117,7 @@ function Admin_Manage_Feedbacks() {
       return;
     }
     handleFetch();
-    fetchRelocations();
+    fetchCases();
   }, [navigate]);
 
   useEffect(() => {
@@ -123,6 +125,13 @@ function Admin_Manage_Feedbacks() {
       calculateSummaryStats();
     }
   }, [feedbackData]);
+
+  // Add this useEffect to sync cases data properly
+  useEffect(() => {
+    if (cases.length > 0) {
+      setCasesList(cases);
+    }
+  }, [cases]);
 
   const calculateSummaryStats = () => {
     const totalRating = feedbackData.reduce(
@@ -159,14 +168,15 @@ function Admin_Manage_Feedbacks() {
     }
   };
 
-  const fetchRelocations = async () => {
+  const fetchCases = async () => {
     try {
-      const res = await axios.get(RELOCATIONS_URL, {
+      const res = await axios.get(CASES_URL, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setRelocations(Array.isArray(res.data) ? res.data : []);
+      console.log("Retrived cases: ", res.data);
+      setCases(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error("Error fetching relocations:", err);
+      console.error("Error fetching cases:", err);
     }
   };
 
@@ -222,7 +232,7 @@ function Admin_Manage_Feedbacks() {
       const feedbackData = {
         rating: parseInt(e.target.rating.value),
         comment: e.target.comment.value,
-        relocation: e.target.relocation.value,
+        case: e.target.case.value,
       };
 
       if (currentFeedback) {
@@ -248,6 +258,11 @@ function Admin_Manage_Feedbacks() {
         });
         setMessage("Feedback created successfully");
       }
+      if (!e.target.case.value) {
+        setMessage("Please select a case for this feedback");
+        setMessageType("error");
+        return;
+      }
 
       handleFetch();
       setIsModalOpen(false);
@@ -262,6 +277,9 @@ function Admin_Manage_Feedbacks() {
   const openModal = (feedback = null) => {
     setCurrentFeedback(feedback);
     setIsModalOpen(true);
+    if (feedback && feedback.case) {
+      console.log("Editing feedback with case:", feedback.case);
+    }
   };
 
   const openCommentModal = (comment) => {
@@ -297,9 +315,9 @@ function Admin_Manage_Feedbacks() {
       return <FontAwesomeIcon icon={faSort} className="ml-1 text-gray-500" />;
     }
     return sortConfig.direction === "ascending" ? (
-      <FontAwesomeIcon icon={faSortUp} className="ml-1 text-red-400" />
+      <FontAwesomeIcon icon={faSortUp} className="ml-1 text-orange-400" />
     ) : (
-      <FontAwesomeIcon icon={faSortDown} className="ml-1 text-red-400" />
+      <FontAwesomeIcon icon={faSortDown} className="ml-1 text-orange-400" />
     );
   };
 
@@ -325,7 +343,7 @@ function Admin_Manage_Feedbacks() {
       let activeCount = 0;
       if (newConfig.rating.length > 0) activeCount++;
       if (newConfig.dateRange.start || newConfig.dateRange.end) activeCount++;
-      if (newConfig.relocation) activeCount++;
+      if (newConfig.case) activeCount++;
 
       setActiveFilters(activeCount);
       return newConfig;
@@ -336,7 +354,7 @@ function Admin_Manage_Feedbacks() {
     setFilterConfig({
       rating: [],
       dateRange: { start: "", end: "" },
-      relocation: "",
+      case: "",
     });
     setActiveFilters(0);
   };
@@ -377,11 +395,10 @@ function Admin_Manage_Feedbacks() {
       );
     }
 
-    if (filterConfig.relocation) {
+    if (filterConfig.case) {
       filteredData = filteredData.filter(
         (feedback) =>
-          feedback.relocation &&
-          feedback.relocation.id === parseInt(filterConfig.relocation)
+          feedback.case && feedback.case.id === parseInt(filterConfig.case)
       );
     }
 
@@ -394,9 +411,9 @@ function Admin_Manage_Feedbacks() {
         if (sortConfig.key === "user") {
           aValue = a.created_by ? a.created_by.phone_number : "";
           bValue = b.created_by ? b.created_by.phone_number : "";
-        } else if (sortConfig.key === "relocation") {
-          aValue = a.relocation ? a.relocation.start_point : "";
-          bValue = b.relocation ? b.relocation.start_point : "";
+        } else if (sortConfig.key === "case") {
+          aValue = a.case ? a.case.start_point : "";
+          bValue = b.case ? b.case.start_point : "";
         } else {
           aValue = a[sortConfig.key];
           bValue = b[sortConfig.key];
@@ -453,20 +470,20 @@ function Admin_Manage_Feedbacks() {
       })
     );
 
-    // Relocation ratings
-    const relocationRatings = {};
+    // Case ratings
+    const caseRatings = {};
     feedbackData.forEach((feedback) => {
-      if (feedback.relocation) {
-        const relocationName = `${feedback.relocation.start_point} to ${feedback.relocation.end_point}`;
-        if (!relocationRatings[relocationName]) {
-          relocationRatings[relocationName] = { total: 0, count: 0 };
+      if (feedback.case) {
+        const caseName = `${feedback.case.case_number}`;
+        if (!caseRatings[caseName]) {
+          caseRatings[caseName] = { total: 0, count: 0 };
         }
-        relocationRatings[relocationName].total += feedback.rating;
-        relocationRatings[relocationName].count += 1;
+        caseRatings[caseName].total += feedback.rating;
+        caseRatings[caseName].count += 1;
       }
     });
 
-    const relocationData = Object.entries(relocationRatings)
+    const caseData = Object.entries(caseRatings)
       .map(([name, data]) => ({
         name: name.length > 15 ? name.substring(0, 15) + "..." : name,
         fullName: name,
@@ -474,7 +491,7 @@ function Admin_Manage_Feedbacks() {
         count: data.count,
       }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 5); // Top 5 relocations
+      .slice(0, 5); // Top 5 cases
 
     return (
       <div className="w-full lg:w-1/3 space-y-6">
@@ -485,7 +502,7 @@ function Admin_Manage_Feedbacks() {
               Average Rating
             </h3>
             <div className="flex items-center">
-              <span className="text-2xl font-bold text-red-400">
+              <span className="text-2xl font-bold text-orange-400">
                 {summaryStats.averageRating}
               </span>
               <div className="ml-2">
@@ -498,7 +515,7 @@ function Admin_Manage_Feedbacks() {
             <h3 className="text-xs uppercase font-semibold text-gray-500 mb-1">
               Total Feedbacks
             </h3>
-            <span className="text-2xl font-bold text-red-400">
+            <span className="text-2xl font-bold text-orange-400">
               {summaryStats.totalFeedbacks}
             </span>
           </div>
@@ -506,7 +523,7 @@ function Admin_Manage_Feedbacks() {
 
         <ErrorBoundary>
           <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
-            <h3 className="text-sm font-semibold mb-4 text-red-400 flex items-center">
+            <h3 className="text-sm font-semibold mb-4 text-orange-400 flex items-center">
               <FontAwesomeIcon icon={faStar} className="mr-2" />
               Rating Distribution
             </h3>
@@ -551,7 +568,7 @@ function Admin_Manage_Feedbacks() {
 
         <ErrorBoundary>
           <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
-            <h3 className="text-sm font-semibold mb-4 text-red-400 flex items-center">
+            <h3 className="text-sm font-semibold mb-4 text-orange-400 flex items-center">
               <FontAwesomeIcon icon={faChartPie} className="mr-2" />
               Average Rating Trend
             </h3>
@@ -588,12 +605,12 @@ function Admin_Manage_Feedbacks() {
 
         <ErrorBoundary>
           <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-80">
-            <h3 className="text-sm font-semibold mb-4 text-red-400 flex items-center">
+            <h3 className="text-sm font-semibold mb-4 text-orange-400 flex items-center">
               <FontAwesomeIcon icon={faMapMarkerAlt} className="mr-2" />
-              Top Relocation Routes (Avg Rating)
+              Top Case Routes (Avg Rating)
             </h3>
             <ResponsiveContainer>
-              <BarChart data={relocationData} layout="vertical">
+              <BarChart data={caseData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                 <XAxis
                   type="number"
@@ -658,7 +675,7 @@ function Admin_Manage_Feedbacks() {
                   onClick={() => handleFilterChange("rating", rating)}
                   className={`px-3 py-1 rounded-full flex items-center ${
                     filterConfig.rating.includes(rating)
-                      ? "bg-red-600 text-white"
+                      ? "bg-orange-600 text-white"
                       : "bg-gray-700 text-gray-300"
                   }`}
                 >
@@ -707,24 +724,24 @@ function Admin_Manage_Feedbacks() {
             </div>
           </div>
 
-          {/* Relocation filter */}
+          {/* Case filter */}
           <div>
             <h4 className="text-gray-300 font-semibold mb-2 flex items-center">
               <FontAwesomeIcon
-                icon={faMapMarkerAlt}
+                icon={faGavel}
                 className="mr-2 text-green-400"
               />
-              Relocation Route
+              Case
             </h4>
             <select
-              value={filterConfig.relocation}
-              onChange={(e) => handleFilterChange("relocation", e.target.value)}
+              value={filterConfig.case}
+              onChange={(e) => handleFilterChange("case", e.target.value)}
               className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-gray-300"
             >
-              <option value="">All Routes</option>
-              {relocations.map((relocation) => (
-                <option key={relocation.id} value={relocation.id}>
-                  {relocation.start_point} to {relocation.end_point}
+              <option value="">All Cases</option>
+              {cases.map((caseItem) => (
+                <option key={caseItem.id} value={caseItem.id}>
+                  {caseItem.case_number}
                 </option>
               ))}
             </select>
@@ -758,7 +775,7 @@ function Admin_Manage_Feedbacks() {
           onClick={() => setIsModalOpen(false)}
         ></div>
         <div className="bg-gray-900 rounded-lg shadow-xl p-6 z-50 w-96 border border-gray-800">
-          <h2 className="text-xl font-bold mb-4 text-red-500">
+          <h2 className="text-xl font-bold mb-4 text-orange-500">
             {currentFeedback ? "Update Feedback" : "Add New Feedback"}
           </h2>
           <form onSubmit={handleAddUpdateFeedback}>
@@ -786,16 +803,16 @@ function Admin_Manage_Feedbacks() {
                 </select>
               </div>
               <div>
-                <label className="block text-gray-300 mb-2">Relocation</label>
+                <label className="block text-gray-300 mb-2">Case</label>
                 <select
-                  name="relocation"
-                  defaultValue={currentFeedback?.relocation?.id || ""}
+                  name="case"
+                  defaultValue={currentFeedback?.case?.id || ""}
                   required
                   className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
                 >
-                  {relocations.map((relocation) => (
-                    <option key={relocation.id} value={relocation.id}>
-                      {relocation.start_point} to {relocation.end_point}
+                  {cases.map((caseItem) => (
+                    <option key={caseItem.id} value={caseItem.id}>
+                      {caseItem.case_number} - {caseItem.title}
                     </option>
                   ))}
                 </select>
@@ -810,24 +827,24 @@ function Admin_Manage_Feedbacks() {
                   className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
                 ></textarea>
               </div>
-            </div>
 
-            <div className="flex justify-end space-x-2 mt-6">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsModalOpen(false);
-                }}
-                className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-              >
-                {currentFeedback ? "Update" : "Add"}
-              </button>
+              <div className="flex justify-end space-x-2 mt-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsModalOpen(false);
+                  }}
+                  className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700"
+                >
+                  {currentFeedback ? "Update" : "Add"}
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -853,7 +870,7 @@ function Admin_Manage_Feedbacks() {
           onClick={() => setIsCommentModalOpen(false)}
         ></div>
         <div className="bg-gray-900 rounded-lg shadow-xl p-6 z-50 w-full max-w-lg border border-gray-800">
-          <h2 className="text-xl font-bold mb-4 text-red-500 flex items-center">
+          <h2 className="text-xl font-bold mb-4 text-orange-500 flex items-center">
             <FontAwesomeIcon icon={faComment} className="mr-2" />
             Feedback Comment
           </h2>
@@ -863,7 +880,7 @@ function Admin_Manage_Feedbacks() {
           <div className="flex justify-end mt-6">
             <button
               onClick={() => setIsCommentModalOpen(false)}
-              className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+              className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700"
             >
               Close
             </button>
@@ -880,7 +897,7 @@ function Admin_Manage_Feedbacks() {
           className={`p-4 mb-4 rounded-lg ${
             messageType === "success"
               ? "bg-green-800 text-green-100"
-              : "bg-red-800 text-red-100"
+              : "bg-orange-800 text-orange-100"
           }`}
         >
           {message}
@@ -890,7 +907,7 @@ function Admin_Manage_Feedbacks() {
       <div className="flex flex-col lg:flex-row space-y-6 lg:space-y-0 lg:space-x-6">
         <div className="w-full lg:w-2/3 space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
-            <h1 className="text-2xl font-bold text-red-400">
+            <h1 className="text-2xl font-bold text-orange-400">
               Manage Feedbacks
             </h1>
 
@@ -903,7 +920,7 @@ function Admin_Manage_Feedbacks() {
                   <FontAwesomeIcon icon={faFilter} className="mr-2" />
                   Filters
                   {activeFilters > 0 && (
-                    <span className="ml-2 px-2 py-0.5 bg-red-500 text-white text-xs rounded-full">
+                    <span className="ml-2 px-2 py-0.5 bg-orange-500 text-white text-xs rounded-full">
                       {activeFilters}
                     </span>
                   )}
@@ -958,7 +975,7 @@ function Admin_Manage_Feedbacks() {
 
               <button
                 onClick={() => openModal()}
-                className="flex items-center px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition"
+                className="flex items-center px-4 py-2 bg-orange-600 rounded-lg hover:bg-orange-700 transition"
               >
                 <FontAwesomeIcon icon={faPlus} className="mr-2" />
                 Add Feedback
@@ -994,9 +1011,9 @@ function Admin_Manage_Feedbacks() {
                     </th>
                     <th
                       className="p-4 cursor-pointer"
-                      onClick={() => requestSort("relocation")}
+                      onClick={() => requestSort("case")}
                     >
-                      Relocation {getSortIcon("relocation")}
+                      Case {getSortIcon("case")}
                     </th>
                     <th
                       className="p-4 cursor-pointer"
@@ -1026,7 +1043,7 @@ function Admin_Manage_Feedbacks() {
                                 onClick={() =>
                                   openCommentModal(feedback.comment)
                                 }
-                                className="ml-2 text-red-400 hover:text-red-300"
+                                className="ml-2 text-orange-400 hover:text-orange-300"
                               >
                                 <FontAwesomeIcon icon={faEye} />
                               </button>
@@ -1044,13 +1061,10 @@ function Admin_Manage_Feedbacks() {
                           </div>
                         </td>
                         <td className="p-4">
-                          {feedback.relocation ? (
+                          {feedback.case ? (
                             <div className="flex flex-col">
                               <span className="font-medium">
-                                {feedback.relocation.start_point}
-                              </span>
-                              <span className="text-xs text-gray-400">
-                                to {feedback.relocation.end_point}
+                                {feedback.case.case_number}
                               </span>
                             </div>
                           ) : (
@@ -1071,7 +1085,7 @@ function Admin_Manage_Feedbacks() {
                             </button>
                             <button
                               onClick={() => handleDelete(feedback.id)}
-                              className="text-red-400 hover:text-red-300"
+                              className="text-orange-400 hover:text-orange-300"
                               title="Delete"
                             >
                               <FontAwesomeIcon icon={faTrash} />
