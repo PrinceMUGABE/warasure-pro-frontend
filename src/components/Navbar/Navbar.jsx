@@ -67,14 +67,14 @@ const Navbar = () => {
   return (
     <header className="fixed top-0 left-0 right-0 z-20 w-full">
       {/* Top Bar */}
-      <div className="bg-blue-900 text-white py-2 text-sm flex justify-end px-6 md:px-12">
+      <div className="bg-orange-900 text-white py-2 text-sm flex justify-end px-6 md:px-12">
         <div className="flex items-center gap-4">
-          <button onClick={handleLoginClick} className="flex items-center gap-1 hover:text-blue-300">
+          <button onClick={handleLoginClick} className="flex items-center gap-1 hover:text-orange-300">
             <FaUser /> {t("navbar.login")}
           </button>
           <div className="relative">
             <button 
-              className="flex items-center gap-1 hover:text-blue-300"
+              className="flex items-center gap-1 hover:text-orange-300"
               onClick={(e) => {
                 e.stopPropagation();
                 toggleLanguageDropdown();
@@ -89,7 +89,7 @@ const Navbar = () => {
                 {Languages.map(lang => (
                   <button 
                     key={lang.id}
-                    className="block w-full text-left px-4 py-2 text-gray-800 hover:bg-blue-100"
+                    className="block w-full text-left px-4 py-2 text-gray-800 hover:bg-orange-100"
                     onClick={(e) => {
                       e.stopPropagation();
                       changeLanguage(lang.name, lang.code);
@@ -129,7 +129,7 @@ const Navbar = () => {
                 <li key={id}>
                   <a 
                     href={link} 
-                    className="text-lg text-gray-600 font-medium hover:text-blue-600 py-2 border-b-2 border-transparent hover:border-blue-600 transition-colors"
+                    className="text-lg text-gray-600 font-medium hover:text-orange-600 py-2 border-b-2 border-transparent hover:border-blue-600 transition-colors"
                   >
                     {t(`navbar.${name}`)}
                   </a>
@@ -140,7 +140,7 @@ const Navbar = () => {
 
           {/* Get Legal Help Button */}
           <div className="flex items-center">
-            <button className="bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 transition">
+            <button className="bg-orange-600 text-white py-2 px-4 rounded hover:bg-orange-700 transition">
               {t("navbar.getLegalHelp")}
             </button>
           </div>

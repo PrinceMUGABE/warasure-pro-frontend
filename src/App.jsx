@@ -28,13 +28,10 @@ import EditUsers from "./components/pages/admin/EditUsers.jsx";
 
 import AdminProfile from "./components/pages/admin/AdminProfile.jsx";
 import UserProfile from "./components/pages/customer/UserProfile.jsx";
-import UserHome from "./components/pages/customer/Home.jsx";
 // import Admin_Manage_Inventory from "./components/pages/admin/manage_inventories.jsx";
 import Admin_DemandForecast from "./components/pages/admin/manage_demandForecast.jsx";
 import Admin_Manage_Drivers from "./components/pages/admin/manage_drivers.jsx";
 import Customer_Layout from "./components/customer/Layout.jsx";
-import Customer_VehiclesDisplay from "./components/pages/customer/vehicles.jsx";
-import Customer_Map from "./components/pages/customer/map.jsx";
 import Admin_Manage_Relocations from "./components/pages/admin/manage_relocations.jsx";
 import Customer_Manage_Relocations from "./components/pages/customer/my_relocations.jsx";
 import Admin_Create_Relocation from "./components/pages/admin/create_relocation.jsx";
@@ -52,6 +49,9 @@ import Specializations from "./components/pages/admin/manage_vehicles.jsx";
 import Admin_Manage_clients from "./components/pages/admin/AdminManageClients.jsx";
 import Admin_Manage_Cases from "./components/pages/admin/AdminManageCases.jsx";
 import Lawyer_Manage_clients from "./components/pages/driver/manageClients.jsx";
+import Customer_Access_Lawyers from "./components/pages/customer/Home.jsx";
+import Client_Register_Page from "./components/pages/customer/registrationPage.jsx";
+import Customer_Manage_Cases from "./components/pages/customer/manageCases.jsx";
 
 
 
@@ -80,6 +80,7 @@ const App = () => {
           <Route path="/verifypassword" element={<VerifyPassword />} />
           <Route path="/passwordreset" element={<ResetPassword />} />
           <Route path="/changePassword" element={<ChangePassword />} />
+          <Route path="/registration" element={<Client_Register_Page />} />
 
           {/* End Home view */}
 
@@ -110,12 +111,11 @@ const App = () => {
           {/* user */}
 
           <Route path="/customer" element={<Customer_Layout />}>
-            <Route index element={<UserHome />} />
-            <Route path="/customer/vehicles" element={<Customer_VehiclesDisplay />} />
-            <Route path="/customer/predict" element={<Customer_Map />} />
+            <Route index element={<Customer_Access_Lawyers />} />
+            <Route path="/customer/cases" element={<Customer_Manage_Cases />} />
             <Route path="/customer/feedbacks" element={<Customer_Manage_Feedbacks />} />
 
-            <Route path="/customer/profile/:id" element={<UserProfile />} />
+            <Route path="/customer/profile" element={<UserProfile />} />
 
             <Route path="/customer/relocations" element={<Customer_Manage_Relocations />} />
      

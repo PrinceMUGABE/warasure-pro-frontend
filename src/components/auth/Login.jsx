@@ -59,6 +59,30 @@ const Login = () => {
     }
   };
 
+  // Check if the user is registered as a client
+  const checkClientRegistration = async (token) => {
+    try {
+      const response = await axios.get(
+        "http://127.0.0.1:8000/client/user/",
+        { headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        }}
+      );
+      
+      // If the response contains a message about not having a client profile
+      if (response.data && response.data.message === "You don't have client profile") {
+        return false;
+      }
+      
+      // If we get client data (response is an array of clients), then the user is registered
+      return true;
+    } catch (error) {
+      console.error("Error checking client registration:", error);
+      return false;
+    }
+  };
+
   const handleLogin = (e) => {
     e.preventDefault();
     setError("");
@@ -87,9 +111,7 @@ const Login = () => {
         { identifier, password }, // send identifier (phone/email) and password
         { headers: { "Content-Type": "application/json" } }
       )
-      .then((res) => {
-        setIsLoading(false);
-
+      .then(async (res) => {
         if (res.data) {
           const user = {
             id: res.data.id,
@@ -106,16 +128,27 @@ const Login = () => {
 
           if (user.role.trim().toLowerCase() === "admin") {
             navigate("/admin");
+            setIsLoading(false);
           } else if (user.role.trim().toLowerCase() === "customer") {
-            navigate("/customer/vehicles");
+            // For customers, check if they're registered as clients before navigating
+            const isClient = await checkClientRegistration(res.data.token.access);
+            setIsLoading(false);
+            
+            if (isClient) {
+              navigate("/customer");
+            } else {
+              navigate("/registration");
+            }
           } else if (user.role.trim().toLowerCase() === 'lawyer'){
-            navigate("/lawyer/cases")
-          }
-          else {
+            navigate("/lawyer/cases");
+            setIsLoading(false);
+          } else {
             console.log(t("unknownRoleError"));
+            setIsLoading(false);
           }
         } else {
           console.log(t("noDataError"));
+          setIsLoading(false);
         }
       })
       .catch((error) => {
@@ -147,14 +180,14 @@ const Login = () => {
         </div>
 
         <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-blue-600 text-white">
+          <div className="p-6 bg-orange-600 text-white">
             <h3 className="text-xl font-semibold">{t("accountLogin")}</h3>
             <p className="text-gray-100 mt-1">{t("enterCredentials")}</p>
           </div>
 
           <form className="p-6" onSubmit={handleLogin}>
             {error && (
-              <div className="mb-5 p-3 rounded bg-blue-900 text-blue-100">
+              <div className="mb-5 p-3 rounded bg-orange-900 text-orange-100">
                 {error}
               </div>
             )}
@@ -165,14 +198,14 @@ const Login = () => {
               <div className="flex gap-4">
                 <button
                   type="button"
-                  className={`px-4 py-2 rounded-md ${isPhoneLogin ? "bg-blue-600" : "bg-gray-700"}`}
+                  className={`px-4 py-2 rounded-md ${isPhoneLogin ? "bg-orange-600" : "bg-gray-700"}`}
                   onClick={() => setIsPhoneLogin(true)}
                 >
                   {t("phone")}
                 </button>
                 <button
                   type="button"
-                  className={`px-4 py-2 rounded-md ${!isPhoneLogin ? "bg-blue-600" : "bg-gray-700"}`}
+                  className={`px-4 py-2 rounded-md ${!isPhoneLogin ? "bg-orange-600" : "bg-gray-700"}`}
                   onClick={() => setIsPhoneLogin(false)}
                 >
                   {t("email")}
@@ -210,7 +243,7 @@ const Login = () => {
                 <label className="block text-gray-300 font-medium">{t("password")}</label>
                 <Link
                   to="/passwordreset"
-                  className="text-sm text-blue-400 hover:text-blue-300"
+                  className="text-sm text-orange-400 hover:text-orange-300"
                 >
                   {t("forgotPassword")}
                 </Link>
@@ -245,7 +278,7 @@ const Login = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full p-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
+              className="w-full p-3 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
             >
               {isLoading ? (
                 <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -260,7 +293,7 @@ const Login = () => {
             <div className="mt-5 text-center">
               <p className="text-gray-400">
                 {t("noAccount")}{" "}
-                <Link to="/signup" className="text-blue-400 hover:text-blue-300">
+                <Link to="/signup" className="text-orange-400 hover:text-orange-300">
                   {t("signUpNow")}
                 </Link>
               </p>

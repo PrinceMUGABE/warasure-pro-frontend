@@ -2,12 +2,7 @@
 import React, { useState } from 'react';
 import { Send, Mail, User, FileText, MessageSquare, Scale } from 'lucide-react';
 
-// Simple translation function
-const useTranslation = () => {
-  return {
-    t: (text) => text, // For now, just return the original text
-  };
-};
+import { useTranslation } from "react-i18next";
 
 const Contact = () => {
     const { t } = useTranslation();
@@ -93,7 +88,7 @@ const Contact = () => {
                 
                 <div className='max-w-2xl mx-auto'>
                     <div className="bg-gray-800 rounded-lg shadow-xl overflow-hidden">
-                        <div className="p-6 bg-blue-700 text-white">
+                        <div className="p-6 bg-orange-700 text-white">
                             <h3 className="text-xl font-semibold">{t('Request Legal Consultation')}</h3>
                             <p className="text-gray-100 mt-1">{t('Submit your inquiry and a qualified legal professional will contact you')}</p>
                         </div>
@@ -179,7 +174,7 @@ const Contact = () => {
                             <button
                                 onClick={handleSubmit}
                                 disabled={loading}
-                                className='w-full p-3 bg-blue-700 text-white rounded-md hover:bg-blue-600 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 flex items-center justify-center gap-2'
+                                className='w-full p-3 bg-orange-700 text-white rounded-md hover:bg-orange-600 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 flex items-center justify-center gap-2'
                             >
                                 {loading ? (
                                     <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

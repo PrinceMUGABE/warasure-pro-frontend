@@ -135,14 +135,14 @@ const Register = () => {
         </div>
 
         <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-blue-600 text-white">
+          <div className="p-6 bg-orange-600 text-white">
             <h3 className="text-xl font-semibold">{t("accountRegistration")}</h3>
             <p className="text-gray-100 mt-1">{t("fillDetails")}</p>
           </div>
 
           <form className="p-6" onSubmit={handleSubmit}>
             {errors.form && (
-              <div className="mb-5 p-3 rounded bg-blue-900 text-blue-100">
+              <div className="mb-5 p-3 rounded bg-orange-900 text-orange-100">
                 {errors.form}
               </div>
             )}
@@ -170,7 +170,7 @@ const Register = () => {
                   required
                 />
               </div>
-              {errors.phone && <p className="mt-1 text-blue-400 text-sm">{errors.phone}</p>}
+              {errors.phone && <p className="mt-1 text-orange-400 text-sm">{errors.phone}</p>}
             </div>
 
             <div className="mb-4">
@@ -190,7 +190,7 @@ const Register = () => {
                   required
                 />
               </div>
-              {errors.email && <p className="mt-1 text-blue-400 text-sm">{errors.email}</p>}
+              {errors.email && <p className="mt-1 text-orange-400 text-sm">{errors.email}</p>}
             </div>
 
             <div className="mb-4">
@@ -220,7 +220,7 @@ const Register = () => {
                   )}
                 </div>
               </div>
-              {errors.password && <p className="mt-1 text-blue-400 text-sm">{errors.password}</p>}
+              {errors.password && <p className="mt-1 text-orange-400 text-sm">{errors.password}</p>}
             </div>
 
             <div className="mb-4">
@@ -250,13 +250,13 @@ const Register = () => {
                   )}
                 </div>
               </div>
-              {errors.confirmPassword && <p className="mt-1 text-blue-400 text-sm">{errors.confirmPassword}</p>}
+              {errors.confirmPassword && <p className="mt-1 text-orange-400 text-sm">{errors.confirmPassword}</p>}
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full p-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
+              className="w-full p-3 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
             >
               {loading ? (
                 <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -271,7 +271,7 @@ const Register = () => {
             <div className="mt-5 text-center">
               <p className="text-gray-400">
                 {t("alreadyHaveAccount")}{" "}
-                <Link to="/login" className="text-blue-400 hover:text-blue-300">
+                <Link to="/login" className="text-orange-400 hover:text-orange-300">
                   {t("signIn")}
                 </Link>
               </p>

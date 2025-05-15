@@ -738,7 +738,7 @@ const ClientDetailsModal = ({ isOpen, onClose, client }) => {
               client.status === 'active' ? 'bg-green-700 text-green-100' : 'bg-red-700 text-red-100'
             }`}>
               <FontAwesomeIcon icon={client.status === 'active' ? faCheckCircle : faTimes} className="mr-2" />
-              {client.status === 'active' ? t('active') : t('inactive')}
+              {client.status === 'active' ? t('Active') : t('Inactive')}
             </span>
           </div>
           
@@ -746,37 +746,38 @@ const ClientDetailsModal = ({ isOpen, onClose, client }) => {
           <div className="mb-6">
             <h3 className="text-md font-semibold text-orange-400 mb-3 pb-2 border-b border-gray-700 flex items-center">
               <FontAwesomeIcon icon={faIdCard} className="mr-2" />
-              {t('personalInformation')}
+              {t('Personal Information')}
             </h3>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
               <div>
-                <p className="text-gray-400 text-sm">{t('fullName')}:</p>
+                <p className="text-gray-400 text-sm">{t('FullName')}:</p>
                 <p className="text-white">{`${client.first_name} ${client.middle_name ? client.middle_name + ' ' : ''}${client.last_name}`}</p>
+                
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('nationalId')}:</p>
+                <p className="text-gray-400 text-sm">{t('National Id')}:</p>
                 <p className="text-white">{client.national_id}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('gender')}:</p>
+                <p className="text-gray-400 text-sm">{t('Gender')}:</p>
                 <p className="text-white">{getGenderDisplay(client.gender)}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('dateOfBirth')}:</p>
+                <p className="text-gray-400 text-sm">{t('Date Of Birth')}:</p>
                 <p className="text-white">{formatDate(client.date_of_birth)}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('maritalStatus')}:</p>
+                <p className="text-gray-400 text-sm">{t('Marital Status')}:</p>
                 <p className="text-white">{getMaritalStatusDisplay(client.marital_status)}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('educationLevel')}:</p>
+                <p className="text-gray-400 text-sm">{t('Education Level')}:</p>
                 <p className="text-white">{getEducationLevelDisplay(client.education_level)}</p>
               </div>
             </div>
@@ -792,13 +793,13 @@ const ClientDetailsModal = ({ isOpen, onClose, client }) => {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
                 <div>
-                  <p className="text-gray-400 text-sm">{t('phone')}:</p>
+                  <p className="text-gray-400 text-sm">{t('Phone')}:</p>
                   <p className="text-white">{client.user.phone_number}</p>
                 </div>
                 
                 <div>
-                  <p className="text-gray-400 text-sm">{t('email')}:</p>
-                  <p className="text-white">{client.user.email || t('notAvailable')}</p>
+                  <p className="text-gray-400 text-sm">{t('Email')}:</p>
+                  <p className="text-white">{client.user.email || t('Not Available')}</p>
                 </div>
               </div>
             </div>
@@ -808,32 +809,32 @@ const ClientDetailsModal = ({ isOpen, onClose, client }) => {
           <div className="mb-6">
             <h3 className="text-md font-semibold text-orange-400 mb-3 pb-2 border-b border-gray-700 flex items-center">
               <FontAwesomeIcon icon={faMapMarkerAlt} className="mr-2" />
-              {t('locationInformation')}
+              {t('Location Information')}
             </h3>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
               <div>
-                <p className="text-gray-400 text-sm">{t('province')}:</p>
+                <p className="text-gray-400 text-sm">{t('Province')}:</p>
                 <p className="text-white">{client.province}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('district')}:</p>
+                <p className="text-gray-400 text-sm">{t('District')}:</p>
                 <p className="text-white">{client.district}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('sector')}:</p>
+                <p className="text-gray-400 text-sm">{t('Sector')}:</p>
                 <p className="text-white">{client.sector}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('cell')}:</p>
+                <p className="text-gray-400 text-sm">{t('Cell')}:</p>
                 <p className="text-white">{client.cell}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('village')}:</p>
+                <p className="text-gray-400 text-sm">{t('Village')}:</p>
                 <p className="text-white">{client.village || t('notAvailable')}</p>
               </div>
             </div>
@@ -843,17 +844,17 @@ const ClientDetailsModal = ({ isOpen, onClose, client }) => {
           <div>
             <h3 className="text-md font-semibold text-orange-400 mb-3 pb-2 border-b border-gray-700 flex items-center">
               <FontAwesomeIcon icon={faCalendarAlt} className="mr-2" />
-              {t('systemInformation')}
+              {t('system Information')}
             </h3>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
               <div>
-                <p className="text-gray-400 text-sm">{t('createdAt')}:</p>
+                <p className="text-gray-400 text-sm">{t('Created At')}:</p>
                 <p className="text-white">{formatDate(client.created_at)}</p>
               </div>
               
               <div>
-                <p className="text-gray-400 text-sm">{t('updatedAt')}:</p>
+                <p className="text-gray-400 text-sm">{t('Updated At')}:</p>
                 <p className="text-white">{formatDate(client.updated_at)}</p>
               </div>
             </div>
@@ -865,7 +866,7 @@ const ClientDetailsModal = ({ isOpen, onClose, client }) => {
             onClick={onClose}
             className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition duration-200"
           >
-            {t('close')}
+            {t('Close')}
           </button>
         </div>
       </div>
@@ -1409,7 +1410,7 @@ function Lawyer_Manage_clients() {
           <div className="mb-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Gender Distribution Pie Chart */}
             <div className="bg-gray-800 rounded-lg shadow-lg p-4 border border-gray-700">
-              <h3 className="text-lg font-semibold text-orange-400 mb-4">{t("genderDistribution")}</h3>
+              <h3 className="text-lg font-semibold text-orange-400 mb-4">{t("Gender Distribution")}</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -1436,7 +1437,7 @@ function Lawyer_Manage_clients() {
 
             {/* Education Level Bar Chart */}
             <div className="bg-gray-800 rounded-lg shadow-lg p-4 border border-gray-700">
-              <h3 className="text-lg font-semibold text-orange-400 mb-4">{t("educationLevelDistribution")}</h3>
+              <h3 className="text-lg font-semibold text-orange-400 mb-4">{t("Education Level Distribution")}</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData.educationData}>
@@ -1460,7 +1461,7 @@ function Lawyer_Manage_clients() {
             <div className="relative">
               <input
                 type="text"
-                placeholder={t("searchClients")}
+                placeholder={t("Search Clients")}
                 value={searchQuery}
                 onChange={handleSearch}
                 className="w-full bg-gray-700 border border-gray-600 text-white py-2 pl-10 pr-4 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500"
@@ -1478,9 +1479,9 @@ function Lawyer_Manage_clients() {
                 onChange={handleFilterChange}
                 className="w-full bg-gray-700 border border-gray-600 text-white py-2 pl-10 pr-4 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 appearance-none"
               >
-                <option value="">{t("allStatuses")}</option>
-                <option value="active">{t("active")}</option>
-                <option value="inactive">{t("inactive")}</option>
+                <option value="">{t("All Statuses")}</option>
+                <option value="active">{t("Active")}</option>
+                <option value="inactive">{t("Inactive")}</option>
               </select>
               <FontAwesomeIcon 
                 icon={faFilter} 
@@ -1492,7 +1493,7 @@ function Lawyer_Manage_clients() {
               <input
                 type="text"
                 name="province"
-                placeholder={t("filterByProvince")}
+                placeholder={t("Filter By Province")}
                 value={filters.province}
                 onChange={handleFilterChange}
                 className="w-full bg-gray-700 border border-gray-600 text-white py-2 pl-10 pr-4 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500"
@@ -1513,10 +1514,10 @@ function Lawyer_Manage_clients() {
                   }}
                   className="w-full bg-gray-700 border border-gray-600 text-white py-2 pl-10 pr-4 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 appearance-none"
                 >
-                  <option value={5}>5 {t("perPage")}</option>
-                  <option value={10}>10 {t("perPage")}</option>
-                  <option value={25}>25 {t("perPage")}</option>
-                  <option value={50}>50 {t("perPage")}</option>
+                  <option value={5}>5 {t("Per Page")}</option>
+                  <option value={10}>10 {t("Per Page")}</option>
+                  <option value={25}>25 {t("Per Page")}</option>
+                  <option value={50}>50 {t("Per Page")}</option>
                 </select>
                 <FontAwesomeIcon 
                   icon={filters.sortDirection === 'asc' ? faSortAmountUp : faSortAmountDown} 
@@ -1534,7 +1535,7 @@ function Lawyer_Manage_clients() {
                 className="bg-gray-700 hover:bg-gray-600 text-white py-2 px-4 rounded-md flex items-center transition duration-200"
               >
                 <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                {t("export")}
+                {t("Export")}
               </button>
               
               {downloadMenuVisible && (
@@ -1549,7 +1550,7 @@ function Lawyer_Manage_clients() {
                     onClick={handleExportExcel}
                     className="block w-full text-left px-4 py-2 text-white hover:bg-gray-700 transition duration-150"
                   >
-                    {t("exportAsExcel")}
+                    {t("Export As Excel")}
                   </button>
                 </div>
               )}
@@ -1564,7 +1565,7 @@ function Lawyer_Manage_clients() {
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider cursor-pointer" onClick={() => handleSort('name')}>
                       <div className="flex items-center">
-                        {t("fullName")}
+                        {t("FullName")}
                         {filters.sortField === 'name' && (
                           <FontAwesomeIcon 
                             icon={filters.sortDirection === 'asc' ? faSortAmountUp : faSortAmountDown} 
@@ -1575,14 +1576,14 @@ function Lawyer_Manage_clients() {
                       </div>
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
-                      {t("nationalId")}
+                      {t("National Id")}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
-                      {t("gender")}
+                      {t("Gender")}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider cursor-pointer" onClick={() => handleSort('province')}>
                       <div className="flex items-center">
-                        {t("province")}
+                        {t("Province")}
                         {filters.sortField === 'province' && (
                           <FontAwesomeIcon 
                             icon={filters.sortDirection === 'asc' ? faSortAmountUp : faSortAmountDown} 
@@ -1594,7 +1595,7 @@ function Lawyer_Manage_clients() {
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider cursor-pointer" onClick={() => handleSort('created_at')}>
                       <div className="flex items-center">
-                        {t("createdAt")}
+                        {t("Created At")}
                         {filters.sortField === 'created_at' && (
                           <FontAwesomeIcon 
                             icon={filters.sortDirection === 'asc' ? faSortAmountUp : faSortAmountDown} 
@@ -1605,10 +1606,10 @@ function Lawyer_Manage_clients() {
                       </div>
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
-                      {t("status")}
+                      {t("Status")}
                     </th>
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-300 uppercase tracking-wider">
-                      {t("actions")}
+                      {t("Actions")}
                     </th>
                   </tr>
                 </thead>
@@ -1681,8 +1682,8 @@ function Lawyer_Manage_clients() {
                     <tr>
                       <td colSpan="7" className="px-6 py-4 text-center text-gray-400">
                         {filteredClients.length === 0 && clientData.length > 0 
-                          ? t("noClientsMatchSearch") 
-                          : t("noClientsFound")}
+                          ? t("No Clients Match Search") 
+                          : t("No Clients Found")}
                       </td>
                     </tr>
                   )}
@@ -1695,7 +1696,7 @@ function Lawyer_Manage_clients() {
           {filteredClients.length > 0 && (
             <div className="flex justify-between items-center">
               <div className="text-sm text-gray-400">
-                {t("showing")} {indexOfFirstClient + 1} {t("to")} {Math.min(indexOfLastClient, filteredClients.length)} {t("of")} {filteredClients.length} {t("clients")}
+                {t("Showing")} {indexOfFirstClient + 1} {t("to")} {Math.min(indexOfLastClient, filteredClients.length)} {t("of")} {filteredClients.length} {t("clients")}
               </div>
               <div className="flex space-x-1">
                 <button

@@ -13,17 +13,12 @@ import {
   ChevronRight
 } from "lucide-react";
 
-// Simple translation function (same as in other components)
-const useTranslation = () => {
-  return {
-    t: (text) => text, // For now, just return the original text
-  };
-};
+import { useTranslation } from "react-i18next";
 
 const servicesData = [
   {
     name: "AI Legal Matchmaking",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <Search color="white" size={30} />
     </div>,
     description: "Find the right lawyer based on your case needs and preferences",
@@ -32,7 +27,7 @@ const servicesData = [
   },
   {
     name: "Virtual Consultations",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <MessagesSquare color="white" size={30} />
     </div>,
     description: "Connect with legal professionals through secure video conferencing",
@@ -41,7 +36,7 @@ const servicesData = [
   },
   {
     name: "Document Management",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <FileText color="white" size={30} />
     </div>,
     description: "Securely upload, store, and share legal documents",
@@ -50,7 +45,7 @@ const servicesData = [
   },
   {
     name: "Case Tracking",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <ClipboardList color="white" size={30} />
     </div>,
     description: "Monitor your case progress and receive real-time updates",
@@ -59,7 +54,7 @@ const servicesData = [
   },
   {
     name: "Legal Resources",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <BookOpen color="white" size={30} />
     </div>,
     description: "Access our library of legal articles, FAQs, and templates",
@@ -68,7 +63,7 @@ const servicesData = [
   },
   {
     name: "Legal Advisory",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <Scale color="white" size={30} />
     </div>,
     description: "Get professional legal advice tailored to your situation",
@@ -77,7 +72,7 @@ const servicesData = [
   },
   {
     name: "Client Feedback",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <AlertCircle color="white" size={30} />
     </div>,
     description: "Rate your experience and view advocate ratings",
@@ -86,7 +81,7 @@ const servicesData = [
   },
   {
     name: "Community Support",
-    icon: <div className="rounded-full bg-blue-700 p-6 w-20 h-20 flex items-center justify-center">
+    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
       <Users color="white" size={30} />
     </div>,
     description: "Connect with others facing similar legal challenges",
@@ -197,7 +192,7 @@ const LegalServices = () => {
             <>
               <button 
                 onClick={handlePrevPage}
-                className="absolute left-0 top-1/2 -translate-y-1/2 md:flex hidden items-center justify-center w-10 h-10 rounded-full bg-blue-800 bg-opacity-50 hover:bg-opacity-80 transition-all z-10"
+                className="absolute left-0 top-1/2 -translate-y-1/2 md:flex hidden items-center justify-center w-10 h-10 rounded-full bg-orange-800 bg-opacity-50 hover:bg-opacity-80 transition-all z-10"
                 aria-label="Previous services"
               >
                 <ChevronLeft size={24} color="white" />
@@ -205,7 +200,7 @@ const LegalServices = () => {
               
               <button 
                 onClick={handleNextPage}
-                className="absolute right-0 top-1/2 -translate-y-1/2 md:flex hidden items-center justify-center w-10 h-10 rounded-full bg-blue-800 bg-opacity-50 hover:bg-opacity-80 transition-all z-10"
+                className="absolute right-0 top-1/2 -translate-y-1/2 md:flex hidden items-center justify-center w-10 h-10 rounded-full bg-orange-800 bg-opacity-50 hover:bg-opacity-80 transition-all z-10"
                 aria-label="Next services"
               >
                 <ChevronRight size={24} color="white" />
@@ -228,7 +223,7 @@ const LegalServices = () => {
                 {/* Button is now commented out but kept in code */}
                 {/* <a 
                   href={service.link} 
-                  className="bg-blue-700 hover:bg-blue-600 text-white py-2 px-4 rounded-full text-sm transition-colors"
+                  className="bg-orange-700 hover:bg-orange-600 text-white py-2 px-4 rounded-full text-sm transition-colors"
                 >
                   {t(service.ctaText)}
                 </a> */}
@@ -244,7 +239,7 @@ const LegalServices = () => {
                   key={index}
                   onClick={() => setCurrentPage(index + 1)}
                   className={`w-3 h-3 rounded-full transition-all ${
-                    currentPage === index + 1 ? 'bg-blue-500 w-6' : 'bg-gray-500'
+                    currentPage === index + 1 ? 'bg-orange-500 w-6' : 'bg-gray-500'
                   }`}
                   aria-label={`Go to page ${index + 1}`}
                   aria-current={currentPage === index + 1 ? 'true' : 'false'}

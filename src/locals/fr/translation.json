@@ -93,5 +93,230 @@
   "emailNotFound": "Adresse e-mail non trouvée",
   "generalError": "Une erreur s'est produite. Veuillez réessayer",
   "noServerResponse": "Aucune réponse du serveur. Veuillez vérifier votre connexion",
-  "requestSetupError": "Erreur lors de la configuration de la requête. Veuillez réessayer"
+  "requestSetupError": "Erreur lors de la configuration de la requête. Veuillez réessayer",
+  "common": {
+    "refreshPage": "Actualiser la page",
+    "viewProfile": "Voir le profil",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "submitRequest": "Soumettre la demande",
+    "submitting": "Soumission en cours",
+    "filter": "Filtrer",
+    "apply": "Appliquer",
+    "reset": "Réinitialiser",
+    "itemsPerPage": "Éléments par page",
+    "page": "Page",
+    "of": "sur",
+    "notAvailable": "N/D"
+  
+
+  },
+  "lawyers": {
+    "findLawyer": "Trouver un avocat",
+    "searchPlaceholder": "Rechercher des avocats...",
+    "noLawyersFound": "Aucun avocat ne correspond à vos critères",
+    "lawyerDetails": "Détails de l'avocat",
+    "defaultBio": "Avocat professionnel",
+    "specializations": "Spécialisations",
+    "location": "Emplacement",
+    "requireSupport": "Demander assistance",
+    "advancedFilters": "Filtres avancés"
+  },
+  "cases": {
+    "requestLegalSupport": "Demander un soutien juridique",
+    "title": "Titre",
+    "description": "Description",
+    "selectSpecialization": "Sélectionner une spécialisation",
+    "attachment": "Pièce jointe",
+    "caseCreatedSuccess": "Dossier créé avec succès !",
+    "submitRequest": "Soumettre la demande"
+  },
+  "error": {
+    "somethingWentWrong": "Une erreur s'est produite",
+    "fetchLawyers": "Erreur lors de la récupération des avocats. Veuillez réessayer.",
+    "fetchSpecializations": "Échec du chargement des spécialisations. Veuillez réessayer.",
+    "createCase": "Erreur lors de la création du dossier. Veuillez réessayer."
+  },
+
+  "Cases": "Dossiers",
+  "Clients": "Clients",
+  "client": "client",
+  "clients": "clients", 
+  "case": "dossier",
+  "feedbacks": "retours",
+  "Feedbacks": "Retours",
+  "Feedback": "Retour",
+  "My Profile": "Mon Profil",
+  "My profile": "Mon profil",
+  "Logout": "Déconnexion",
+  "Must be at least 16 years old": "Doit avoir au moins 16 ans",
+
+
+
+  "headers": {
+    "caseManagement": "Gestion des dossiers",
+    "caseDetails": "Détails du dossier",
+    "basicInformation": "Informations de base",
+    "assignment": "Attribution",
+    "advancedFilters": "Filtres avancés"
+  },
+  "summaryCards": {
+    "totalCases": "Total des dossiers",
+    "pendingCases": "Dossiers en attente",
+    "assignedCases": "Dossiers assignés",
+    "completedCases": "Dossiers terminés"
+  },
+  "charts": {
+    "caseStatusDistribution": "Distribution des statuts de dossier",
+    "topSpecializations": "Principales spécialisations"
+  },
+  "tableHeaders": {
+    "caseNumber": "Numéro de dossier",
+    "title": "Titre",
+    "lawyer": "Avocat",
+    "status": "Statut",
+    "created": "Créé le",
+    "actions": "Actions"
+  },
+  "filters": {
+    "searchCases": "Rechercher des dossiers...",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "client": "Client",
+    "allClients": "Tous les clients",
+    "lawyer": "Avocat",
+    "allLawyers": "Tous les avocats",
+    "specialization": "Spécialisation",
+    "allSpecializations": "Toutes les spécialisations"
+  },
+  "statusOptions": {
+    "pending": "En attente",
+    "assigned": "Assigné",
+    "inProgress": "En cours",
+    "completed": "Terminé",
+    "rejected": "Rejeté"
+  },
+  "buttons": {
+    "view": "Voir",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "addCase": "Ajouter un dossier",
+    "export": "Exporter",
+    "save": "Enregistrer",
+    "saving": "Enregistrement...",
+    "viewAttachment": "Voir la pièce jointe"
+  },
+  "fields": {
+    "title": "Titre",
+    "description": "Description",
+    "status": "Statut",
+    "specialization": "Spécialisation",
+    "selectSpecialization": "Sélectionner une spécialisation",
+    "attachment": "Pièce jointe"
+  },
+  "messages": {
+    "caseUpdated": "Dossier mis à jour avec succès !",
+    "caseAdded": "Dossier ajouté avec succès !",
+    "caseDeleted": "Dossier supprimé avec succès !",
+    "noCasesFound": "Aucun dossier trouvé",
+    "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce dossier ?",
+    "viewCurrentAttachment": "Voir la pièce jointe actuelle",
+    "notAssigned": "Non assigné"
+  },
+  "export": {
+    "pdf": "PDF",
+    "excel": "Excel",
+    "csv": "CSV"
+  },
+
+
+  "caseManagement": {
+    "title": "Gestion des Dossiers",
+    "searchPlaceholder": "Rechercher des dossiers...",
+    "filters": "Filtres",
+    "addCase": "Ajouter un Dossier",
+    "export": "Exporter",
+    "caseDetails": "Détails du Dossier",
+    "caseNumber": "Numéro du Dossier",
+    "status": "Statut",
+    "createdAt": "Créé le",
+    "client": "Client",
+    "lawyer": "Avocat",
+    "specialization": "Spécialisation",
+    "description": "Description",
+    "viewAttachment": "Voir la Pièce Jointe",
+    "editCase": "Modifier le Dossier",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saving": "Enregistrement en cours...",
+    "advancedFilters": "Filtres Avancés",
+    "allStatuses": "Tous les Statuts",
+    "allClients": "Tous les Clients",
+    "allLawyers": "Tous les Avocats",
+    "allSpecializations": "Toutes les Spécialisations",
+    "reset": "Réinitialiser",
+    "apply": "Appliquer",
+    "itemsPerPage": "Éléments par page",
+    "page": "Page",
+    "of": "sur",
+    "noCasesFound": "Aucun dossier trouvé",
+    "somethingWentWrong": "Quelque chose s'est mal passé",
+    "refreshPage": "Rafraîchir la Page",
+    "summary": {
+      "totalCases": "Dossiers Totaux",
+      "pendingCases": "Dossiers en Attente",
+      "assignedCases": "Dossiers Assignés",
+      "completedCases": "Dossiers Terminés"
+    },
+    "charts": {
+      "caseStatusDistribution": "Répartition des Statuts des Dossiers",
+      "topSpecializations": "Spécialisations les Plus Demandées"
+    }
+  },
+
+  "feedback": {
+    "title": "Gérer les Commentaires",
+    "addButton": "Ajouter un Commentaire",
+    "deleteConfirm": "Voulez-vous supprimer ce commentaire ?",
+    "tableHeaders": {
+      "rating": "Note",
+      "comment": "Commentaire",
+      "user": "Utilisateur",
+      "case": "Dossier",
+      "date": "Date",
+      "actions": "Actions"
+    },
+    "modal": {
+      "addTitle": "Ajouter un Nouveau Commentaire",
+      "editTitle": "Modifier le Commentaire",
+      "ratingLabel": "Note (1-5)",
+      "caseLabel": "Dossier",
+      "commentLabel": "Commentaire"
+    },
+    "star": "étoile",
+    "stars": "étoiles",
+    "rating": "Note",
+    "dateRange": "Plage de Dates",
+    "from": "De",
+    "to": "À",
+    "case": "Dossier",
+    "reset": "Réinitialiser les Filtres",
+    "Export": "Exporter",
+    "asFormat": "Exporter en {format}",
+    "cancel": "Annuler",
+    "update": "Mettre à Jour",
+    "add": "Ajouter"
+  },
+  "search": {
+    "placeholder": "Rechercher des commentaires..."
+  },
+  "errorBoundary": {
+    "title": "Quelque chose s'est mal passé",
+    "refreshButton": "Rafraîchir la Page"
+  },
+  "AVERAGERATING": "MOYENNE",
+  "TOTALFEEDBACKS": "TOTAL DES COMMENTAIRES",
+  "Home": "Maison",
+
+  "The Bridge system intelligently matches clients with the most suitable legal professionals based on case type, expertise required, and historical success rates. Our advanced scheduling algorithms optimize attorney time allocation, reducing client wait times by 60% while ensuring each case receives appropriate attention from the right legal expert.": "Le système Bridge met intelligemment en relation les clients avec les professionnels juridiques les plus adaptés en fonction du type de dossier, de l'expertise requise et de l'historique de leurs taux de réussite. Nos algorithmes de planification avancés optimisent l'allocation du temps des avocats, réduisant ainsi de 60 % le temps d'attente des clients, tout en garantissant que chaque dossier bénéficie de l'attention appropriée de l'expert juridique approprié."
 }

@@ -4,21 +4,41 @@ import {
   FaUserCircle, 
   FaSignOutAlt, 
   FaComments,
-  FaCar, 
-  FaTruckMoving
+  FaBalanceScale,
+  FaUsers,
+  FaBook,
+  FaFileAlt,
+  FaGlobe
 } from "react-icons/fa";
 import { MdDashboard } from "react-icons/md";
 import { X, Menu, LogOut, ChevronDown, Bell } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import Logo from "../../assets/pictures/logo.png";
+import Logo from "../../assets/pictures/logo1.jpeg";
+import { useTranslation } from "react-i18next";
+
+// Language options (same as in Navbar component)
+const Languages = [
+  { id: 1, name: "English", code: "en" },
+  { id: 2, name: "Kinyarwanda", code: "rw" },
+  { id: 3, name: "French", code: "fr" },
+];
 
 const Customer_Header = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  // const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
+  
+  const { t, i18n } = useTranslation();
+  const [currentLanguage, setCurrentLanguage] = useState(() => {
+    // Get language from local storage or use default
+    const savedLang = localStorage.getItem('i18nextLng');
+    const langObj = Languages.find(lang => lang.code === savedLang);
+    return langObj ? langObj.name : "English";
+  });
 
   // Retrieve user data from local storage
   const userData = JSON.parse(localStorage.getItem("userData")) || {};
@@ -32,13 +52,26 @@ const Customer_Header = () => {
     }
   }, []);
 
-  const toggleDropdown = () => {
+  const toggleDropdown = (e) => {
+    e.stopPropagation();
     setDropdownOpen(!dropdownOpen);
   };
 
-  // const toggleNotifications = () => {
-  //   setNotificationsOpen(!notificationsOpen);
-  // };
+  const toggleNotifications = () => {
+    setNotificationsOpen(!notificationsOpen);
+  };
+  
+  const toggleLanguageDropdown = (e) => {
+    e.stopPropagation();
+    setLanguageDropdownOpen(!languageDropdownOpen);
+  };
+  
+  const changeLanguage = (langName, langCode, e) => {
+    if (e) e.stopPropagation();
+    i18n.changeLanguage(langCode);
+    setCurrentLanguage(langName);
+    setLanguageDropdownOpen(false);
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("userData");
@@ -46,14 +79,32 @@ const Customer_Header = () => {
     navigate("/login");
   };
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      if (languageDropdownOpen) {
+        setLanguageDropdownOpen(false);
+      }
+      if (dropdownOpen) {
+        setDropdownOpen(false);
+      }
+    };
+    
+    document.addEventListener('click', handleClickOutside);
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+    };
+  }, [languageDropdownOpen, dropdownOpen]);
+
   const Navbar_Links = [
-    // { id: 1, name: "Dashboard", path: "/customer", icon: <MdDashboard className="text-xl" /> },
-    { id: 1, name: "Vehicles", path: "/customer/vehicles", icon: <FaCar className="text-xl" /> },
-    { id: 2, name: "Relocations", path: "/customer/relocations", icon: <FaTruckMoving className="text-xl" /> },
-    // { id: 5, name: "Forecast", path: "/customer/forecasts", icon: <MdInsights className="text-xl" /> },
+    { id: 1, name: "Home", path: "/customer", icon: <FaBalanceScale className="text-xl" /> },
+    { id: 2, name: "Cases", path: "/customer/cases", icon: <FaBalanceScale className="text-xl" /> },
     { id: 3, name: "Feedbacks", path: "/customer/feedbacks", icon: <FaComments className="text-xl" /> },
-    // { id: 4, name: "Profile", path: `/customer/profile/${userId}`, icon: <FaUserCircle className="text-xl" /> },
+    { id: 4, name: "Profile", path: `/customer/profile`, icon: <FaUserCircle className="text-xl" /> },
   ];
+
+  // Links for desktop navigation (excluding Profile)
+  const Desktop_Nav_Links = Navbar_Links.filter(link => link.name !== "Profile");
 
   // Check if a link is active
   const isActive = (path) => {
@@ -66,72 +117,62 @@ const Customer_Header = () => {
         <div className="flex justify-between items-center h-20">
           {/* Logo and Brand */}
           <div className="flex items-center">
-            <Link to="/customer/vehicles" className="flex items-center">
+            <Link to="/customer/cases" className="flex items-center">
               <img src={Logo} alt="Logo" className="h-12 w-auto mr-2" />
-              <span className="text-white font-bold text-xl hidden sm:block">VehicleMove</span>
+              <span className="text-white font-bold text-xl hidden sm:block">BLHS</span>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center justify-between space-x-1">
-            {Navbar_Links.map((link) => (
+            {Desktop_Nav_Links.map((link) => (
               <Link
                 key={link.id}
                 to={link.path}
                 className={`text-white flex items-center space-x-2 px-4 py-3 rounded-md transition-all duration-200 ${
                   isActive(link.path)
-                    ? "bg-red-600 hover:bg-red-700 text-white font-medium"
-                    : "hover:bg-gray-700 hover:text-red-400"
+                    ? "bg-orange-600 hover:bg-orange-700 text-white font-medium"
+                    : "hover:bg-gray-700 hover:text-orange-400"
                 }`}
               >
                 <span className="text-lg">{link.icon}</span>
-                <span>{link.name}</span>
+                <span>{t(`${link.name}`)}</span>
               </Link>
             ))}
           </div>
 
-          {/* User Menu & Notifications (Desktop) */}
+          {/* User Menu, Language & Notifications (Desktop) */}
           <div className="hidden md:flex items-center space-x-4">
-            {/* Notifications */}
+            {/* Language Selector */}
             <div className="relative">
-              {/* <button 
-                className="text-white hover:text-red-400 p-2 rounded-full hover:bg-gray-700 transition-colors"
-                onClick={toggleNotifications}
+              <button
+                className="text-white hover:text-orange-400 flex items-center space-x-2 rounded-md px-3 py-2 hover:bg-gray-700 transition-colors"
+                onClick={toggleLanguageDropdown}
               >
-                <Bell className="h-6 w-6" />
-                <span className="absolute top-0 right-0 h-4 w-4 rounded-full bg-red-500 text-xs flex items-center justify-center">3</span>
-              </button> */}
+                <FaGlobe className="text-lg" />
+                <span>{currentLanguage}</span>
+                <ChevronDown className="h-4 w-4" />
+              </button>
               
-              {/* {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg z-50">
-                  <div className="p-4 border-b border-gray-200">
-                    <h3 className="font-semibold text-gray-800">Notifications</h3>
-                  </div>
-                  <div className="max-h-96 overflow-y-auto">
-                    <div className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
-                      <p className="text-sm text-gray-800">Your vehicle relocation has been confirmed</p>
-                      <p className="text-xs text-gray-500 mt-1">2 hours ago</p>
-                    </div>
-                    <div className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
-                      <p className="text-sm text-gray-800">New feedback requested for your recent relocation</p>
-                      <p className="text-xs text-gray-500 mt-1">1 day ago</p>
-                    </div>
-                    <div className="p-3 hover:bg-gray-50 cursor-pointer">
-                      <p className="text-sm text-gray-800">Special discount available for your next relocation</p>
-                      <p className="text-xs text-gray-500 mt-1">3 days ago</p>
-                    </div>
-                  </div>
-                  <div className="p-3 text-center text-sm text-blue-600 border-t border-gray-100 cursor-pointer hover:bg-gray-50">
-                    View all notifications
-                  </div>
+              {languageDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-40 bg-white rounded-md shadow-lg z-50">
+                  {Languages.map((lang) => (
+                    <button
+                      key={lang.id}
+                      className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100"
+                      onClick={(e) => changeLanguage(lang.name, lang.code, e)}
+                    >
+                      {lang.name}
+                    </button>
+                  ))}
                 </div>
-              )} */}
+              )}
             </div>
             
             {/* User Menu */}
             <div className="relative">
               <button 
-                onClick={toggleDropdown}
+                onClick={(e) => toggleDropdown(e)}
                 className="flex items-center text-white space-x-2 rounded-md px-3 py-2 hover:bg-gray-700 transition-colors"
               >
                 <FaUserCircle className="text-xl" />
@@ -142,23 +183,23 @@ const Customer_Header = () => {
               {dropdownOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50">
                   <Link 
-                    to={`/customer/profile/${userId}`}
+                    to={`/customer/profile`}
                     className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 rounded-t-md"
                     onClick={() => setDropdownOpen(false)}
                   >
                     <div className="flex items-center">
                       <FaUserCircle className="mr-2" />
-                      My Profile
+                      {t("My Profile")}
                     </div>
                   </Link>
                   <div className="border-t border-gray-100"></div>
                   <button
                     onClick={handleLogout}
-                    className="block w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-gray-100 rounded-b-md"
+                    className="block w-full text-left px-4 py-3 text-sm text-orange-600 hover:bg-gray-100 rounded-b-md"
                   >
                     <div className="flex items-center">
                       <LogOut className="h-4 w-4 mr-2" />
-                      Logout
+                      {t("Logout")}
                     </div>
                   </button>
                 </div>
@@ -170,7 +211,7 @@ const Customer_Header = () => {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="text-white hover:text-red-400 focus:outline-none p-2 rounded-md"
+              className="text-white hover:text-orange-400 focus:outline-none p-2 rounded-md"
             >
               <Menu className="h-6 w-6" />
             </button>
@@ -187,11 +228,11 @@ const Customer_Header = () => {
         <div className="flex justify-between items-center p-4 border-b border-gray-700">
           <div className="flex items-center">
             <img src={Logo} alt="Logo" className="h-10 w-auto mr-2" />
-            <h2 className="text-white text-lg font-semibold">VehicleMove</h2>
+            <h2 className="text-white text-lg font-semibold">BLHS</h2>
           </div>
           <button
             onClick={() => setIsOpen(false)}
-            className="text-white hover:text-red-400 focus:outline-none p-2 rounded-full hover:bg-gray-700"
+            className="text-white hover:text-orange-400 focus:outline-none p-2 rounded-full hover:bg-gray-700"
           >
             <X className="h-6 w-6" />
           </button>
@@ -211,19 +252,39 @@ const Customer_Header = () => {
         </div>
         
         <div className="flex flex-col p-4">
+          {/* Language Selector in Mobile Menu */}
+          <div className="mb-4 border-b border-gray-700 pb-4">
+            <p className="text-gray-400 mb-2 text-sm">{t("Select Language")}</p>
+            <div className="flex flex-wrap gap-2">
+              {Languages.map((lang) => (
+                <button
+                  key={lang.id}
+                  onClick={() => changeLanguage(lang.name, lang.code)}
+                  className={`px-3 py-1 rounded-md text-sm transition-colors ${
+                    currentLanguage === lang.name
+                      ? "bg-orange-600 text-white"
+                      : "bg-gray-700 text-white hover:bg-gray-600"
+                  }`}
+                >
+                  {lang.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          
           {Navbar_Links.map((link) => (
             <Link
               key={link.id}
               to={link.path}
               className={`text-white flex items-center space-x-3 p-3 rounded-md transition-colors duration-200 mb-2 ${
                 isActive(link.path)
-                  ? "bg-red-600 hover:bg-red-700"
+                  ? "bg-orange-600 hover:bg-orange-700"
                   : "hover:bg-gray-700"
               }`}
               onClick={() => setIsOpen(false)}
             >
               <span className="text-lg">{link.icon}</span>
-              <span>{link.name}</span>
+              <span>{t(`${link.name}`)}</span>
             </Link>
           ))}
           
@@ -234,10 +295,10 @@ const Customer_Header = () => {
               handleLogout();
               setIsOpen(false);
             }}
-            className="text-white hover:text-red-400 flex items-center space-x-3 p-3 rounded-md hover:bg-gray-700 transition-colors duration-200"
+            className="text-white hover:text-orange-400 flex items-center space-x-3 p-3 rounded-md hover:bg-gray-700 transition-colors duration-200"
           >
             <LogOut className="h-5 w-5" />
-            <span>Logout</span>
+            <span>{t("Logout")}</span>
           </button>
         </div>
       </div>
@@ -252,5 +313,6 @@ const Customer_Header = () => {
     </nav>
   );
 };
+
 
 export default Customer_Header;

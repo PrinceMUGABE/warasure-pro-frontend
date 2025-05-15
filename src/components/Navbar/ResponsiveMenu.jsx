@@ -51,7 +51,7 @@ const ResponsiveMenu = ({ showMenu, setShowMenu, currentLanguage, changeLanguage
               <li key={id}>
                 <a 
                   href={link} 
-                  className="text-lg text-gray-600 font-medium hover:text-blue-600 block py-2 border-b border-gray-100"
+                  className="text-lg text-gray-600 font-medium hover:text-orange-600 block py-2 border-b border-gray-100"
                   onClick={() => setShowMenu(false)}
                 >
                   {t(`navbar.${name}`)}
@@ -71,7 +71,7 @@ const ResponsiveMenu = ({ showMenu, setShowMenu, currentLanguage, changeLanguage
                   key={lang.id}
                   className={`text-left py-2 px-3 rounded ${
                     currentLanguage === lang.name 
-                      ? "bg-blue-100 text-blue-700" 
+                      ? "bg-orange-100 text-orange-700" 
                       : "hover:bg-gray-100"
                   }`}
                   onClick={() => changeLanguage(lang.name, lang.code)}

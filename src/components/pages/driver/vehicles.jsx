@@ -42,6 +42,7 @@ import {
   Pie,
   Cell,
 } from "recharts";
+import { useTranslation } from "react-i18next";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -93,6 +94,7 @@ function Driver_VehiclesDisplay() {
   const [filteredLawyers, setFilteredLawyers] = useState([]);
 
   const navigate = useNavigate();
+  const {t} = useTranslation();
 
   const BASE_URL = "http://127.0.0.1:8000/case/";
   const CLIENT_URL = "http://127.0.0.1:8000/client/";

@@ -6,6 +6,8 @@ import {
   Save, X, AlertCircle, CheckCircle, Loader, FileText,
   Briefcase, Clock, Shield, ToggleLeft, BookOpen
 } from 'lucide-react';
+import { useTranslation } from "react-i18next";
+import mapData from "../../mapData/rwandaStructure.json";
 
 function LawyerProfile() {
   const navigate = useNavigate();
@@ -21,15 +23,64 @@ function LawyerProfile() {
     gender: '',
     residence: '',
     bio: '',
-    availability_status: 'inactive'
+    availability_status: 'inactive',
+    residence_district: '',
+    residence_sector: ''
   });
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const {t} = useTranslation();
+
+  const [allDistricts, setAllDistricts] = useState([]);
+  const [allSectors, setAllSectors] = useState([]);
+  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const [selectedSector, setSelectedSector] = useState("");
 
   useEffect(() => {
     fetchLawyerData();
   }, []);
+
+  // Populate districts on component mount
+  useEffect(() => {
+    const districts = getAllDistricts();
+    setAllDistricts(districts);
+  }, []);
+
+  // Update sectors when district changes
+  useEffect(() => {
+    if (selectedDistrict) {
+      const sectorsForDistrict = getSectorsForDistrict(selectedDistrict);
+      setAllSectors(sectorsForDistrict);
+    }
+  }, [selectedDistrict]);
+
+  // Get all districts from provinces
+  const getAllDistricts = () => {
+    const districts = mapData.provinces.flatMap((province) =>
+      province.districts.map((district) => ({
+        name: district.name,
+        provinceName: province.city || province.province,
+      }))
+    );
+    return districts;
+  };
+
+  // Get sectors for a specific district
+  const getSectorsForDistrict = (districtName) => {
+    const allSectorsData = mapData.provinces.flatMap((province) =>
+      province.districts
+        .filter((district) => district.name === districtName)
+        .flatMap((district) =>
+          district.sectors.map((sector) => ({
+            ...sector,
+            districtName: district.name,
+            provinceName: province.city || province.province,
+          }))
+        )
+    );
+    return allSectorsData;
+  };
 
   const fetchLawyerData = async () => {
     try {
@@ -51,6 +102,8 @@ function LawyerProfile() {
         const data = await response.json();
         setUserData(data.data.user);
         setLawyerData(data.data);
+        
+        // Initialize form data with retrieved values
         setFormData({
           phone_number: data.data.user.phone_number,
           email: data.data.user.email || '',
@@ -60,8 +113,20 @@ function LawyerProfile() {
           gender: data.data.gender || '',
           residence: data.data.residence || '',
           bio: data.data.bio || '',
-          availability_status: data.data.availability_status || 'inactive'
+          availability_status: data.data.availability_status || 'inactive',
+          residence_district: data.data.residence_district || '',
+          residence_sector: data.data.residence_sector || ''
         });
+        
+        // Set the current district and sector values
+        setSelectedDistrict(data.data.residence_district || '');
+        setSelectedSector(data.data.residence_sector || '');
+        
+        // Pre-populate sectors for the current district
+        if (data.data.residence_district) {
+          const sectorsForDistrict = getSectorsForDistrict(data.data.residence_district);
+          setAllSectors(sectorsForDistrict);
+        }
       } else {
         console.error('Failed to fetch lawyer data');
         const errorData = await response.json();
@@ -84,6 +149,21 @@ function LawyerProfile() {
       ...formData,
       [name]: value
     });
+
+    // Handle district/sector special cases
+    if (name === 'residence_district') {
+      setSelectedDistrict(value);
+      // Reset sector when district changes
+      setSelectedSector('');
+      setFormData(prev => ({
+        ...prev,
+        residence_sector: ''
+      }));
+    }
+    
+    if (name === 'residence_sector') {
+      setSelectedSector(value);
+    }
 
     if (errors[name]) {
       setErrors({
@@ -109,6 +189,13 @@ function LawyerProfile() {
       return;
     }
 
+    // Include district and sector in the submitted data
+    const submissionData = {
+      ...formData,
+      residence_district: selectedDistrict,
+      residence_sector: selectedSector
+    };
+
     try {
       const response = await fetch('http://127.0.0.1:8000/lawyer/profile/update/', {
         method: 'PUT',
@@ -116,7 +203,7 @@ function LawyerProfile() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${accessToken}`
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(submissionData),
       });
 
       const responseData = await response.json();
@@ -133,7 +220,7 @@ function LawyerProfile() {
         setUserData(responseData.data.user);
         setLawyerData(responseData.data);
         setIsEditing(false);
-        setSuccessMessage('Profile updated successfully!');
+        setSuccessMessage(t('Profile updated successfully!'));
 
         // Refresh the component data
         fetchLawyerData();
@@ -142,12 +229,12 @@ function LawyerProfile() {
         if (responseData.errors) {
           setErrors(responseData.errors);
         } else {
-          setErrors({ general: responseData.message || 'Failed to update profile' });
+          setErrors({ general: responseData.message || t('Failed to update profile') });
         }
       }
     } catch (error) {
       console.error('Error updating profile:', error);
-      setErrors({ general: 'An unexpected error occurred' });
+      setErrors({ general: t('An unexpected error occurred') });
     } finally {
       setIsLoading(false);
     }
@@ -160,7 +247,7 @@ function LawyerProfile() {
           <div className="animate-spin text-orange-600">
             <Loader size={32} />
           </div>
-          <p className="text-white text-lg">Loading profile data...</p>
+          <p className="text-white text-lg">{t('Loading profile data...')}</p>
         </div>
       </div>
     );
@@ -173,9 +260,9 @@ function LawyerProfile() {
           <div className="p-6 bg-orange-600 text-white">
             <h2 className="text-2xl font-bold flex items-center gap-2">
               <User className="h-6 w-6" />
-              Lawyer Profile
+              {t('Lawyer Profile')}
             </h2>
-            <p className="text-gray-100 mt-1">Manage your professional information</p>
+            <p className="text-gray-100 mt-1">{t('Manage your professional information')}</p>
           </div>
 
           {successMessage && (
@@ -196,7 +283,7 @@ function LawyerProfile() {
             {!isEditing ? (
               <div className="space-y-6">
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mb-4">
-                  Personal Information
+                  {t('Personal Information')}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
@@ -205,7 +292,7 @@ function LawyerProfile() {
                         <Phone size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Phone Number</h3>
+                        <h3 className="text-gray-400 text-sm">{t('Phone Number')}</h3>
                         <p className="text-white text-lg font-medium">{userData.phone_number}</p>
                       </div>
                     </div>
@@ -217,8 +304,8 @@ function LawyerProfile() {
                         <Mail size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Email Address</h3>
-                        <p className="text-white text-lg font-medium">{userData.email || 'Not provided'}</p>
+                        <h3 className="text-gray-400 text-sm">{t('Email Address')}</h3>
+                        <p className="text-white text-lg font-medium">{userData.email || t('Not provided')}</p>
                       </div>
                     </div>
                   </div>
@@ -229,8 +316,8 @@ function LawyerProfile() {
                         <User size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">First Name</h3>
-                        <p className="text-white text-lg font-medium">{lawyerData.first_name || 'Not provided'}</p>
+                        <h3 className="text-gray-400 text-sm">{t('First Name')}</h3>
+                        <p className="text-white text-lg font-medium">{lawyerData.first_name || t('Not provided')}</p>
                       </div>
                     </div>
                   </div>
@@ -241,8 +328,8 @@ function LawyerProfile() {
                         <User size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Last Name</h3>
-                        <p className="text-white text-lg font-medium">{lawyerData.last_name || 'Not provided'}</p>
+                        <h3 className="text-gray-400 text-sm">{t('Last Name')}</h3>
+                        <p className="text-white text-lg font-medium">{lawyerData.last_name || t('Not provided')}</p>
                       </div>
                     </div>
                   </div>
@@ -253,8 +340,8 @@ function LawyerProfile() {
                         <User size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Middle Name</h3>
-                        <p className="text-white text-lg font-medium">{lawyerData.middle_name || 'Not provided'}</p>
+                        <h3 className="text-gray-400 text-sm">{t('Middle Name')}</h3>
+                        <p className="text-white text-lg font-medium">{lawyerData.middle_name || t('Not provided')}</p>
                       </div>
                     </div>
                   </div>
@@ -265,11 +352,11 @@ function LawyerProfile() {
                         <User size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Gender</h3>
+                        <h3 className="text-gray-400 text-sm">{t('Gender')}</h3>
                         <p className="text-white text-lg font-medium">
-                          {lawyerData.gender === 'male' ? 'Male' :
-                            lawyerData.gender === 'female' ? 'Female' :
-                              lawyerData.gender === 'other' ? 'Other' : 'Not provided'}
+                          {lawyerData.gender === 'male' ? t('Male') :
+                            lawyerData.gender === 'female' ? t('Female') :
+                              lawyerData.gender === 'other' ? t('Other') : t('Not provided')}
                         </p>
                       </div>
                     </div>
@@ -281,8 +368,10 @@ function LawyerProfile() {
                         <MapPin size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Residence</h3>
-                        <p className="text-white text-lg font-medium">{lawyerData.residence || 'Not provided'}</p>
+                        <h3 className="text-gray-400 text-sm">{t('Residence')}</h3>
+                        <p className="text-white text-lg font-medium">
+                          {lawyerData.residence_district || t('Not provided')} - {lawyerData.residence_sector || t('Not provided')}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -293,8 +382,8 @@ function LawyerProfile() {
                         <Award size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Role</h3>
-                        <p className="text-white text-lg font-medium">{userData.role}</p>
+                        <h3 className="text-gray-400 text-sm">{t('Role')}</h3>
+                        <p className="text-white text-lg font-medium">{t(userData.role)}</p>
                       </div>
                     </div>
                   </div>
@@ -305,7 +394,7 @@ function LawyerProfile() {
                         <Calendar size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Created At</h3>
+                        <h3 className="text-gray-400 text-sm">{t('Created At')}</h3>
                         <p className="text-white text-lg font-medium">
                           {new Date(userData.created_at).toLocaleString()}
                         </p>
@@ -316,7 +405,7 @@ function LawyerProfile() {
 
                 {/* Professional Information Section */}
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
-                  Professional Information
+                  {t('Professional Information')}
                 </h3>
                 <div className="grid grid-cols-1 gap-6">
                   <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
@@ -325,11 +414,11 @@ function LawyerProfile() {
                         <BookOpen size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Bio</h3>
+                        <h3 className="text-gray-400 text-sm">{t('Bio')}</h3>
                       </div>
                     </div>
                     <p className="text-white mt-2">
-                      {lawyerData.bio || 'No bio provided'}
+                      {lawyerData.bio || t('No bio provided')}
                     </p>
                   </div>
 
@@ -339,7 +428,7 @@ function LawyerProfile() {
                         <Briefcase size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Specializations</h3>
+                        <h3 className="text-gray-400 text-sm">{t('Specializations')}</h3>
                       </div>
                     </div>
                     {lawyerData.specializations && lawyerData.specializations.length > 0 ? (
@@ -351,14 +440,14 @@ function LawyerProfile() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-gray-400">No specializations specified</p>
+                      <p className="text-gray-400">{t('No specializations specified')}</p>
                     )}
                   </div>
                 </div>
 
                 {/* Status Section */}
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
-                  Status Information
+                  {t('Status Information')}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg group hover:border-orange-500 transition-all">
@@ -367,14 +456,14 @@ function LawyerProfile() {
                         <ToggleLeft size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Availability Status</h3>
+                        <h3 className="text-gray-400 text-sm">{t('Availability Status')}</h3>
                         <div className={`mt-1 px-3 py-1 rounded-full inline-flex items-center gap-2 ${lawyerData.availability_status === 'active'
                             ? 'bg-green-700 text-green-100'
                             : 'bg-gray-700 text-gray-300'
                           }`}>
                           <span className={`w-2 h-2 rounded-full ${lawyerData.availability_status === 'active' ? 'bg-green-300' : 'bg-gray-400'
                             }`}></span>
-                          <span className="font-medium capitalize">{lawyerData.availability_status || 'Inactive'}</span>
+                          <span className="font-medium capitalize">{t(lawyerData.availability_status || 'Inactive')}</span>
                         </div>
                       </div>
                     </div>
@@ -386,7 +475,7 @@ function LawyerProfile() {
                         <Shield size={20} />
                       </div>
                       <div>
-                        <h3 className="text-gray-400 text-sm">Account Status</h3>
+                        <h3 className="text-gray-400 text-sm">{t('Account Status')}</h3>
                         <div className={`mt-1 px-3 py-1 rounded-full inline-flex items-center gap-2 ${lawyerData.status === 'accepted'
                             ? 'bg-green-700 text-green-100'
                             : lawyerData.status === 'pending' ? 'bg-yellow-700 text-yellow-100'
@@ -396,7 +485,7 @@ function LawyerProfile() {
                             : lawyerData.status === 'pending' ? 'bg-yellow-300'
                             : 'bg-red-300'
                             }`}></span>
-                          <span className="font-medium capitalize">{lawyerData.status}</span>
+                          <span className="font-medium capitalize">{t(lawyerData.status)}</span>
                         </div>
                       </div>
                     </div>
@@ -409,14 +498,14 @@ function LawyerProfile() {
                     className="px-6 py-3 flex items-center gap-2 text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-opacity-50"
                   >
                     <Edit size={18} />
-                    Edit Profile
+                    {t('Edit Profile')}
                   </button>
                 </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mb-4">
-                  Personal Information
+                  {t('Personal Information')}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -424,7 +513,7 @@ function LawyerProfile() {
                       className="block text-white text-sm font-medium"
                       htmlFor="phone_number"
                     >
-                      Phone Number*
+                      {t('Phone Number')}*
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -447,7 +536,7 @@ function LawyerProfile() {
 
                   <div className="space-y-2">
                     <label className="block text-white text-sm font-medium" htmlFor="email">
-                      Email Address
+                      {t('Email Address')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -469,7 +558,7 @@ function LawyerProfile() {
 
                   <div className="space-y-2">
                     <label className="block text-white text-sm font-medium" htmlFor="first_name">
-                      First Name
+                      {t('First Name')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -491,7 +580,7 @@ function LawyerProfile() {
 
                   <div className="space-y-2">
                     <label className="block text-white text-sm font-medium" htmlFor="last_name">
-                      Last Name
+                      {t('Last Name')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -513,7 +602,7 @@ function LawyerProfile() {
 
                   <div className="space-y-2">
                     <label className="block text-white text-sm font-medium" htmlFor="middle_name">
-                      Middle Name
+                      {t('Middle Name')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -535,7 +624,7 @@ function LawyerProfile() {
 
                   <div className="space-y-2">
                     <label className="block text-white text-sm font-medium" htmlFor="gender">
-                      Gender
+                      {t('Gender')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -548,10 +637,10 @@ function LawyerProfile() {
                         onChange={handleChange}
                         className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       >
-                        <option value="">Select Gender</option>
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                        <option value="other">Other</option>
+                        <option value="">{t('Select Gender')}</option>
+                        <option value="male">{t('Male')}</option>
+                        <option value="female">{t('Female')}</option>
+                        <option value="other">{t('Other')}</option>
                       </select>
                       {errors.gender && (
                         <p className="text-orange-500 text-sm mt-1">{errors.gender}</p>
@@ -559,51 +648,84 @@ function LawyerProfile() {
                     </div>
                   </div>
 
+                  {/* District Dropdown */}
                   <div className="space-y-2">
-                    <label className="block text-white text-sm font-medium" htmlFor="residence">
-                      Residence
+                    <label className="block text-white text-sm font-medium" htmlFor="residence_district">
+                      {t('District')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <MapPin className="h-5 w-5 text-gray-400" />
                       </div>
-                      <input
-                        type="text"
-                        id="residence"
-                        name="residence"
-                        value={formData.residence}
+                      <select
+                        id="residence_district"
+                        name="residence_district"
+                        value={selectedDistrict}
                         onChange={handleChange}
                         className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                      />
-                      {errors.residence && (
-                        <p className="text-orange-500 text-sm mt-1">{errors.residence}</p>
+                      >
+                        <option value="">{t('Select District')}</option>
+                        {allDistricts.map((district, index) => (
+                          <option key={index} value={district.name}>
+                            {district.name}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.residence_district && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.residence_district}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Sector Dropdown */}
+                  <div className="space-y-2">
+                    <label className="block text-white text-sm font-medium" htmlFor="residence_sector">
+                      {t('Sector')}
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <MapPin className="h-5 w-5 text-gray-400" />
+                      </div>
+                      <select
+                        id="residence_sector"
+                        name="residence_sector"
+                        value={selectedSector}
+                        onChange={handleChange}
+                        disabled={!selectedDistrict}
+                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      >
+                        <option value="">{t('Select Sector')}</option>
+                        {allSectors.map((sector, index) => (
+                          <option key={index} value={sector.name}>
+                            {sector.name}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.residence_sector && (
+                        <p className="text-orange-500 text-sm mt-1">{errors.residence_sector}</p>
                       )}
                     </div>
                   </div>
                 </div>
 
-                {/* Professional Information Section - Edit Form */}
+                {/* Professional Information Section */}
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
-                  Professional Information
+                  {t('Professional Information')}
                 </h3>
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="block text-white text-sm font-medium" htmlFor="bio">
-                      Bio
+                      {t('Bio')}
                     </label>
                     <div className="relative">
-                      <div className="absolute top-3 left-3 flex items-start pointer-events-none">
-                        <BookOpen className="h-5 w-5 text-gray-400" />
-                      </div>
                       <textarea
                         id="bio"
                         name="bio"
                         value={formData.bio}
                         onChange={handleChange}
+                        className="block w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                         rows="4"
-                        className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                        placeholder="Share your professional background and experience..."
-                      ></textarea>
+                      />
                       {errors.bio && (
                         <p className="text-orange-500 text-sm mt-1">{errors.bio}</p>
                       )}
@@ -611,14 +733,14 @@ function LawyerProfile() {
                   </div>
                 </div>
 
-                {/* Status Information Section - Edit Form */}
+                {/* Status Information Section */}
                 <h3 className="text-xl text-white font-medium border-b border-gray-700 pb-2 mt-8 mb-4">
-                  Status Information
+                  {t('Status Information')}
                 </h3>
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="block text-white text-sm font-medium" htmlFor="availability_status">
-                      Availability Status
+                      {t('Availability Status')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -631,8 +753,8 @@ function LawyerProfile() {
                         onChange={handleChange}
                         className="block w-full pl-10 pr-3 py-2 border border-gray-700 bg-gray-800 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       >
-                        <option value="inactive">Inactive</option>
-                        <option value="active">Active</option>
+                        <option value="inactive">{t('Inactive')}</option>
+                        <option value="active">{t('Active')}</option>
                       </select>
                       {errors.availability_status && (
                         <p className="text-orange-500 text-sm mt-1">{errors.availability_status}</p>
@@ -641,29 +763,29 @@ function LawyerProfile() {
                   </div>
                 </div>
 
-                <div className="flex justify-center gap-3 mt-8">
+                <div className="flex justify-center gap-4 mt-8">
                   <button
                     type="button"
                     onClick={handleEditClick}
                     className="px-6 py-3 flex items-center gap-2 text-white bg-gray-700 hover:bg-gray-600 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-50"
                   >
                     <X size={18} />
-                    Cancel
+                    {t('Cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="px-6 py-3 flex items-center gap-2 text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-opacity-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-6 py-3 flex items-center gap-2 text-white bg-orange-600 hover:bg-orange-700 rounded-lg transition duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-opacity-50 disabled:bg-orange-800 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (
                       <>
                         <Loader size={18} className="animate-spin" />
-                        Saving...
+                        {t('Saving...')}
                       </>
                     ) : (
                       <>
                         <Save size={18} />
-                        Save Changes
+                        {t('Save Changes')}
                       </>
                     )}
                   </button>

@@ -142,14 +142,14 @@ const ResetPassword = () => {
         </div>
 
         <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-blue-600 text-white">
+          <div className="p-6 bg-orange-600 text-white">
             <h3 className="text-xl font-semibold">{t('passwordRecovery')}</h3>
             <p className="text-gray-100 mt-1">{t('confirmationEmail')}</p>
           </div>
 
           <form className="p-6" onSubmit={handleSubmit}>
             {error && (
-              <div className="mb-5 p-3 rounded bg-blue-900 text-blue-100">
+              <div className="mb-5 p-3 rounded bg-orange-900 text-orange-100">
                 {error}
               </div>
             )}
@@ -249,7 +249,7 @@ const ResetPassword = () => {
 
             <button
               type="submit"
-              className="w-full p-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
+              className="w-full p-3 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
               disabled={isLoading}
             >
               {isLoading ? (

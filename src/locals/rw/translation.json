@@ -91,5 +91,230 @@
   "emailNotFound": "Aderesi ya imeli ntabwo yabonetse",
   "generalError": "Habaye ikosa. Nyamuneka, gerageza nanone",
   "noServerResponse": "Nta gisubizo kivuye kuri seriveri. Nyamuneka, genzura umurongo wawe",
-  "requestSetupError": "Ikosa mu gushyiraho icyifuzo. Nyamuneka, gerageza nanone"
+  "requestSetupError": "Ikosa mu gushyiraho icyifuzo. Nyamuneka, gerageza nanone",
+
+
+  "Cases": "Ibibazo",
+  "Clients": "Abakiriya",
+  "client": "umukiriya",
+  "clients": "abakiriya",
+  "case": "ikibazi",
+  "feedbacks": "ibitekerezo",
+  "Feedbacks": "Ibitekerezo",
+  "Feedback": "Igitekerezo",
+  "My Profile": "Umwirondoro",
+  "My profile": "Umwirondoro",
+  "Logout": "Sohoka",
+  "Must be at least 16 years old": "Ugomba kuba wujuje imyaka 16 y'ubukure byibura",
+
+
+   "common": {
+    "refreshPage": "Ongera urupapuro",
+    "viewProfile": "Reba umwirondoro",
+    "close": "Funga",
+    "cancel": "Hagarika",
+    "submitRequest": "Ohereza ubusabe",
+    "submitting": "Kohereza",
+    "filter": "Shungura",
+    "apply": "Emeza",
+    "reset": "Subiramo",
+    "itemsPerPage": "Ibintu ku rupapuro",
+    "page": "Urupapuro",
+    "of": "kuri",
+    "notAvailable": "Ntibihari"
+  },
+  "lawyers": {
+    "findLawyer": "Shaka umwunganizi",
+    "searchPlaceholder": "Shaka abunganizi...",
+    "noLawyersFound": "Nta banyamategeko baboneka bahuje n'ibyo ushaka",
+    "lawyerDetails": "Umwirondoro w'umwunganizi",
+    "defaultBio": "Umwunganizi w'umwuga",
+    "specializations": "Ubuhanga bwihariye",
+    "location": "Ahantu",
+    "requireSupport": "Gusaba inkunga",
+    "advancedFilters": "Ishungura ryimbitse"
+  },
+  "cases": {
+    "requestLegalSupport": "Gusaba ubufasha bw'amategeko",
+    "title": "Umutwe",
+    "description": "Ibisobanuro",
+    "selectSpecialization": "Hitamo ubuhanga bwihariye",
+    "attachment": "Umugereka",
+    "caseCreatedSuccess": "Urubanza rwashyizweho neza!",
+    "submitRequest": "Ohereza ubusabe"
+  },
+  "error": {
+    "somethingWentWrong": "Hari ikintu kitagenze neza",
+    "fetchLawyers": "Ikosa mu gushaka abunganizi. Nyamuneka, ongera ugerageze.",
+    "fetchSpecializations": "Ntibishobotse gutangiza ubuhanga bwihariye. Nyamuneka, ongera ugerageze.",
+    "createCase": "Ikosa mu gushyiraho urubanza. Nyamuneka, ongera ugerageze."
+  },
+
+  "headers": {
+    "caseManagement": "Imicungire y'imanza",
+    "caseDetails": "Ibisobanuro by'urubanza",
+    "basicInformation": "Amakuru y'ibanze",
+    "assignment": "Kwishyiraho",
+    "advancedFilters": "Ishungura ryimbitse"
+  },
+  "summaryCards": {
+    "totalCases": "Imanza zose",
+    "pendingCases": "Imanza zitegereje",
+    "assignedCases": "Imanza zatanzwe",
+    "completedCases": "Imanza zarangiye"
+  },
+  "charts": {
+    "caseStatusDistribution": "Igabanya ry'imiterere y'imanza",
+    "topSpecializations": "Ubuhanga bwihariye bw'ingenzi"
+  },
+  "tableHeaders": {
+    "caseNumber": "Nimero y'urubanza",
+    "title": "Umutwe",
+    "lawyer": "Umwunganizi",
+    "status": "Imiterere",
+    "created": "Yaremwe",
+    "actions": "Ibikorwa"
+  },
+  "filters": {
+    "searchCases": "Shaka imanza...",
+    "status": "Imiterere",
+    "allStatuses": "Imiterere yose",
+    "client": "Umukiriya",
+    "allClients": "Abakiriya bose",
+    "lawyer": "Umwunganizi",
+    "allLawyers": "Abunganizi bose",
+    "specialization": "Ubuhanga bwihariye",
+    "allSpecializations": "Ubuhanga bwose bwihariye"
+  },
+  "statusOptions": {
+    "pending": "Itegereje",
+    "assigned": "Yatanzwe",
+    "inProgress": "Irimo gukorwa",
+    "completed": "Yarangiye",
+    "rejected": "Yanzwe"
+  },
+  "buttons": {
+    "view": "Reba",
+    "edit": "Hindura",
+    "delete": "Siba",
+    "addCase": "Ongeraho urubanza",
+    "export": "Kohereza",
+    "save": "Bika",
+    "saving": "Kubika...",
+    "viewAttachment": "Reba umugereka"
+  },
+  "fields": {
+    "title": "Umutwe",
+    "description": "Ibisobanuro",
+    "status": "Imiterere",
+    "specialization": "Ubuhanga bwihariye",
+    "selectSpecialization": "Hitamo ubuhanga bwihariye",
+    "attachment": "Umugereka"
+  },
+  "messages": {
+    "caseUpdated": "Urubanza rwavuguruwe neza!",
+    "caseAdded": "Urubanza rwashyizweho neza!",
+    "caseDeleted": "Urubanza rwasibwe neza!",
+    "noCasesFound": "Nta manza zabonetse",
+    "confirmDelete": "Uzi neza ko ushaka gusiba uru rubanza?",
+    "viewCurrentAttachment": "Reba umugereka wa none",
+    "notAssigned": "Ntabwo yatanzwe"
+  },
+  "export": {
+    "pdf": "PDF",
+    "excel": "Excel",
+    "csv": "CSV"
+  },
+
+
+  "caseManagement": {
+    "title": "Gucunga Amakuru y'Urukurikirane",
+    "searchPlaceholder": "Shakisha amakuru...",
+    "filters": "Imyitozo",
+    "addCase": "Ongeraho Urukurikirane",
+    "export": "Kurahamo",
+    "caseDetails": "Ibisobanuro by'Urukurikirane",
+    "caseNumber": "Numero y'Urukurikirane",
+    "status": "Imiterere",
+    "createdAt": "Yaremwe",
+    "client": "Umukiriya",
+    "lawyer": "Umuvanzi",
+    "specialization": "Ubumenyi bwihariye",
+    "description": "Ibisobanuro",
+    "viewAttachment": "Reba Inyongera",
+    "editCase": "Hindura Urukurikirane",
+    "save": "Bika",
+    "cancel": "Kureka",
+    "saving": "Bika...",
+    "advancedFilters": "Ishakiro ryimbitse",
+    "allStatuses": "Imimerere yose",
+    "allClients": "Abakiriya bose",
+    "allLawyers": "Abavanza bose",
+    "allSpecializations": "Ubumenyi bwose bwihariye",
+    "reset": "Subiramo",
+    "apply": "Koresha",
+    "itemsPerPage": "Ibyatoranyijye ku ipaji",
+    "page": "Ipaji",
+    "of": "ya",
+    "noCasesFound": "Ntamakuru yabonetse",
+    "somethingWentWrong": "Hari ikitagenda neza",
+    "refreshPage": "Ongera uhindure ipaji",
+    "summary": {
+      "totalCases": "Amafaranga yose",
+      "pendingCases": "Amakuru ategereje",
+      "assignedCases": "Amakuru yatanzwe",
+      "completedCases": "Amakuru yarangiye"
+    },
+    "charts": {
+      "caseStatusDistribution": "Igabanya imimerere y'amakuru",
+      "topSpecializations": "Ubumenyi bwihariye bw'icyubahiro"
+    }
+  },
+
+  "feedback": {
+    "title": "Gucunga Ibitekerezo",
+    "addButton": "Ongeraho Ibitekerezo",
+    "deleteConfirm": "Urashaka gusiba ibi byifuzo?",
+    "tableHeaders": {
+      "rating": "Ingano",
+      "comment": "Ibitekerezo",
+      "user": "Urukoresha",
+      "case": "Casi",
+      "date": "Itariki",
+      "actions": "Ibikorwa"
+    },
+    "modal": {
+      "addTitle": "Ongeraho Ibitekerezo Bishya",
+      "editTitle": "Hindura Ibitekerezo",
+      "ratingLabel": "Ingano (1-5)",
+      "caseLabel": "Casi",
+      "commentLabel": "Ibitekerezo"
+    },
+    "star": "inyenyeri",
+    "stars": "inyenyeri",
+    "rating": "Ingano",
+    "dateRange": "Intera y'Itariki",
+    "from": "Kuva",
+    "to": "Kugeza",
+    "case": "Casi",
+    "reset": "Ongera Shyiraho Imiterere",
+    "Export": "Sohora",
+    "asFormat": "Kurabukura nka {format}",
+    "cancel": "Hagarika",
+    "update": "Kuvugurura",
+    "add": "Ongeraho"
+  },
+  "search": {
+    "placeholder": "Shakisha Ibitekerezo..."
+  },
+  "errorBoundary": {
+    "title": "Hari ikosa ribaye",
+    "refreshButton": "Ongera Ugaragarize Urupapuro"
+  }
+  ,
+  "AVERAGERATING": "Urutonde rusange",
+  "TOTALFEEDBACKS": "Ibitekerezo byose",
+  "Home": "Ahabanza",
+  "The Bridge system intelligently matches clients with the most suitable legal professionals based on case type, expertise required, and historical success rates. Our advanced scheduling algorithms optimize attorney time allocation, reducing client wait times by 60% while ensuring each case receives appropriate attention from the right legal expert.": "Sisitemu ya Bridge ihuza ubwenge nabakiriya ninzobere mu by'amategeko zibereye hashingiwe ku bwoko bw'imanza, ubuhanga busabwa, hamwe n'ibipimo byatsinze amateka. Gahunda yacu yo guteganya algorithms itezimbere igihe cyo gutanga avoka, kugabanya igihe cyo gutegereza abakiriya 60% mugihe buri rubanza rwakiriwe neza ninzobere mu by'amategeko."
+  
 }

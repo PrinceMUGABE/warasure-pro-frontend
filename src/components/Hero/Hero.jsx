@@ -6,12 +6,7 @@ import justiceImage from "../../assets/pictures/justice-photo.jpg"; // Assuming 
 import legalServicesImage from "../../assets/pictures/legal2.jpeg"; // Assuming the second image with "LEGAL SERVICES" text
 import fixLawLogo from "../../assets/pictures/logo1.jpeg"; // Assuming this is the circular FixLaw logo
 
-// Simple translation function (same as in Navbar)
-const useTranslation = () => {
-  return {
-    t: (text) => text, // For now, just return the original text
-  };
-};
+import { useTranslation } from "react-i18next";
 
 const Hero = () => {
   const { t } = useTranslation();
@@ -78,7 +73,7 @@ const Hero = () => {
         </div>
         
         {/* Right side - Content slider */}
-        <div className="w-full md:w-1/2 bg-blue-900 text-white p-4 flex flex-col justify-center relative z-20 min-h-[400px]">
+        <div className="w-full md:w-1/2 bg-orange-900 text-white p-4 flex flex-col justify-center relative z-20 min-h-[400px]">
           {contentSlides.map((slide, index) => (
             <div 
               key={index}
@@ -93,12 +88,12 @@ const Hero = () => {
                 {t(slide.description)}
               </p>
               <div className="flex gap-4">
-                <button className="border border-white text-white py-2 px-4 rounded hover:bg-white hover:text-blue-900 transition">
+                <button className="border border-white text-white py-2 px-4 rounded hover:bg-white hover:text-orange-900 transition">
                   {t("EXPLORE RESOURCES")}
                 </button>
                 <button 
                   onClick={handleGetLegalHelp}
-                  className="bg-white text-blue-900 py-2 px-4 rounded hover:bg-gray-200 transition"
+                  className="bg-white text-orange-900 py-2 px-4 rounded hover:bg-gray-200 transition"
                 >
                   {t("GET LEGAL HELP")}
                 </button>
@@ -113,7 +108,7 @@ const Hero = () => {
                 key={index}
                 onClick={() => setActiveContentIndex(index)}
                 className={`h-2 w-2 rounded-full transition-colors ${
-                  activeContentIndex === index ? "bg-white" : "bg-blue-700"
+                  activeContentIndex === index ? "bg-white" : "bg-orange-700"
                 }`}
               ></button>
             ))}
@@ -132,7 +127,7 @@ const Hero = () => {
 //         {/* <div className="flex justify-center mb-4">
 //           <img src={fixLawLogo} alt="FixLaw Chambers Logo" className="h-16" />
 //         </div> */}
-//         {/* <h3 className="text-2xl font-bold text-blue-800">
+//         {/* <h3 className="text-2xl font-bold text-orange-800">
 //           {t("THE BRIDGE TO LEGAL HELP SYSTEM")}
 //         </h3>
 //         <p className="text-gray-700 mt-4">
@@ -140,11 +135,11 @@ const Hero = () => {
 //         </p> */}
 //         {/* <p className="text-gray-700 mt-2">
 //           {t("We provide ")} 
-//           <span className="text-blue-700">{t("tailored legal recommendations")}</span> 
+//           <span className="text-orange-700">{t("tailored legal recommendations")}</span> 
 //           {t(" and ")} 
-//           <span className="text-blue-700">{t("real-time legal assistance")}</span>.
+//           <span className="text-orange-700">{t("real-time legal assistance")}</span>.
 //         </p> */}
-//         {/* <p className="text-blue-700 font-semibold mt-4 flex items-center justify-center">
+//         {/* <p className="text-orange-700 font-semibold mt-4 flex items-center justify-center">
 //           <span className="text-4xl mr-2">"</span>
 //           {t("Justice is accessible to all through technology")}
 //           <span className="text-4xl ml-2">"</span>
