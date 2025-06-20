@@ -15,81 +15,6 @@ import {
 
 import { useTranslation } from "react-i18next";
 
-const servicesData = [
-  {
-    name: "AI Legal Matchmaking",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <Search color="white" size={30} />
-    </div>,
-    description: "Find the right lawyer based on your case needs and preferences",
-    ctaText: "Find a Lawyer",
-    link: "#find-lawyer",
-  },
-  {
-    name: "Virtual Consultations",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <MessagesSquare color="white" size={30} />
-    </div>,
-    description: "Connect with legal professionals through secure video conferencing",
-    ctaText: "Schedule Consultation",
-    link: "#consultations",
-  },
-  {
-    name: "Document Management",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <FileText color="white" size={30} />
-    </div>,
-    description: "Securely upload, store, and share legal documents",
-    ctaText: "Manage Documents",
-    link: "#documents",
-  },
-  {
-    name: "Case Tracking",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <ClipboardList color="white" size={30} />
-    </div>,
-    description: "Monitor your case progress and receive real-time updates",
-    ctaText: "Track Your Case",
-    link: "#case-tracking",
-  },
-  {
-    name: "Legal Resources",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <BookOpen color="white" size={30} />
-    </div>,
-    description: "Access our library of legal articles, FAQs, and templates",
-    ctaText: "Browse Resources",
-    link: "#resources",
-  },
-  {
-    name: "Legal Advisory",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <Scale color="white" size={30} />
-    </div>,
-    description: "Get professional legal advice tailored to your situation",
-    ctaText: "Get Advice",
-    link: "#advisory",
-  },
-  {
-    name: "Client Feedback",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <AlertCircle color="white" size={30} />
-    </div>,
-    description: "Rate your experience and view advocate ratings",
-    ctaText: "View Ratings",
-    link: "#feedback",
-  },
-  {
-    name: "Community Support",
-    icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
-      <Users color="white" size={30} />
-    </div>,
-    description: "Connect with others facing similar legal challenges",
-    ctaText: "Join Community",
-    link: "#community",
-  },
-];
-
 const LegalServices = () => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
@@ -97,6 +22,82 @@ const LegalServices = () => {
   const [isMobile, setIsMobile] = useState(false);
   const autoScrollTimerRef = useRef(null);
   const servicesPerPage = isMobile ? 1 : 4;
+  
+  // Move servicesData inside component to access t function
+  const servicesData = [
+    {
+      name: "aiLegalMatchmaking",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <Search color="white" size={30} />
+      </div>,
+      description: "findRightLawyerDescription",
+      ctaText: "findLawyer",
+      link: "#find-lawyer",
+    },
+    {
+      name: "virtualConsultations",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <MessagesSquare color="white" size={30} />
+      </div>,
+      description: "connectLegalProfessionalsDescription",
+      ctaText: "scheduleConsultation",
+      link: "#consultations",
+    },
+    {
+      name: "documentManagement",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <FileText color="white" size={30} />
+      </div>,
+      description: "secureDocumentStorageDescription",
+      ctaText: "manageDocuments",
+      link: "#documents",
+    },
+    {
+      name: "caseTracking",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <ClipboardList color="white" size={30} />
+      </div>,
+      description: "monitorCaseProgressDescription",
+      ctaText: "trackCase",
+      link: "#case-tracking",
+    },
+    {
+      name: "legalResources",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <BookOpen color="white" size={30} />
+      </div>,
+      description: "accessLegalLibraryDescription",
+      ctaText: "browseResources",
+      link: "#resources",
+    },
+    {
+      name: "legalAdvisory",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <Scale color="white" size={30} />
+      </div>,
+      description: "professionalLegalAdviceDescription",
+      ctaText: "getAdvice",
+      link: "#advisory",
+    },
+    {
+      name: "clientFeedback",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <AlertCircle color="white" size={30} />
+      </div>,
+      description: "rateExperienceDescription",
+      ctaText: "viewRatings",
+      link: "#feedback",
+    },
+    {
+      name: "communitySupport",
+      icon: <div className="rounded-full bg-orange-700 p-6 w-20 h-20 flex items-center justify-center">
+        <Users color="white" size={30} />
+      </div>,
+      description: "connectWithOthersDescription",
+      ctaText: "joinCommunity",
+      link: "#community",
+    },
+  ];
   
   const totalPages = Math.ceil(servicesData.length / servicesPerPage);
 
@@ -180,10 +181,10 @@ const LegalServices = () => {
         <div className="container mx-auto px-4 relative">
           <div className="pb-10 text-center">
             <h1 className="text-4xl font-bold mb-3">
-              {t("Bridge to Legal Services")}
+              {t("bridgeToLegalServices")}
             </h1>
             <p className="text-gray-300 text-lg max-w-3xl mx-auto">
-              {t("Comprehensive legal support through innovative technology and professional expertise")}
+              {t("comprehensiveLegalSupportDescription")}
             </p>
           </div>
 
@@ -193,7 +194,7 @@ const LegalServices = () => {
               <button 
                 onClick={handlePrevPage}
                 className="absolute left-0 top-1/2 -translate-y-1/2 md:flex hidden items-center justify-center w-10 h-10 rounded-full bg-orange-800 bg-opacity-50 hover:bg-opacity-80 transition-all z-10"
-                aria-label="Previous services"
+                aria-label={t("previousServices")}
               >
                 <ChevronLeft size={24} color="white" />
               </button>
@@ -201,7 +202,7 @@ const LegalServices = () => {
               <button 
                 onClick={handleNextPage}
                 className="absolute right-0 top-1/2 -translate-y-1/2 md:flex hidden items-center justify-center w-10 h-10 rounded-full bg-orange-800 bg-opacity-50 hover:bg-opacity-80 transition-all z-10"
-                aria-label="Next services"
+                aria-label={t("nextServices")}
               >
                 <ChevronRight size={24} color="white" />
               </button>
@@ -241,7 +242,7 @@ const LegalServices = () => {
                   className={`w-3 h-3 rounded-full transition-all ${
                     currentPage === index + 1 ? 'bg-orange-500 w-6' : 'bg-gray-500'
                   }`}
-                  aria-label={`Go to page ${index + 1}`}
+                  aria-label={t("goToPage", { page: index + 1 })}
                   aria-current={currentPage === index + 1 ? 'true' : 'false'}
                 />
               ))}

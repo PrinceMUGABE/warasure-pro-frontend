@@ -1533,7 +1533,7 @@ function Admin_Manage_clients() {
                 className="bg-gray-700 hover:bg-gray-600 text-white py-2 px-4 rounded-md flex items-center transition duration-200"
               >
                 <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                {t("export")}
+                Export
               </button>
               
               {downloadMenuVisible && (

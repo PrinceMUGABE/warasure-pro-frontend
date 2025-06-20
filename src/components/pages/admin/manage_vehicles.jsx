@@ -559,7 +559,7 @@ function Specializations() {
                     className="py-2 bg-indigo-600 px-4 rounded-lg text-white flex items-center justify-center hover:bg-indigo-700 transition duration-200 w-full"
                   >
                     <FontAwesomeIcon icon={faFilter} className="mr-2" />
-                    {t("filters")}
+                    Filters
                   </button>
                   {filterMenuVisible && (
                     <div className="absolute right-0 mt-2 bg-gray-800 text-gray-200 shadow-lg rounded-lg p-4 z-10 border border-gray-700 w-64">
@@ -694,7 +694,7 @@ function Specializations() {
                     className="py-2 bg-orange-600 px-4 rounded-lg text-white flex items-center justify-center hover:bg-orange-700 transition duration-200 w-full"
                   >
                     <FontAwesomeIcon icon={faDownload} className="mr-2" />
-                    {t("export")}
+                    Export
                   </button>
                   {downloadMenuVisible && (
                     <div className="absolute right-0 mt-2 bg-gray-800 text-gray-200 shadow-lg rounded-lg p-2 z-10 border border-gray-700 w-32">

@@ -42,9 +42,9 @@ const Footer = () => {
                 onChange={(e) => changeLanguage(e.target.value)}
                 className="bg-transparent text-gray-300 focus:outline-none"
               >
-                <option value="en">English</option>
-                <option value="fr">Français</option>
-                <option value="rw">Kinyarwanda</option>
+                <option value="en">{t('english')}</option>
+                <option value="fr">{t('french')}</option>
+                <option value="rw">{t('kinyarwanda')}</option>
               </select>
             </div>
           </div>
@@ -57,12 +57,12 @@ const Footer = () => {
               <div className="mb-2">
                 <img 
                   src={logoImg} 
-                  alt="Legal Bridge" 
+                  alt={t('legalBridgeAlt')} 
                   className="h-16"
                 />
-                <p className="text-gray-300 text-sm mt-1">{t('slogan')}</p>
+                <p className="text-gray-300 text-sm mt-1">{t('companySlogan')}</p>
               </div>
-              <p className="text-gray-300 text-sm my-2">{t('description')}</p>
+              <p className="text-gray-300 text-sm my-2">{t('companyDescription')}</p>
               
               <div className="flex items-center mt-4">
                 <div className="mr-2">
@@ -84,10 +84,10 @@ const Footer = () => {
               
               {/* Social Media */}
               <div className="flex space-x-4 mt-6">
-                <a href="#" className="text-gray-300 hover:text-orange-400 transition-colors">
+                <a href="#" className="text-gray-300 hover:text-orange-400 transition-colors" aria-label={t('youtubeLabel')}>
                   <Youtube size={24} />
                 </a>
-                <a href="#" className="text-gray-300 hover:text-orange-400 transition-colors">
+                <a href="#" className="text-gray-300 hover:text-orange-400 transition-colors" aria-label={t('linkedinLabel')}>
                   <Linkedin size={24} />
                 </a>
               </div>
@@ -101,7 +101,7 @@ const Footer = () => {
               <li>
                 <a href="#find-lawyer" className="text-gray-300 hover:text-orange-400 text-sm flex items-center transition-colors">
                   <Search className="mr-2 h-4 w-4" />
-                  {t('aiMatchmaking')}
+                  {t('aiLegalMatchmaking')}
                 </a>
               </li>
               <li>
@@ -155,9 +155,9 @@ const Footer = () => {
           <div className="mb-6 md:mb-0">
             <h3 className="text-xl font-bold mb-4">{t('latestUpdates')}</h3>
             <ul className="space-y-4">
-              <li><a href="#" className="text-gray-300 hover:text-orange-400 text-sm transition-colors">{t('update1')}</a></li>
-              <li><a href="#" className="text-gray-300 hover:text-orange-400 text-sm transition-colors">{t('update2')}</a></li>
-              <li><a href="#" className="text-gray-300 hover:text-orange-400 text-sm transition-colors">{t('update3')}</a></li>
+              <li><a href="#" className="text-gray-300 hover:text-orange-400 text-sm transition-colors">{t('legalTechAdvancementsUpdate')}</a></li>
+              <li><a href="#" className="text-gray-300 hover:text-orange-400 text-sm transition-colors">{t('newLawChangesUpdate')}</a></li>
+              <li><a href="#" className="text-gray-300 hover:text-orange-400 text-sm transition-colors">{t('clientSuccessStoriesUpdate')}</a></li>
             </ul>
             
             {/* Certification Badge */}
@@ -165,7 +165,7 @@ const Footer = () => {
               <div className="rounded-full bg-orange-700 p-3 flex items-center justify-center">
                 <AlertCircle className="text-white h-6 w-6" />
               </div>
-              <span className="ml-2 text-sm text-gray-300">{t('certifiedText')}</span>
+              <span className="ml-2 text-sm text-gray-300">{t('certifiedLegalProfessionals')}</span>
             </div>
           </div>
         </div>
@@ -174,7 +174,7 @@ const Footer = () => {
       {/* Copyright Section */}
       <div className="container mx-auto px-4 mt-8 pt-4 border-t border-gray-700 flex flex-col md:flex-row justify-between items-center">
         <div>
-          <p className="text-sm text-gray-300">{t('copyright')}{new Date().getFullYear()}</p>
+          <p className="text-sm text-gray-300">{t('copyrightText', { year: new Date().getFullYear() })}</p>
         </div>
         <div className="flex items-center mt-4 md:mt-0">
           <a href="#" className="text-sm mr-4 text-gray-300 hover:text-orange-400 transition-colors">{t('termsOfService')}</a>
@@ -187,7 +187,7 @@ const Footer = () => {
           <a 
             href="#top" 
             className="bg-orange-700 hover:bg-orange-600 rounded-full p-2 flex items-center justify-center transition-colors" 
-            aria-label="Back to top"
+            aria-label={t('backToTop')}
           >
             <ChevronUp size={16} />
           </a>
