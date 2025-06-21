@@ -102,6 +102,7 @@ function Customer_Manage_Cases() {
   const LAWYER_URL = "http://127.0.0.1:8000/lawyer/";
   const SPECIALIZATION_URL = "http://127.0.0.1:8000/specialization/";
   const token = localStorage.getItem("token");
+  const CHAT_URL = "http://127.0.0.1:8000/chat/";
 
   useEffect(() => {
     const storedUserData = localStorage.getItem("userData");
@@ -331,7 +332,9 @@ function Customer_Manage_Cases() {
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-lg p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-red-800">{t("caseManagement.caseDetails")}</h2>
+            <h2 className="text-xl font-bold text-red-800">
+              {t("caseManagement.caseDetails")}
+            </h2>
             <button
               onClick={() => setIsViewModalOpen(false)}
               className="text-gray-600 hover:text-gray-900"
@@ -341,27 +344,37 @@ function Customer_Manage_Cases() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="font-semibold text-red-800">{t("caseManagement.caseNumber")}</p>
+              <p className="font-semibold text-red-800">
+                {t("caseManagement.caseNumber")}
+              </p>
               <p className="font-medium text-gray-800">
                 {selectedCase.case_number}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">{t("caseManagement.title")}</p>
+              <p className="font-semibold text-red-800">
+                {t("caseManagement.title")}
+              </p>
               <p className="text-gray-800">{selectedCase.title}</p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">{t("caseManagement.status")}</p>
+              <p className="font-semibold text-red-800">
+                {t("caseManagement.status")}
+              </p>
               <p className="uppercase text-gray-800">{selectedCase.status}</p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">{t("caseManagement.created At")}</p>
+              <p className="font-semibold text-red-800">
+                {t("caseManagement.created At")}
+              </p>
               <p className="text-gray-800">
                 {new Date(selectedCase.created_at).toLocaleDateString()}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">{t("caseManagement.client")}</p>
+              <p className="font-semibold text-red-800">
+                {t("caseManagement.client")}
+              </p>
               <p className="text-gray-800">
                 {selectedCase.client
                   ? `${selectedCase.client.first_name} ${selectedCase.client.last_name}`
@@ -369,7 +382,9 @@ function Customer_Manage_Cases() {
               </p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">{t("caseManagement.lawyer")}</p>
+              <p className="font-semibold text-red-800">
+                {t("caseManagement.lawyer")}
+              </p>
               <p className="text-gray-800">
                 {selectedCase.lawyer
                   ? `${selectedCase.lawyer.first_name} ${selectedCase.lawyer.last_name}`
@@ -377,7 +392,9 @@ function Customer_Manage_Cases() {
               </p>
             </div>
             <div>
-              <p className="font-semibold text-red-800">{t("caseManagement.specialization")}</p>
+              <p className="font-semibold text-red-800">
+                {t("caseManagement.specialization")}
+              </p>
               <p className="text-gray-800">
                 {selectedCase.specialization
                   ? selectedCase.specialization.name
@@ -386,7 +403,9 @@ function Customer_Manage_Cases() {
             </div>
           </div>
           <div className="mt-4">
-            <p className="font-semibold text-red-800">{t("caseManagement.description")}</p>
+            <p className="font-semibold text-red-800">
+              {t("caseManagement.description")}
+            </p>
             <p className="text-gray-800 mt-1 bg-gray-100 p-2 rounded">
               {selectedCase.description}
             </p>
@@ -411,12 +430,24 @@ function Customer_Manage_Cases() {
       <table className="w-full" id="case-table">
         <thead className="bg-gray-800">
           <tr>
-            <th className="p-3 text-left text-gray-300">{t('caseManagement.caseNumber')}</th>
-            <th className="p-3 text-left text-gray-300">{t('caseManagement.title')}</th>
-            <th className="p-3 text-left text-gray-300">{t('caseManagement.lawyer')}</th>
-            <th className="p-3 text-left text-gray-300">{t('caseManagement.status')}</th>
-            <th className="p-3 text-left text-gray-300">{t('caseManagement.createdAt')}</th>
-            <th className="p-3 text-left text-gray-300">{t('caseManagement.actions')}</th>
+            <th className="p-3 text-left text-gray-300">
+              {t("caseManagement.caseNumber")}
+            </th>
+            <th className="p-3 text-left text-gray-300">
+              {t("caseManagement.title")}
+            </th>
+            <th className="p-3 text-left text-gray-300">
+              {t("caseManagement.lawyer")}
+            </th>
+            <th className="p-3 text-left text-gray-300">
+              {t("caseManagement.status")}
+            </th>
+            <th className="p-3 text-left text-gray-300">
+              {t("caseManagement.createdAt")}
+            </th>
+            <th className="p-3 text-left text-gray-300">
+              {t("caseManagement.actions")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -470,19 +501,57 @@ function Customer_Manage_Cases() {
                   >
                     <FontAwesomeIcon icon={faEdit} />
                   </button>
-                  {/* <button
-                    onClick={() => handleDelete(caseItem.id)}
-                    className="text-red-500 hover:text-red-700"
+
+                  <button
+                    onClick={async () => {
+                      try {
+                        // First check if the case has a chat room
+                        if (!caseItem.chat_room || !caseItem.chat_room.id) {
+                          // If not, create a new chat room using the correct endpoint
+                          const response = await axios.post(
+                            `${CHAT_URL}rooms/create/${caseItem.id}/`,
+                            {}, // Empty body since we're just passing case_id in URL
+                            { headers: { Authorization: `Bearer ${token}` } }
+                          );
+
+                          if (response.data && response.data.id) {
+                            navigate(`/customer/chat/${response.data.id}`, {
+                              state: {
+                                caseId: caseItem.id,
+                                caseTitle: caseItem.title,
+                              },
+                            });
+                          } else {
+                            throw new Error("Failed to create chat room");
+                          }
+                        } else {
+                          // If chat room exists, navigate to it
+                          navigate(`/customer/chat/${caseItem.chat_room.id}`, {
+                            state: {
+                              caseId: caseItem.id,
+                              caseTitle: caseItem.title,
+                            },
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Error accessing chat room:", error);
+                        setMessage(
+                          "Failed to access chat room. Please try again."
+                        );
+                        setMessageType("error");
+                      }
+                    }}
+                    className="text-blue-500 hover:text-blue-700"
                   >
-                    <FontAwesomeIcon icon={faTrash} />
-                  </button> */}
+                    Send message
+                  </button>
                 </td>
               </tr>
             ))
           ) : (
             <tr>
               <td colSpan="7" className="p-4 text-center text-gray-400">
-                {t('No cases found')}
+                {t("No cases found")}
               </td>
             </tr>
           )}
@@ -492,7 +561,7 @@ function Customer_Manage_Cases() {
       {/* Pagination */}
       <div className="flex justify-between items-center p-4 bg-gray-800">
         <div className="flex items-center space-x-2">
-          <span className="text-gray-300">{t('Items per page')}:</span>
+          <span className="text-gray-300">{t("Items per page")}:</span>
           <select
             value={casesPerPage}
             onChange={(e) => setCasesPerPage(Number(e.target.value))}
@@ -514,7 +583,7 @@ function Customer_Manage_Cases() {
             <FontAwesomeIcon icon={faChevronLeft} />
           </button>
           <span className="text-gray-300">
-            {t('Page')} {currentPage} of {totalPages || 1}
+            {t("Page")} {currentPage} of {totalPages || 1}
           </span>
           <button
             onClick={() =>
@@ -600,7 +669,7 @@ function Customer_Manage_Cases() {
 
         <div className="bg-gray-900 p-6 rounded-lg border border-gray-800">
           <h3 className="text-lg font-semibold mb-4 text-gray-300">
-            {t('Top Specializations')}
+            {t("Top Specializations")}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -677,7 +746,7 @@ function Customer_Manage_Cases() {
         <div className="space-y-4">
           {/* Status Filter */}
           <div>
-            <label className="block text-gray-300 mb-2">{t('Status')}</label>
+            <label className="block text-gray-300 mb-2">{t("Status")}</label>
             <select
               value={filters.status}
               onChange={(e) =>
@@ -685,18 +754,18 @@ function Customer_Manage_Cases() {
               }
               className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
             >
-              <option value="">{t('All Statuses')}</option>
-              <option value="pending">{t('Pending')}</option>
-              <option value="assigned">{t('Assigned')}</option>
-              <option value="in_progress">{t('In Progress')}</option>
-              <option value="completed">{t('Completed')}</option>
-              <option value="rejected">{t('Rejected')}</option>
+              <option value="">{t("All Statuses")}</option>
+              <option value="pending">{t("Pending")}</option>
+              <option value="assigned">{t("Assigned")}</option>
+              <option value="in_progress">{t("In Progress")}</option>
+              <option value="completed">{t("Completed")}</option>
+              <option value="rejected">{t("Rejected")}</option>
             </select>
           </div>
 
           {/* Client Filter */}
           <div>
-            <label className="block text-gray-300 mb-2">{t('Client')}</label>
+            <label className="block text-gray-300 mb-2">{t("Client")}</label>
             <select
               value={filters.client}
               onChange={(e) =>
@@ -715,7 +784,7 @@ function Customer_Manage_Cases() {
 
           {/* Lawyer Filter */}
           <div>
-            <label className="block text-gray-300 mb-2">{t('Lawyer')}</label>
+            <label className="block text-gray-300 mb-2">{t("Lawyer")}</label>
             <select
               value={filters.lawyer}
               onChange={(e) =>
@@ -723,7 +792,7 @@ function Customer_Manage_Cases() {
               }
               className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
             >
-              <option value="">{t('All Lawyers')}</option>
+              <option value="">{t("All Lawyers")}</option>
               {lawyersData.map((lawyer) => (
                 <option key={lawyer.id} value={lawyer.id}>
                   {lawyer.first_name} {lawyer.last_name}
@@ -734,7 +803,9 @@ function Customer_Manage_Cases() {
 
           {/* Specialization Filter */}
           <div>
-            <label className="block text-gray-300 mb-2">{t('Specialization')}</label>
+            <label className="block text-gray-300 mb-2">
+              {t("Specialization")}
+            </label>
             <select
               value={filters.specialization}
               onChange={(e) =>
@@ -742,7 +813,7 @@ function Customer_Manage_Cases() {
               }
               className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
             >
-              <option value="">{t('All Specializations')}</option>
+              <option value="">{t("All Specializations")}</option>
               {specializations.map((spec) => (
                 <option key={spec.id} value={spec.id}>
                   {spec.name}
@@ -766,13 +837,13 @@ function Customer_Manage_Cases() {
             }}
             className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
           >
-            {t('Reset')}
+            {t("Reset")}
           </button>
           <button
             onClick={() => setIsFilterModalOpen(false)}
             className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
           >
-            {t('Apply')}
+            {t("Apply")}
           </button>
         </div>
       </div>
@@ -800,13 +871,13 @@ function Customer_Manage_Cases() {
               {/* Basic Information Section */}
               <div className="col-span-2">
                 <h3 className="text-lg font-semibold text-red-700 mb-2">
-                  {t('Basic Information')}
+                  {t("Basic Information")}
                 </h3>
               </div>
 
               <div className="col-span-2">
                 <label className="block text-gray-700 text-sm font-bold mb-2">
-                  {t('Title *')}
+                  {t("Title *")}
                 </label>
                 <input
                   type="text"
@@ -819,7 +890,7 @@ function Customer_Manage_Cases() {
 
               <div className="col-span-2">
                 <label className="block text-gray-700 text-sm font-bold mb-2">
-                  {t('Description *')}
+                  {t("Description *")}
                 </label>
                 <textarea
                   name="description"
@@ -833,14 +904,14 @@ function Customer_Manage_Cases() {
               {/* Client and Lawyer Assignment */}
               <div className="col-span-2">
                 <h3 className="text-lg font-semibold text-red-700 mb-2 mt-4">
-                  {t('Assignment')}
+                  {t("Assignment")}
                 </h3>
               </div>
 
               {/* Specialization and Status */}
               <div>
                 <label className="block text-gray-700 text-sm font-bold mb-2">
-                  {t('Specialization *')}
+                  {t("Specialization *")}
                 </label>
                 <select
                   name="specialization"
@@ -849,7 +920,7 @@ function Customer_Manage_Cases() {
                   onChange={handleSpecializationChange}
                   required
                 >
-                  <option value="">{t('Select Specialization')}</option>
+                  <option value="">{t("Select Specialization")}</option>
                   {specializations.map((spec) => (
                     <option key={spec.id} value={spec.id}>
                       {spec.name}
@@ -860,7 +931,7 @@ function Customer_Manage_Cases() {
 
               <div>
                 <label className="block text-gray-700 text-sm font-bold mb-2">
-                  {t('Status *')}
+                  {t("Status *")}
                 </label>
                 <select
                   name="status"
@@ -868,14 +939,14 @@ function Customer_Manage_Cases() {
                   defaultValue={currentCase?.status || "pending"}
                   required
                 >
-                  <option value="completed">{t('Completed')}</option>
+                  <option value="completed">{t("Completed")}</option>
                 </select>
               </div>
 
               {/* Attachment */}
               <div className="col-span-2">
                 <label className="block text-gray-700 text-sm font-bold mb-2">
-                  {t('Attachment')}
+                  {t("Attachment")}
                 </label>
                 <input
                   type="file"
@@ -891,7 +962,7 @@ function Customer_Manage_Cases() {
                       rel="noopener noreferrer"
                       className="text-blue-600 hover:underline"
                     >
-                      {t('View current attachment')}
+                      {t("View current attachment")}
                     </a>
                   </div>
                 )}
@@ -904,7 +975,7 @@ function Customer_Manage_Cases() {
                 onClick={() => setIsModalOpen(false)}
                 className="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
               >
-                {t('Cancel')}
+                {t("Cancel")}
               </button>
               <button
                 type="submit"
@@ -917,10 +988,10 @@ function Customer_Manage_Cases() {
                       icon={faSpinner}
                       className="animate-spin mr-2"
                     />
-                    {t('Saving...')}
+                    {t("Saving...")}
                   </>
                 ) : (
-                  ("Save")
+                  "Save"
                 )}
               </button>
             </div>
@@ -1000,7 +1071,7 @@ function Customer_Manage_Cases() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm (t("Are you sure you want to delete this case?"))) {
+    if (!window.confirm(t("Are you sure you want to delete this case?"))) {
       return;
     }
 

@@ -63,7 +63,7 @@ const Login = () => {
   const checkClientRegistration = async (token) => {
     try {
       const response = await axios.get(
-        "http://127.0.0.1:8000/client/user/",
+        "http://127.0.0.1:8000/client/my-profile/",
         { headers: { 
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`
@@ -74,7 +74,7 @@ const Login = () => {
       if (response.data && response.data.message === "You don't have client profile") {
         return false;
       }
-      
+      console.log("Client registration data:", response.data);
       // If we get client data (response is an array of clients), then the user is registered
       return true;
     } catch (error) {
@@ -135,6 +135,7 @@ const Login = () => {
             setIsLoading(false);
             
             if (isClient) {
+              
               navigate("/customer");
             } else {
               navigate("/registration");
@@ -169,9 +170,9 @@ const Login = () => {
         style={{ backgroundImage: `url(${loginImage})` }}
       ></div>
 
-      <div className="container mx-auto max-w-md z-10">
+      <div className="container mx-auto w-full max-w-sm sm:max-w-md lg:max-w-lg xl:max-w-xl 2xl:max-w-2xl z-10">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-white mb-2">
+          <h2 className="text-3xl lg:text-4xl xl:text-5xl font-bold text-white mb-2">
             {t("welcomeBack")}
           </h2>
           {/* <p className="text-gray-300 max-w-md mx-auto">
@@ -180,32 +181,32 @@ const Login = () => {
         </div>
 
         <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-orange-600 text-white">
-            <h3 className="text-xl font-semibold">{t("accountLogin")}</h3>
-            <p className="text-gray-100 mt-1">{t("enterCredentials")}</p>
+          <div className="p-6 lg:p-8 xl:p-10 bg-orange-600 text-white">
+            <h3 className="text-xl lg:text-2xl xl:text-3xl font-semibold">{t("accountLogin")}</h3>
+            <p className="text-gray-100 mt-1 lg:text-lg xl:text-xl">{t("enterCredentials")}</p>
           </div>
 
-          <form className="p-6" onSubmit={handleLogin}>
+          <form className="p-6 lg:p-8 xl:p-10" onSubmit={handleLogin}>
             {error && (
-              <div className="mb-5 p-3 rounded bg-orange-900 text-orange-100">
+              <div className="mb-5 p-3 lg:p-4 xl:p-5 rounded bg-orange-900 text-orange-100 lg:text-lg xl:text-xl">
                 {error}
               </div>
             )}
 
             {/* Toggle between Phone and Email */}
-            <div className="mb-4 flex justify-between items-center">
-              <label className="block text-gray-300 mb-2 font-medium">{t("loginWith")}</label>
+            <div className="mb-4 lg:mb-6 xl:mb-8 flex justify-between items-center">
+              <label className="block text-gray-300 mb-2 font-medium lg:text-lg xl:text-xl">{t("loginWith")}</label>
               <div className="flex gap-4">
                 <button
                   type="button"
-                  className={`px-4 py-2 rounded-md ${isPhoneLogin ? "bg-orange-600" : "bg-gray-700"}`}
+                  className={`px-4 py-2 lg:px-6 lg:py-3 xl:px-8 xl:py-4 rounded-md lg:text-lg xl:text-xl ${isPhoneLogin ? "bg-orange-600" : "bg-gray-700"}`}
                   onClick={() => setIsPhoneLogin(true)}
                 >
                   {t("phone")}
                 </button>
                 <button
                   type="button"
-                  className={`px-4 py-2 rounded-md ${!isPhoneLogin ? "bg-orange-600" : "bg-gray-700"}`}
+                  className={`px-4 py-2 lg:px-6 lg:py-3 xl:px-8 xl:py-4 rounded-md lg:text-lg xl:text-xl ${!isPhoneLogin ? "bg-orange-600" : "bg-gray-700"}`}
                   onClick={() => setIsPhoneLogin(false)}
                 >
                   {t("email")}
@@ -213,16 +214,16 @@ const Login = () => {
               </div>
             </div>
 
-            <div className="mb-4">
+            <div className="mb-4 lg:mb-6 xl:mb-8">
               {/* Dynamic label based on login method */}
-              <label className="block text-gray-300 mb-2 font-medium">
+              <label className="block text-gray-300 mb-2 font-medium lg:text-lg xl:text-xl">
                 {isPhoneLogin ? t("phone") : t("email")}
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <div className="absolute inset-y-0 left-0 pl-3 lg:pl-4 xl:pl-5 flex items-center pointer-events-none">
                   {isPhoneLogin ? 
-                    <Phone className="h-5 w-5 text-gray-400" /> : 
-                    <Mail className="h-5 w-5 text-gray-400" />
+                    <Phone className="h-5 w-5 lg:h-6 lg:w-6 xl:h-7 xl:w-7 text-gray-400" /> : 
+                    <Mail className="h-5 w-5 lg:h-6 lg:w-6 xl:h-7 xl:w-7 text-gray-400" />
                   }
                 </div>
                 <input
@@ -232,25 +233,25 @@ const Login = () => {
                   value={identifier}
                   onChange={handleIdentifierChange}
                   placeholder={isPhoneLogin ? t("phonePlaceholder") : t("emailPlaceholder")}
-                  className="w-full p-3 pl-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
+                  className="w-full p-3 lg:p-4 xl:p-5 pl-10 lg:pl-14 xl:pl-16 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600 lg:text-lg xl:text-xl"
                   required
                 />
               </div>
             </div>
 
-            <div className="mb-3">
+            <div className="mb-3 lg:mb-4 xl:mb-6">
               <div className="flex justify-between items-center mb-2">
-                <label className="block text-gray-300 font-medium">{t("password")}</label>
+                <label className="block text-gray-300 font-medium lg:text-lg xl:text-xl">{t("password")}</label>
                 <Link
                   to="/passwordreset"
-                  className="text-sm text-orange-400 hover:text-orange-300"
+                  className="text-sm lg:text-base xl:text-lg text-orange-400 hover:text-orange-300"
                 >
                   {t("forgotPassword")}
                 </Link>
               </div>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+                <div className="absolute inset-y-0 left-0 pl-3 lg:pl-4 xl:pl-5 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 lg:h-6 lg:w-6 xl:h-7 xl:w-7 text-gray-400" />
                 </div>
                 <input
                   id="password"
@@ -259,17 +260,17 @@ const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t("passwordPlaceholder")}
-                  className="w-full p-3 pl-10 pr-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
+                  className="w-full p-3 lg:p-4 xl:p-5 pl-10 lg:pl-14 xl:pl-16 pr-10 lg:pr-14 xl:pr-16 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600 lg:text-lg xl:text-xl"
                   required
                 />
                 <div
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer"
+                  className="absolute inset-y-0 right-0 pr-3 lg:pr-4 xl:pr-5 flex items-center cursor-pointer"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400" />
+                    <EyeOff className="h-5 w-5 lg:h-6 lg:w-6 xl:h-7 xl:w-7 text-gray-400" />
                   ) : (
-                    <Eye className="h-5 w-5 text-gray-400" />
+                    <Eye className="h-5 w-5 lg:h-6 lg:w-6 xl:h-7 xl:w-7 text-gray-400" />
                   )}
                 </div>
               </div>
@@ -278,10 +279,10 @@ const Login = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full p-3 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6"
+              className="w-full p-3 lg:p-4 xl:p-5 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6 lg:mt-8 xl:mt-10 lg:text-lg xl:text-xl"
             >
               {isLoading ? (
-                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg className="animate-spin h-5 w-5 lg:h-6 lg:w-6 xl:h-7 xl:w-7 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
@@ -290,8 +291,8 @@ const Login = () => {
               )}
             </button>
 
-            <div className="mt-5 text-center">
-              <p className="text-gray-400">
+            <div className="mt-5 lg:mt-6 xl:mt-8 text-center">
+              <p className="text-gray-400 lg:text-lg xl:text-xl">
                 {t("noAccount")}{" "}
                 <Link to="/signup" className="text-orange-400 hover:text-orange-300">
                   {t("signUpNow")}
@@ -299,12 +300,12 @@ const Login = () => {
               </p>
             </div>
 
-            <div className="mt-5 text-center">
+            <div className="mt-5 lg:mt-6 xl:mt-8 text-center">
               <Link
                 to="/"
-                className="text-gray-400 hover:text-white flex items-center justify-center gap-1"
+                className="text-gray-400 hover:text-white flex items-center justify-center gap-1 lg:text-lg xl:text-xl"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 lg:h-5 lg:w-5 xl:h-6 xl:w-6" />
                 {t("backToHome")}
               </Link>
             </div>

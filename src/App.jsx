@@ -52,6 +52,7 @@ import Lawyer_Manage_clients from "./components/pages/driver/manageClients.jsx";
 import Customer_Access_Lawyers from "./components/pages/customer/Home.jsx";
 import Client_Register_Page from "./components/pages/customer/registrationPage.jsx";
 import Customer_Manage_Cases from "./components/pages/customer/manageCases.jsx";
+import ClientChatPage from "./components/pages/customer/case_chat_page.jsx";
 
 
 
@@ -116,6 +117,8 @@ const App = () => {
             <Route path="/customer/feedbacks" element={<Customer_Manage_Feedbacks />} />
 
             <Route path="/customer/profile" element={<UserProfile />} />
+        
+            <Route path="/customer/chat/:chatRoomId" element={<ClientChatPage />} />
 
             <Route path="/customer/relocations" element={<Customer_Manage_Relocations />} />
      
