@@ -534,11 +534,46 @@ function Customer_Manage_Cases() {
                           });
                         }
                       } catch (error) {
-                        console.error("Error accessing chat room:", error);
-                        setMessage(
-                          "Failed to access chat room. Please try again."
-                        );
-                        setMessageType("error");
+                        if (
+                          error.response?.status === 400 &&
+                          error.response?.data?.error ===
+                            "Chat room already exists for this case"
+                        ) {
+                          // If the error is because chat room exists, try to get the existing chat room
+                          try {
+                            const chatRoomRes = await axios.get(
+                              `${CHAT_URL}rooms/case/${caseItem.id}/`,
+                              { headers: { Authorization: `Bearer ${token}` } }
+                            );
+
+                            if (chatRoomRes.data && chatRoomRes.data.id) {
+                              navigate(
+                                `/customer/chat/${chatRoomRes.data.id}`,
+                                {
+                                  state: {
+                                    caseId: caseItem.id,
+                                    caseTitle: caseItem.title,
+                                  },
+                                }
+                              );
+                            }
+                          } catch (fetchError) {
+                            console.error(
+                              "Error fetching existing chat room:",
+                              fetchError
+                            );
+                            setMessage(
+                              "Failed to access chat room. Please try again."
+                            );
+                            setMessageType("error");
+                          }
+                        } else {
+                          console.error("Error accessing chat room:", error);
+                          setMessage(
+                            "Failed to access chat room. Please try again."
+                          );
+                          setMessageType("error");
+                        }
                       }
                     }}
                     className="text-blue-500 hover:text-blue-700"

@@ -94,13 +94,14 @@ function Driver_VehiclesDisplay() {
   const [filteredLawyers, setFilteredLawyers] = useState([]);
 
   const navigate = useNavigate();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   const BASE_URL = "http://127.0.0.1:8000/case/";
   const CLIENT_URL = "http://127.0.0.1:8000/client/";
   const LAWYER_URL = "http://127.0.0.1:8000/lawyer/";
   const SPECIALIZATION_URL = "http://127.0.0.1:8000/specialization/";
   const token = localStorage.getItem("token");
+  const CHAT_URL = "http://127.0.0.1:8000/chat/";
 
   useEffect(() => {
     const storedUserData = localStorage.getItem("userData");
@@ -144,18 +145,18 @@ function Driver_VehiclesDisplay() {
     }
   };
 
-//   const handleFetchLawyers = async () => {
-//     try {
-//       const res = await axios.get(`${LAWYER_URL}specializations/`, {
-//         headers: { Authorization: `Bearer ${token}` },
-//       });
-//       setLawyersData(res.data.data || []);
-//     } catch (err) {
-//       console.error("Error fetching lawyers:", err);
-//       setMessage("Error fetching lawyers. Please try again.");
-//       setMessageType("error");
-//     }
-//   };
+  //   const handleFetchLawyers = async () => {
+  //     try {
+  //       const res = await axios.get(`${LAWYER_URL}specializations/`, {
+  //         headers: { Authorization: `Bearer ${token}` },
+  //       });
+  //       setLawyersData(res.data.data || []);
+  //     } catch (err) {
+  //       console.error("Error fetching lawyers:", err);
+  //       setMessage("Error fetching lawyers. Please try again.");
+  //       setMessageType("error");
+  //     }
+  //   };
 
   const handleFetchSpecializations = async () => {
     try {
@@ -173,33 +174,41 @@ function Driver_VehiclesDisplay() {
   };
 
   // Modify the fetchLawyersBySpecialization function to include the current lawyer if needed
-const fetchLawyersBySpecialization = async (specializationId, currentLawyer = null) => {
-  if (!specializationId) {
-    return currentLawyer ? [currentLawyer] : [];
-  }
-  
-  try {
-    const res = await axios.get(`${LAWYER_URL}specialization/${specializationId}/`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    let lawyers = res.data.data || [];
-    
-    // If there's a current lawyer and they're not in the list, add them
-    if (currentLawyer) {
-      const lawyerExists = lawyers.some(lawyer => lawyer.id === currentLawyer.id);
-      if (!lawyerExists) {
-        lawyers = [currentLawyer, ...lawyers];
-      }
+  const fetchLawyersBySpecialization = async (
+    specializationId,
+    currentLawyer = null
+  ) => {
+    if (!specializationId) {
+      return currentLawyer ? [currentLawyer] : [];
     }
-    
-    return lawyers;
-  } catch (err) {
-    console.error("Error fetching lawyers by specialization:", err);
-    setMessage("Failed to load lawyers for this specialization.");
-    setMessageType("error");
-    return currentLawyer ? [currentLawyer] : [];
-  }
-};
+
+    try {
+      const res = await axios.get(
+        `${LAWYER_URL}specialization/${specializationId}/`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      let lawyers = res.data.data || [];
+
+      // If there's a current lawyer and they're not in the list, add them
+      if (currentLawyer) {
+        const lawyerExists = lawyers.some(
+          (lawyer) => lawyer.id === currentLawyer.id
+        );
+        if (!lawyerExists) {
+          lawyers = [currentLawyer, ...lawyers];
+        }
+      }
+
+      return lawyers;
+    } catch (err) {
+      console.error("Error fetching lawyers by specialization:", err);
+      setMessage("Failed to load lawyers for this specialization.");
+      setMessageType("error");
+      return currentLawyer ? [currentLawyer] : [];
+    }
+  };
 
   const [filters, setFilters] = useState({
     status: "",
@@ -303,11 +312,13 @@ const fetchLawyersBySpecialization = async (specializationId, currentLawyer = nu
   }, [filteredData, casesPerPage]);
 
   useEffect(() => {
-  if (currentCase && currentCase.specialization) {
-    fetchLawyersBySpecialization(currentCase.specialization.id, currentCase.lawyer)
-      .then(lawyers => setFilteredLawyers(lawyers));
-  }
-}, [currentCase]);
+    if (currentCase && currentCase.specialization) {
+      fetchLawyersBySpecialization(
+        currentCase.specialization.id,
+        currentCase.lawyer
+      ).then((lawyers) => setFilteredLawyers(lawyers));
+    }
+  }, [currentCase]);
 
   const renderSummaryCards = () => (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -477,6 +488,85 @@ const fetchLawyersBySpecialization = async (specializationId, currentLawyer = nu
                     className="text-blue-500 hover:text-blue-700"
                   >
                     <FontAwesomeIcon icon={faEdit} />
+                  </button>
+
+                  <button
+                    onClick={async () => {
+                      try {
+                        // First check if the case has a chat room
+                        if (!caseItem.chat_room || !caseItem.chat_room.id) {
+                          // If not, create a new chat room using the correct endpoint
+                          const response = await axios.post(
+                            `${CHAT_URL}rooms/create/${caseItem.id}/`,
+                            {}, // Empty body since we're just passing case_id in URL
+                            { headers: { Authorization: `Bearer ${token}` } }
+                          );
+
+                          if (response.data && response.data.id) {
+                            navigate(`/lawyer/chat/${response.data.id}`, {
+                              state: {
+                                caseId: caseItem.id,
+                                caseTitle: caseItem.title,
+                              },
+                            });
+                          } else {
+                            throw new Error("Failed to create chat room");
+                          }
+                        } else {
+                          // If chat room exists, navigate to it
+                          navigate(`/lawyer/chat/${caseItem.chat_room.id}`, {
+                            state: {
+                              caseId: caseItem.id,
+                              caseTitle: caseItem.title,
+                            },
+                          });
+                        }
+                      } catch (error) {
+                        if (
+                          error.response?.status === 400 &&
+                          error.response?.data?.error ===
+                            "Chat room already exists for this case"
+                        ) {
+                          // If the error is because chat room exists, try to get the existing chat room
+                          try {
+                            const chatRoomRes = await axios.get(
+                              `${CHAT_URL}rooms/case/${caseItem.id}/`,
+                              { headers: { Authorization: `Bearer ${token}` } }
+                            );
+
+                            if (chatRoomRes.data && chatRoomRes.data.id) {
+                              navigate(
+                                `/lawyer/chat/${chatRoomRes.data.id}`,
+                                {
+                                  state: {
+                                    caseId: caseItem.id,
+                                    caseTitle: caseItem.title,
+                                  },
+                                }
+                              );
+                            }
+                          } catch (fetchError) {
+                            console.error(
+                              "Error fetching existing chat room:",
+                              fetchError
+                            );
+                            setMessage(
+                              "Failed to access chat room. Please try again."
+                            );
+                            setMessageType("error");
+                          }
+                        } else {
+                          console.error("Error accessing chat room:", error);
+                          setMessage(
+                            "Failed to access chat room. Please try again."
+                          );
+                          setMessageType("error");
+                        }
+                      }
+                    }}
+                    className="text-blue-500 hover:text-blue-700"
+                  >
+                    Send message
                   </button>
                   {/* <button
                     onClick={() => handleDelete(caseItem.id)}
@@ -652,16 +742,19 @@ const fetchLawyersBySpecialization = async (specializationId, currentLawyer = nu
   };
 
   // Update the handleSpecializationChange function
-const handleSpecializationChange = async (e) => {
-  const specializationId = e.target.value;
-  const currentLawyer = currentCase?.lawyer || null;
-  if (specializationId) {
-    const lawyers = await fetchLawyersBySpecialization(specializationId, currentLawyer);
-    setFilteredLawyers(lawyers);
-  } else {
-    setFilteredLawyers(currentLawyer ? [currentLawyer] : []);
-  }
-};
+  const handleSpecializationChange = async (e) => {
+    const specializationId = e.target.value;
+    const currentLawyer = currentCase?.lawyer || null;
+    if (specializationId) {
+      const lawyers = await fetchLawyersBySpecialization(
+        specializationId,
+        currentLawyer
+      );
+      setFilteredLawyers(lawyers);
+    } else {
+      setFilteredLawyers(currentLawyer ? [currentLawyer] : []);
+    }
+  };
 
   const renderFilterModal = () => (
     <div
@@ -855,7 +948,8 @@ const handleSpecializationChange = async (e) => {
                   <option value="">Select Client</option>
                   {clientsData.map((client) => (
                     <option key={client.id} value={client.id}>
-                      {client.first_name} {client.last_name} - {client.user.phone_number}
+                      {client.first_name} {client.last_name} -{" "}
+                      {client.user.phone_number}
                     </option>
                   ))}
                 </select>
@@ -1287,7 +1381,5 @@ const handleSpecializationChange = async (e) => {
     </ErrorBoundary>
   );
 }
-
-
 
 export default Driver_VehiclesDisplay;

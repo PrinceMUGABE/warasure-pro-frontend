@@ -1,5 +1,4 @@
 /* eslint-disable no-unused-vars */
-/* eslint-disable react-hooks/exhaustive-deps */
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -16,22 +15,12 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
 import TimeAgo from "react-timeago";
-import { io } from "socket.io-client";
 
 const ClientChatPage = () => {
   const { chatRoomId } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const messagesEndRef = useRef(null);
-
-
-  useEffect(() => {
-    if (!chatRoomId) {
-      console.error("Chat room ID is required");
-      navigate("/customer/cases", { replace: true });
-      return;
-    }
-  }, [chatRoomId, navigate]);
 
   // State management
   const [messages, setMessages] = useState([]);
@@ -41,66 +30,156 @@ const ClientChatPage = () => {
   const [chatRoom, setChatRoom] = useState(null);
   const [otherUser, setOtherUser] = useState(null);
   const [typingStatus, setTypingStatus] = useState(null);
-  const [isTyping, setIsTyping] = useState(false);
   const [socket, setSocket] = useState(null);
   const [attachment, setAttachment] = useState(null);
   const [attachmentPreview, setAttachmentPreview] = useState(null);
   const [error, setError] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
 
   // Configuration
   const BASE_URL = "http://127.0.0.1:8000/chat/";
   const WS_URL = "ws://127.0.0.1:8000/ws/chat/";
   const token = localStorage.getItem("token");
-  const userData = JSON.parse(localStorage.getItem("userData"));
-  const currentUser = userData?.user;
 
-  // Scroll to bottom of messages
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  // Fetch chat room details and messages
+  // Initialize current user from localStorage
   useEffect(() => {
-  const fetchChatData = async () => {
-    if (!chatRoomId) {
-      console.error("Chat room ID is required");
-      navigate("/customer/cases", { replace: true });
+    const userData = localStorage.getItem("userData");
+    if (!userData) {
+      navigate("/login");
       return;
     }
 
     try {
+      const parsedData = JSON.parse(userData);
+      const user = parsedData.user || parsedData;
+
+      if (!user?.id) {
+        throw new Error("Invalid user data - missing user ID");
+      }
+
+      setCurrentUser({
+        id: user.id,
+        first_name: user.first_name || "",
+        last_name: user.last_name || "",
+        email: user.email || "",
+        role: user.role || "customer",
+      });
+    } catch (err) {
+      console.error("Error parsing user data:", err);
+      navigate("/login");
+    }
+  }, [navigate]);
+
+  // WebSocket connection management
+  useEffect(() => {
+    if (!chatRoomId || !currentUser) return;
+
+    const wsUrl = `ws://${window.location.host}/ws/chat/${chatRoomId}/`;
+    const ws = new WebSocket(`${wsUrl}?token=${token}`);
+
+    ws.onopen = () => {
+      console.log("WebSocket connected");
+      setSocket(ws);
+      ws.send(
+        JSON.stringify({
+          type: "join",
+          user_id: currentUser.id,
+        })
+      );
+    };
+
+    ws.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      console.log("WebSocket message received:", data);
+
+      switch (data.type) {
+        case "chat_message": {
+          const formattedMessage = {
+            ...data.message,
+            sender: data.message.sender || {
+              id: data.message.sender_id,
+              first_name: data.message.sender_name?.split(" ")[0] || "",
+              last_name: data.message.sender_name?.split(" ")[1] || "",
+            },
+            created_at: data.message.created_at || new Date().toISOString(),
+            is_read: data.message.is_read || false,
+          };
+          setMessages((prev) => [...prev, formattedMessage]);
+          if (formattedMessage.sender.id !== currentUser.id) {
+            markMessageAsRead(formattedMessage.id);
+          }
+          break;
+        }
+        case "typing_status":
+          if (data.user_id !== currentUser.id) {
+            setTypingStatus(`${otherUser?.first_name || "User"} is typing...`);
+            setTimeout(() => setTypingStatus(null), 2000);
+          }
+          break;
+        case "user_status":
+          break;
+        default:
+          console.log("Unhandled message type:", data.type);
+      }
+      scrollToBottom();
+    };
+
+    ws.onclose = () => {
+      console.log("WebSocket disconnected");
+      setSocket(null);
+    };
+
+    ws.onerror = (err) => {
+      console.error("WebSocket error:", err);
+      setError("WebSocket connection error. Please refresh the page.");
+    };
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    };
+  }, [chatRoomId, currentUser, token, otherUser]);
+
+  // Fetch chat room details and messages
+  const fetchChatData = async () => {
+    try {
       setIsLoading(true);
       setError(null);
-      
-      console.log("[Chat] Fetching chat room data...");
+
+      // Fetch chat room details
       const roomRes = await axios.get(`${BASE_URL}rooms/${chatRoomId}/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      
-      if (!roomRes.data) {
-        throw new Error("No chat room data received");
-      }
-      
-      console.log("[Chat] Room data:", roomRes.data);
+
       setChatRoom(roomRes.data);
-      
+
       // Determine the other participant
-      const otherParticipant = roomRes.data.client.user.id === currentUser.id 
-        ? roomRes.data.lawyer.user 
-        : roomRes.data.client.user;
-      setOtherUser(otherParticipant);
-      
-      console.log("[Chat] Fetching messages...");
+      const otherParticipant =
+        roomRes.data.client.id === currentUser.id
+          ? roomRes.data.lawyer
+          : roomRes.data.client;
+
+      setOtherUser({
+        id: otherParticipant.id,
+        first_name: otherParticipant.full_name.split(" ")[0] || "",
+        last_name: otherParticipant.full_name.split(" ")[1] || "",
+        email: otherParticipant.email || "",
+        role: otherParticipant.role,
+        phone_number:
+          otherParticipant.phone_number || otherParticipant.phone || "",
+      });
+
+      // Fetch messages
       const messagesRes = await axios.get(
         `${BASE_URL}rooms/${chatRoomId}/messages/`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
-      
-      console.log("[Chat] Messages received:", messagesRes.data);
+
       setMessages(messagesRes.data || []);
-      
+
       // Mark messages as read
       try {
         await axios.post(
@@ -110,106 +189,39 @@ const ClientChatPage = () => {
             headers: { Authorization: `Bearer ${token}` },
           }
         );
-        console.log("[Chat] Messages marked as read");
       } catch (readError) {
-        console.error("[Chat] Error marking messages as read:", readError);
+        console.error("Error marking messages as read:", readError);
       }
-      
     } catch (error) {
-      console.error("[Chat] Error fetching chat data:", error);
-      setError(error.response?.data?.message || "Failed to load chat. Please try again.");
+      console.error("Error fetching chat data:", error);
+      setError(
+        error.response?.data?.message ||
+          "Failed to load chat. Please try again."
+      );
       navigate("/customer/cases");
     } finally {
       setIsLoading(false);
     }
   };
 
-  fetchChatData();
-
-  return () => {
-    if (socket) {
-      console.log("[Chat] Cleaning up WebSocket connection");
-      socket.disconnect();
-    }
-  };
-}, [chatRoomId]);
-
-  // WebSocket connection and event handlers
   useEffect(() => {
-    if (!chatRoomId || !otherUser) return;
+    if (!chatRoomId || !currentUser) return;
+    fetchChatData();
+  }, [chatRoomId, currentUser, token, navigate]);
 
-    console.log("[Chat] Initializing WebSocket connection...");
-    const newSocket = io(WS_URL, {
-      path: "/ws/socket.io",
-      transports: ["websocket"],
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
-      query: {
-        token: token,
-      },
-    });
-
-    // Connection events
-    newSocket.on("connect", () => {
-      console.log("[Chat] WebSocket connected, joining room:", chatRoomId);
-      newSocket.emit("join", { chat_room_id: chatRoomId });
-    });
-
-    newSocket.on("disconnect", (reason) => {
-      console.log("[Chat] WebSocket disconnected:", reason);
-    });
-
-    newSocket.on("connect_error", (err) => {
-      console.error("[Chat] WebSocket connection error:", err);
-      setError("Connection error. Please refresh the page.");
-    });
-
-    // Message events
-    newSocket.on("message", (message) => {
-      console.log("[Chat] New message received:", message);
-      setMessages((prev) => [...prev, message]);
-      
-      // If message is from the other user, mark as read
-      if (message.sender.id !== currentUser.id) {
-        markMessageAsRead(message.id);
-      }
-      
-      scrollToBottom();
-    });
-
-    newSocket.on("typing", (data) => {
-      console.log("[Chat] Typing event:", data);
-      if (data.user_id !== currentUser.id) {
-        setTypingStatus(`${otherUser.first_name} is typing...`);
-        setTimeout(() => setTypingStatus(null), 2000);
-      }
-    });
-
-    newSocket.on("read_receipt", (data) => {
-      console.log("[Chat] Read receipt:", data);
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === data.message_id ? { ...msg, is_read: true } : msg
-        )
-      );
-    });
-
-    setSocket(newSocket);
-
-    return () => {
-      console.log("[Chat] Cleaning up WebSocket");
-      newSocket.disconnect();
-    };
-  }, [chatRoomId, otherUser]);
+  // Scroll to bottom of messages
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   // Message handling functions
   const handleSendMessage = async () => {
-    if ((!newMessage.trim() && !attachment) || isSending) return;
+    if (!newMessage.trim() || isSending) return;
 
     try {
       setIsSending(true);
-      console.log("[Chat] Sending message...");
-      
+      setError(null);
+
       const formData = new FormData();
       formData.append("content", newMessage);
       if (attachment) {
@@ -226,40 +238,35 @@ const ClientChatPage = () => {
           },
         }
       );
-      
-      console.log("[Chat] Message sent:", response.data);
 
-      // Emit typing stopped
-      if (socket) {
-        socket.emit("typing", { is_typing: false, chat_room_id: chatRoomId });
-      }
+      // Refresh the page after successful message send
+      window.location.reload();
 
-      setNewMessage("");
-      setAttachment(null);
-      setAttachmentPreview(null);
     } catch (error) {
-      console.error("[Chat] Error sending message:", error);
-      setError("Failed to send message. Please try again.");
+      console.error("Error sending message:", error);
+      const errorMsg = error.response?.data?.message || 
+                      error.response?.data?.detail || 
+                      "Failed to send message. Please try again.";
+      setError(errorMsg);
     } finally {
       setIsSending(false);
     }
   };
 
-  const handleTyping = () => {
-    if (socket) {
-      if (newMessage && !isTyping) {
-        socket.emit("typing", { is_typing: true, chat_room_id: chatRoomId });
-        setIsTyping(true);
-      } else if (!newMessage && isTyping) {
-        socket.emit("typing", { is_typing: false, chat_room_id: chatRoomId });
-        setIsTyping(false);
-      }
+  const handleTyping = (isTyping) => {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(
+        JSON.stringify({
+          type: "typing",
+          is_typing: isTyping,
+          chat_room_id: chatRoomId,
+        })
+      );
     }
   };
 
   const markMessageAsRead = async (messageId) => {
     try {
-      console.log("[Chat] Marking message as read:", messageId);
       await axios.post(
         `${BASE_URL}messages/${messageId}/mark-read/`,
         {},
@@ -267,14 +274,14 @@ const ClientChatPage = () => {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
-      
+
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === messageId ? { ...msg, is_read: true } : msg
         )
       );
     } catch (error) {
-      console.error("[Chat] Error marking message as read:", error);
+      console.error("Error marking message as read:", error);
     }
   };
 
@@ -290,7 +297,7 @@ const ClientChatPage = () => {
     }
 
     setAttachment(file);
-    
+
     // Create preview for images
     if (file.type.startsWith("image/")) {
       const reader = new FileReader();
@@ -341,6 +348,10 @@ const ClientChatPage = () => {
     );
   }
 
+  if (!currentUser || !chatRoom) {
+    return null;
+  }
+
   return (
     <div className="flex flex-col h-screen bg-gray-100">
       {/* Chat header */}
@@ -352,7 +363,7 @@ const ClientChatPage = () => {
           <FontAwesomeIcon icon={faChevronLeft} className="mr-2" />
           {t("Back")}
         </button>
-        
+
         <div className="flex items-center">
           <div className="relative">
             {otherUser?.role === "lawyer" ? (
@@ -376,11 +387,22 @@ const ClientChatPage = () => {
             </p>
           </div>
         </div>
-        
+
         <div>
-          <p className="text-sm">
-            Case: {chatRoom?.case?.case_number || "N/A"}
-          </p>
+          <p className="text-sm">Case: {chatRoom?.case_number || "N/A"}</p>
+        </div>
+        <div className="text-xs flex items-center">
+          {socket ? (
+            <span className="flex items-center">
+              <span className="w-2 h-2 rounded-full bg-green-500 mr-1"></span>
+              Connected
+            </span>
+          ) : (
+            <span className="flex items-center">
+              <span className="w-2 h-2 rounded-full bg-red-500 mr-1"></span>
+              Disconnected
+            </span>
+          )}
         </div>
       </div>
 
@@ -413,11 +435,11 @@ const ClientChatPage = () => {
                     {message.sender.first_name} {message.sender.last_name}
                   </div>
                 )}
-                
+
                 {message.content && (
                   <p className="whitespace-pre-wrap">{message.content}</p>
                 )}
-                
+
                 {message.attachment && (
                   <div className="mt-2">
                     {message.attachment_type === "image" ? (
@@ -425,7 +447,9 @@ const ClientChatPage = () => {
                         src={message.attachment}
                         alt="Attachment"
                         className="max-w-full h-auto rounded max-h-64 cursor-pointer"
-                        onClick={() => window.open(message.attachment, "_blank")}
+                        onClick={() =>
+                          window.open(message.attachment, "_blank")
+                        }
                       />
                     ) : (
                       <a
@@ -440,7 +464,7 @@ const ClientChatPage = () => {
                     )}
                   </div>
                 )}
-                
+
                 <div className="flex items-center justify-end mt-1 space-x-1 text-xs text-gray-500">
                   <TimeAgo date={message.created_at} />
                   {message.sender.id === currentUser.id && (
@@ -460,7 +484,7 @@ const ClientChatPage = () => {
             </div>
           ))
         )}
-        
+
         {typingStatus && (
           <div className="flex justify-start mb-4">
             <div className="bg-white text-gray-800 rounded-lg p-3 shadow">
@@ -473,12 +497,24 @@ const ClientChatPage = () => {
             </div>
           </div>
         )}
-        
+
         <div ref={messagesEndRef} />
       </div>
 
       {/* Message input area */}
       <div className="bg-white border-t p-4 shadow-md">
+        {error && (
+          <div className="mb-2 p-2 bg-red-100 text-red-700 rounded text-sm">
+            {error}
+            <button 
+              onClick={() => setError(null)} 
+              className="float-right font-bold"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {attachmentPreview && (
           <div className="relative mb-2">
             <img
@@ -495,7 +531,7 @@ const ClientChatPage = () => {
             </button>
           </div>
         )}
-        
+
         <div className="flex items-center">
           <label className="cursor-pointer mr-2 hover:text-red-600 transition-colors">
             <FontAwesomeIcon icon={faPaperclip} className="text-gray-600" />
@@ -507,25 +543,26 @@ const ClientChatPage = () => {
               aria-label="Attach file"
             />
           </label>
-          
+
           <div className="flex-1 relative">
             <textarea
               value={newMessage}
               onChange={(e) => {
                 setNewMessage(e.target.value);
-                handleTyping();
+                handleTyping(e.target.value.length > 0);
               }}
               onKeyPress={handleKeyPress}
+              onBlur={() => handleTyping(false)}
               placeholder={t("Type your message...")}
-              className="w-full border rounded-lg py-2 px-3 pr-10 focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+              className="w-full border text-gray-700 rounded-lg py-2 px-3 pr-10 focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
               rows="1"
               disabled={isSending}
             />
           </div>
-          
+
           <button
             onClick={handleSendMessage}
-            disabled={isSending || (!newMessage.trim() && !attachment)}
+            disabled={isSending || !newMessage.trim()}
             className="ml-2 bg-red-600 text-white rounded-full w-10 h-10 flex items-center justify-center disabled:opacity-50 hover:bg-red-700 transition-colors"
             aria-label="Send message"
           >
