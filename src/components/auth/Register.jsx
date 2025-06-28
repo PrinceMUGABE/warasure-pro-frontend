@@ -1,218 +1,365 @@
-/* eslint-disable react/no-unescaped-entities */
 /* eslint-disable no-unused-vars */
+/* eslint-disable react/no-unescaped-entities */
 import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
-import { Phone, Mail, Lock, Eye, EyeOff, Home, ArrowLeft } from "lucide-react";
-import loginImage from '../../assets/pictures/legal2.jpeg';
+import { Phone, Mail, Lock, Eye, EyeOff, User, ArrowLeft, ChevronRight, ChevronLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-const Register = () => {
+const WarrantyRegister = () => {
   const navigate = useNavigate();
-  const webcamRef = useRef(null);
+  const { t } = useTranslation();
+  const [currentPage, setCurrentPage] = useState(1);
   const [formData, setFormData] = useState({
+    first_name: '',
+    middle_name: '',
+    last_name: '',
     phone: '',
     email: '',
     password: '',
-    confirmPassword: '',
+    confirmPassword: ''
   });
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { t } = useTranslation();
 
-  const validateFields = () => {
+  // Name validation (no numbers or special characters)
+  const validateName = (name) => {
+    return /^[a-zA-Z\s'-]+$/.test(name);
+  };
+
+  // Enhanced Rwanda phone validation and formatting
+  const validateAndFormatPhone = (phone) => {
+    // Remove any spaces or special characters
+    const cleanPhone = phone.replace(/\D/g, '');
+    
+    // Check if it's 9 digits starting with 78, 79, 72, or 73
+    if (/^(78|79|72|73)\d{7}$/.test(cleanPhone)) {
+      return {
+        isValid: true,
+        formattedPhone: '0' + cleanPhone // Add 0 prefix to make it 10 digits
+      };
+    }
+    
+    // Check if it's already 10 digits starting with 078, 079, 072, or 073
+    if (/^0(78|79|72|73)\d{7}$/.test(cleanPhone)) {
+      return {
+        isValid: true,
+        formattedPhone: cleanPhone
+      };
+    }
+    
+    return {
+      isValid: false,
+      formattedPhone: cleanPhone
+    };
+  };
+
+  // Rwanda phone validation for display
+  const validatePhone = (phone) => {
+    const result = validateAndFormatPhone(phone);
+    return result.isValid;
+  };
+
+  // Password validation
+  const validatePassword = (password) => {
+    return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password);
+  };
+
+  // Form validation per page
+  const validateCurrentPage = () => {
     const newErrors = {};
 
-    if (!/^(078|079|072|073)\d{7}$/.test(formData.phone)) {
-      newErrors.phone = t("phoneValidationError");
+    if (currentPage === 1) {
+      if (!formData.first_name.trim()) {
+        newErrors.first_name = t("firstNameRequired");
+      } else if (!validateName(formData.first_name)) {
+        newErrors.first_name = t("nameValidationError");
+      }
+
+      if (formData.middle_name && !validateName(formData.middle_name)) {
+        newErrors.middle_name = t("nameValidationError");
+      }
+
+      if (!formData.last_name.trim()) {
+        newErrors.last_name = t("lastNameRequired");
+      } else if (!validateName(formData.last_name)) {
+        newErrors.last_name = t("nameValidationError");
+      }
     }
 
-    if (formData.email === '') {
-      newErrors.email = t("emailRequiredError");
+    if (currentPage === 2) {
+      if (!validatePhone(formData.phone)) {
+        newErrors.phone = t("phoneValidationError");
+      }
+
+      if (!formData.email.trim()) {
+        newErrors.email = t("emailRequiredError");
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        newErrors.email = t("invalidEmailError");
+      }
     }
 
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(formData.password)) {
-      newErrors.password = t("passwordComplexityError");
+    if (currentPage === 3) {
+      if (!validatePassword(formData.password)) {
+        newErrors.password = t("passwordComplexityError");
+      }
+
+      if (formData.password !== formData.confirmPassword) {
+        newErrors.confirmPassword = t("passwordMismatchError");
+      }
     }
 
-    if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = t("passwordMismatchError");
-    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
-    return newErrors;
+  const handleNextPage = () => {
+    if (validateCurrentPage()) {
+      setCurrentPage(prev => Math.min(prev + 1, 3));
+    }
+  };
+
+  const handlePrevPage = () => {
+    setCurrentPage(prev => Math.max(prev - 1, 1));
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    
+    // Special handling for phone number
+    if (name === 'phone') {
+      // Only allow digits and limit to 10 characters
+      const cleanValue = value.replace(/\D/g, '').slice(0, 10);
+      setFormData({ ...formData, [name]: cleanValue });
+    } else {
+      setFormData({ ...formData, [name]: value });
+    }
+    
+    setErrors(prev => ({ ...prev, [name]: '' }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const newErrors = validateFields();
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    const dataToSubmit = {
-      phone: formData.phone,
-      password: formData.password,
-      email: formData.email,
-      confirmPassword: formData.confirmPassword,
-      role: "customer",
-    };
+    
+    if (!validateCurrentPage()) return;
 
     setLoading(true);
     try {
-      const response = await axios.post('http://127.0.0.1:8000/register/', dataToSubmit);
+      // Format phone number before sending to backend
+      const phoneResult = validateAndFormatPhone(formData.phone);
+      const submissionData = {
+        ...formData,
+        phone: phoneResult.formattedPhone, // Send the properly formatted 10-digit number
+        role: "client"
+      };
+
+      const response = await axios.post('http://127.0.0.1:8000/register/', submissionData);
 
       if (response.status === 201) {
         setMessage(t("registrationSuccess"));
         setTimeout(() => navigate('/login'), 2000);
       }
     } catch (error) {
-      if (error.response?.data) {
-        const backendErrors = error.response.data;
-        const errorMessages = {};
-
-        if (backendErrors.phone) {
-          errorMessages.phone = backendErrors.phone;
-        }
-        if (backendErrors.password) {
-          errorMessages.password = backendErrors.password;
-        }
-        if (backendErrors.email) {
-          errorMessages.email = backendErrors.email;
-        }
-
-        setErrors((prev) => ({
-          ...prev,
-          ...errorMessages,
-          form: backendErrors.error || t("generalError"),
-        }));
-      } else {
-        setErrors((prev) => ({
-          ...prev,
-          form: t("unexpectedError"),
-        }));
-      }
+      console.log("Error creating account: ", error.data);
+      const backendErrors = error.response?.data || {};
+      setErrors({
+        ...errors,
+        ...backendErrors,
+        form: backendErrors.error || t("registrationFailed")
+      });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
-    setErrors((prev) => ({ ...prev, [name]: '' }));
-
-    if (name === 'confirmPassword') {
-      if (value !== formData.password) {
-        setErrors((prev) => ({
-          ...prev,
-          confirmPassword: t("passwordMismatchError"),
-        }));
-      }
-    }
-  };
+  // Progress steps
+  const steps = [
+    { number: 1, label: t("personalInfo") },
+    { number: 2, label: t("contactInfo") },
+    { number: 3, label: t("securityInfo") }
+  ];
 
   return (
-    <section className="bg-gray-800 min-h-screen flex items-center justify-center px-4 py-8 lg:py-16">
-      {/* Background overlay with image */}
-      <div
-        className="absolute inset-0 bg-cover bg-center opacity-20"
-        style={{ backgroundImage: `url(${loginImage})` }}
-      ></div>
-
-      <div className="container mx-auto w-full max-w-md sm:max-w-lg lg:max-w-2xl xl:max-w-3xl z-10">
-        <div className="text-center mb-6 lg:mb-8">
-          <h2 className="text-3xl lg:text-4xl font-bold text-white mb-2">
-            {t("createAccount")}
-          </h2>
-          {/* <p className="text-gray-300 text-base lg:text-lg max-w-2xl mx-auto">
-            {t("signupPrompt")}
-          </p> */}
+    <section className="bg-blue-900 min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="p-6 bg-blue-800 text-white">
+          <h1 className="text-2xl font-bold">{t("warrasureProRegistration")}</h1>
+          <p className="text-blue-100 text-sm">{t("createAccountPrompt")}</p>
         </div>
 
-        <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 lg:p-8 bg-orange-600 text-white">
-            <h3 className="text-xl lg:text-2xl font-semibold">{t("accountRegistration")}</h3>
-            <p className="text-gray-100 mt-1 text-sm lg:text-base">{t("fillDetails")}</p>
+        {/* Progress Steps */}
+        <div className="px-6 py-4 bg-blue-50 border-b border-blue-200">
+          <div className="flex justify-between items-center">
+            {steps.map((step) => (
+              <div key={step.number} className="flex flex-col items-center">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center 
+                  ${currentPage >= step.number ? 'bg-blue-600 text-white' : 'bg-white border border-blue-300 text-blue-400'}`}>
+                  {step.number}
+                </div>
+                <span className={`text-xs mt-1 ${currentPage >= step.number ? 'text-blue-800 font-medium' : 'text-blue-400'}`}>
+                  {step.label}
+                </span>
+              </div>
+            ))}
           </div>
+        </div>
 
-          <form className="p-6 lg:p-8" onSubmit={handleSubmit}>
-            {errors.form && (
-              <div className="mb-5 p-3 lg:p-4 rounded bg-orange-900 text-orange-100 text-sm lg:text-base">
-                {errors.form}
-              </div>
-            )}
-            
-            {message && (
-              <div className="mb-5 p-3 lg:p-4 rounded bg-green-900 text-green-100 text-sm lg:text-base">
-                {message}
-              </div>
-            )}
+        <form className="p-6" onSubmit={handleSubmit}>
+          {errors.form && (
+            <div className="mb-4 p-3 rounded bg-red-100 text-red-700 text-sm">
+              {errors.form}
+            </div>
+          )}
 
-            {/* Form fields in a responsive grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
-              <div className="lg:col-span-1">
-                <label className="block text-gray-300 mb-2 font-medium text-sm lg:text-base">{t("phone")}</label>
+          {message && (
+            <div className="mb-4 p-3 rounded bg-green-100 text-green-700 text-sm">
+              {message}
+            </div>
+          )}
+
+          {/* Page 1: Personal Information */}
+          {currentPage === 1 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-gray-700 text-sm font-medium mb-1">
+                  {t("firstName")} *
+                </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Phone className="h-5 w-5 text-gray-400" />
+                    <User className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    type="text"
+                    name="first_name"
+                    value={formData.first_name}
+                    onChange={handleChange}
+                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={t("enterFirstName")}
+                  />
+                </div>
+                {errors.first_name && <p className="mt-1 text-red-500 text-xs">{errors.first_name}</p>}
+              </div>
+
+              <div>
+                <label className="block text-gray-700 text-sm font-medium mb-1">
+                  {t("middleName")}
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <User className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    type="text"
+                    name="middle_name"
+                    value={formData.middle_name}
+                    onChange={handleChange}
+                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={t("enterMiddleName")}
+                  />
+                </div>
+                {errors.middle_name && <p className="mt-1 text-red-500 text-xs">{errors.middle_name}</p>}
+              </div>
+
+              <div>
+                <label className="block text-gray-700 text-sm font-medium mb-1">
+                  {t("lastName")} *
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <User className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <input
+                    type="text"
+                    name="last_name"
+                    value={formData.last_name}
+                    onChange={handleChange}
+                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={t("enterLastName")}
+                  />
+                </div>
+                {errors.last_name && <p className="mt-1 text-red-500 text-xs">{errors.last_name}</p>}
+              </div>
+            </div>
+          )}
+
+          {/* Page 2: Contact Information */}
+          {currentPage === 2 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-gray-700 text-sm font-medium mb-1">
+                  {t("rwandaPhoneNumber")} *
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <span className="text-gray-500">+250</span>
                   </div>
                   <input
                     type="tel"
-                    id="phone"
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder={t("phonePlaceholder")}
-                    className="w-full p-3 lg:p-4 pl-10 lg:pl-12 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600 text-sm lg:text-base"
-                    required
+                    className="w-full p-3 pl-16 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="78XXXXXXX or 078XXXXXXX"
+                    maxLength={10}
                   />
+                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    <Phone className="h-5 w-5 text-gray-400" />
+                  </div>
                 </div>
-                {errors.phone && <p className="mt-1 text-orange-400 text-sm">{errors.phone}</p>}
+                <p className="text-xs text-gray-500 mt-1">
+                  Enter 9 digits (78XXXXXXX) or 10 digits (078XXXXXXX). Accepts: 78, 79, 72, 73
+                </p>
+                {errors.phone && <p className="mt-1 text-red-500 text-xs">{errors.phone}</p>}
               </div>
 
-              <div className="lg:col-span-1">
-                <label className="block text-gray-300 mb-2 font-medium text-sm lg:text-base">{t("email")}</label>
+              <div>
+                <label className="block text-gray-700 text-sm font-medium mb-1">
+                  {t("email")} *
+                </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Mail className="h-5 w-5 text-gray-400" />
                   </div>
                   <input
                     type="email"
-                    id="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder={t("emailPlaceholder")}
-                    className="w-full p-3 lg:p-4 pl-10 lg:pl-12 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600 text-sm lg:text-base"
-                    required
+                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={t("enterEmail")}
                   />
                 </div>
-                {errors.email && <p className="mt-1 text-orange-400 text-sm">{errors.email}</p>}
+                {errors.email && <p className="mt-1 text-red-500 text-xs">{errors.email}</p>}
               </div>
+            </div>
+          )}
 
-              <div className="lg:col-span-1">
-                <label className="block text-gray-300 mb-2 font-medium text-sm lg:text-base">{t("password")}</label>
+          {/* Page 3: Security Information */}
+          {currentPage === 3 && (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-gray-700 text-sm font-medium mb-1">
+                  {t("password")} *
+                </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Lock className="h-5 w-5 text-gray-400" />
                   </div>
                   <input
-                    id="password"
-                    name="password"
                     type={showPassword ? "text" : "password"}
+                    name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder={t("passwordPlaceholder")}
-                    className="w-full p-3 lg:p-4 pl-10 lg:pl-12 pr-10 lg:pr-12 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600 text-sm lg:text-base"
-                    required
+                    className="w-full p-3 pl-10 text-gray-700 pr-10 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={t("enterPassword")}
                   />
-                  <div
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer"
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
@@ -220,29 +367,33 @@ const Register = () => {
                     ) : (
                       <Eye className="h-5 w-5 text-gray-400" />
                     )}
-                  </div>
+                  </button>
                 </div>
-                {errors.password && <p className="mt-1 text-orange-400 text-sm">{errors.password}</p>}
+                <p className="text-xs text-gray-500 mt-1">
+                  {t("passwordRequirements")}
+                </p>
+                {errors.password && <p className="mt-1 text-red-500 text-xs">{errors.password}</p>}
               </div>
 
-              <div className="lg:col-span-1">
-                <label className="block text-gray-300 mb-2 font-medium text-sm lg:text-base">{t("confirmPassword")}</label>
+              <div>
+                <label className="block text-gray-700 text-sm font-medium mb-1">
+                  {t("confirmPassword")} *
+                </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Lock className="h-5 w-5 text-gray-400" />
                   </div>
                   <input
-                    id="confirmPassword"
-                    name="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
+                    name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    placeholder={t("confirmPasswordPlaceholder")}
-                    className="w-full p-3 lg:p-4 pl-10 lg:pl-12 pr-10 lg:pr-12 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600 text-sm lg:text-base"
-                    required
+                    className="w-full p-3 pl-10 text-gray-700 pr-10 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={t("confirmPassword")}
                   />
-                  <div
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer"
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   >
                     {showConfirmPassword ? (
@@ -250,50 +401,71 @@ const Register = () => {
                     ) : (
                       <Eye className="h-5 w-5 text-gray-400" />
                     )}
-                  </div>
+                  </button>
                 </div>
-                {errors.confirmPassword && <p className="mt-1 text-orange-400 text-sm">{errors.confirmPassword}</p>}
+                {errors.confirmPassword && <p className="mt-1 text-red-500 text-xs">{errors.confirmPassword}</p>}
               </div>
             </div>
+          )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full p-3 lg:p-4 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center justify-center gap-2 mt-6 lg:mt-8 text-sm lg:text-base font-medium"
-            >
-              {loading ? (
-                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-              ) : (
-                t("signUp")
-              )}
-            </button>
-
-            <div className="mt-5 lg:mt-6 text-center">
-              <p className="text-gray-400 text-sm lg:text-base">
-                {t("alreadyHaveAccount")}{" "}
-                <Link to="/login" className="text-orange-400 hover:text-orange-300 font-medium">
-                  {t("signIn")}
-                </Link>
-              </p>
-            </div>
-
-            <div className="mt-5 lg:mt-6 text-center">
-              <Link
-                to="/"
-                className="text-gray-400 hover:text-white flex items-center justify-center gap-1 text-sm lg:text-base"
+          {/* Navigation Buttons */}
+          <div className="mt-8 flex justify-between">
+            {currentPage > 1 ? (
+              <button
+                type="button"
+                onClick={handlePrevPage}
+                className="flex items-center px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50"
               >
-                <ArrowLeft className="h-4 w-4" />
-                {t("backToHome")}
+                <ChevronLeft className="h-5 w-5 mr-1" />
+                {t("previous")}
+              </button>
+            ) : (
+              <div></div> // Empty div for spacing
+            )}
+
+            {currentPage < 3 ? (
+              <button
+                type="button"
+                onClick={handleNextPage}
+                className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              >
+                {t("next")}
+                <ChevronRight className="h-5 w-5 ml-1" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50 flex items-center justify-center"
+              >
+                {loading ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    {t("processing")}
+                  </>
+                ) : (
+                  t("completeRegistration")
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* Footer Links */}
+          <div className="mt-6 pt-4 border-t border-gray-200 text-center">
+            <p className="text-sm text-gray-600">
+              {t("alreadyHaveAccount")}{" "}
+              <Link to="/login" className="text-blue-600 hover:text-blue-500 font-medium">
+                {t("signInHere")}
               </Link>
-            </div>
-          </form>
-        </div>
+            </p>
+          </div>
+        </form>
       </div>
     </section>
   );
 };
 
-export default Register;
+export default WarrantyRegister;

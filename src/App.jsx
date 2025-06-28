@@ -80,7 +80,7 @@ const App = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Register />} />
           <Route path="/verifypassword" element={<VerifyPassword />} />
-          <Route path="/passwordreset" element={<ResetPassword />} />
+          <Route path="/password-reset" element={<ResetPassword />} />
           <Route path="/changePassword" element={<ChangePassword />} />
           <Route path="/registration" element={<Client_Register_Page />} />
 
@@ -91,8 +91,8 @@ const App = () => {
           <Route path="/admin" element={<Layout />}>
             <Route index element={<AdminHome />} />
             <Route path="/admin/users" element={<Users />} />
-            <Route path="/admin/edituser/:id" element={<EditUsers />} />
-            <Route path="/admin/createUser" element={<CreateUser />} />
+            <Route path="/admin/users/edit/:id" element={<EditUsers />} />
+            <Route path="/admin/users/create" element={<CreateUser />} />
 
             <Route path="/admin/vehicles" element={<Specializations />} />
             <Route path="/admin/relocations" element={<Admin_Manage_Relocations />} />

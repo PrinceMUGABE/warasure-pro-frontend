@@ -13,7 +13,7 @@ import {
 import { MdDashboard } from "react-icons/md";
 import { X, Menu, LogOut, ChevronDown, Bell } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import Logo from "../../assets/pictures/logo1.jpeg";
+import Logo from "../../assets/pictures/logo.jpg";
 import { useTranslation } from "react-i18next";
 
 // Language options (same as in Navbar component)

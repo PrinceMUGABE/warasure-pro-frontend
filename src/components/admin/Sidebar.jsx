@@ -19,7 +19,7 @@ import { RiFileList3Fill } from "react-icons/ri";
 import { FaBalanceScale } from "react-icons/fa";
 import { X, Menu } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import Logo from "../../assets/pictures/logo1.jpeg";
+import Logo from "../../assets/pictures/logo.jpg";
 
 function Sidebar() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);

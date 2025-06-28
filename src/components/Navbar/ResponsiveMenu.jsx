@@ -42,16 +42,15 @@ const ResponsiveMenu = ({ showMenu, setShowMenu, currentLanguage, changeLanguage
     <div className="fixed top-14 left-0 h-screen w-full bg-black bg-opacity-50 md:hidden z-30">
       <div 
         ref={menuRef}
-        className="bg-white shadow-lg h-full w-3/4 max-w-xs overflow-y-auto transform transition-transform duration-300 ease-in-out"
+        className="bg-white shadow-lg h-full w-3/4 max-w-xs overflow-y-auto"
       >
         <div className="p-5">
-          {/* Navigation Links */}
           <ul className="flex flex-col gap-4">
             {menuLinks.map(({ id, name, link }) => (
               <li key={id}>
                 <a 
                   href={link} 
-                  className="text-lg text-gray-600 font-medium hover:text-orange-600 block py-2 border-b border-gray-100"
+                  className="text-lg text-gray-700 font-medium hover:text-blue-600 block py-2 border-b border-gray-100"
                   onClick={() => setShowMenu(false)}
                 >
                   {t(`navbar.${name}`)}
@@ -60,7 +59,6 @@ const ResponsiveMenu = ({ showMenu, setShowMenu, currentLanguage, changeLanguage
             ))}
           </ul>
 
-          {/* Language Selector in Mobile Menu */}
           <div className="mt-6 border-t pt-4">
             <p className="flex items-center gap-2 text-gray-700 mb-2">
               <FaGlobe /> {t("language") || "Language"}:
@@ -71,7 +69,7 @@ const ResponsiveMenu = ({ showMenu, setShowMenu, currentLanguage, changeLanguage
                   key={lang.id}
                   className={`text-left py-2 px-3 rounded ${
                     currentLanguage === lang.name 
-                      ? "bg-orange-100 text-orange-700" 
+                      ? "bg-blue-100 text-blue-700" 
                       : "hover:bg-gray-100"
                   }`}
                   onClick={() => changeLanguage(lang.name, lang.code)}
@@ -85,6 +83,7 @@ const ResponsiveMenu = ({ showMenu, setShowMenu, currentLanguage, changeLanguage
       </div>
     </div>
   );
+
 };
 
 export default ResponsiveMenu;

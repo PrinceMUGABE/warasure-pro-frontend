@@ -1,23 +1,24 @@
 /* eslint-disable no-unused-vars */
 import React, { useState } from "react";
-import { Send, Mail, User, FileText, MessageSquare, Scale } from "lucide-react";
-
+import { Send, Mail, User, FileText, Smartphone, Package } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-const Contact = () => {
+const WarrantyContact = () => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    names: "",
+    name: "",
     email: "",
-    subject: "",
-    description: "",
+    device: "",
+    serialNumber: "",
+    issueDescription: "",
   });
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState({
-    names: "",
+    name: "",
     email: "",
-    subject: "",
+    device: "",
+    serialNumber: "",
   });
 
   const handleChange = (e) => {
@@ -30,16 +31,20 @@ const Contact = () => {
 
   const validateField = (name, value) => {
     let error = "";
-    if (name === "names" || name === "subject") {
-      if (/[^a-zA-Z\s]/.test(value)) {
-        error = t("noNumbersOrSpecialCharacters");
-      } else if (!value.trim()) {
+    if (name === "name") {
+      if (!value.trim()) {
         error = t("fieldRequired");
       }
     } else if (name === "email") {
-      if (!value.endsWith("@gmail.com")) {
-        error = t("emailMustEndWithGmail");
-      } else if (!value.trim()) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        error = t("validEmailRequired");
+      }
+    } else if (name === "device") {
+      if (!value.trim()) {
+        error = t("fieldRequired");
+      }
+    } else if (name === "serialNumber") {
+      if (!value.trim()) {
         error = t("fieldRequired");
       }
     }
@@ -65,37 +70,38 @@ const Contact = () => {
 
     // Simulate an API call
     setTimeout(() => {
-      setMessage(t("messageSentSuccessfully"));
+      setMessage(t("claimSubmittedSuccessfully"));
       setFormData({
-        names: "",
+        name: "",
         email: "",
-        subject: "",
-        description: "",
+        device: "",
+        serialNumber: "",
+        issueDescription: "",
       });
       setLoading(false);
     }, 1500);
   };
 
   return (
-    <section className="bg-gray-900 py-16" id="contact">
+    <section className="bg-blue-900 py-16" id="warranty-contact">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-white mb-4">
-            {t("connectWithLegalAssistance")}
+            {t("warrantySupportTitle")}
           </h2>
-          <p className="text-gray-300 max-w-2xl mx-auto">
-            {t("legalTeamReadyDescription")}
+          <p className="text-blue-100 max-w-2xl mx-auto">
+            {t("warrantySupportDescription")}
           </p>
         </div>
 
         <div className="max-w-2xl mx-auto">
-          <div className="bg-gray-800 rounded-lg shadow-xl overflow-hidden">
-            <div className="p-6 bg-orange-700 text-white">
+          <div className="bg-blue-800 rounded-lg shadow-xl overflow-hidden">
+            <div className="p-6 bg-blue-700 text-white">
               <h3 className="text-xl font-semibold">
-                {t("requestLegalConsultation")}
+                {t("submitWarrantyClaim")}
               </h3>
-              <p className="text-gray-100 mt-1">
-                {t("submitInquiryDescription")}
+              <p className="text-blue-100 mt-1">
+                {t("claimSubmissionGuidelines")}
               </p>
             </div>
 
@@ -103,7 +109,7 @@ const Contact = () => {
               {message && (
                 <div
                   className={`mb-5 p-3 rounded ${
-                    message.includes(t("messageSentSuccessfully"))
+                    message.includes(t("claimSubmittedSuccessfully"))
                       ? "bg-green-900 text-green-100"
                       : "bg-red-900 text-red-100"
                   }`}
@@ -113,86 +119,108 @@ const Contact = () => {
               )}
 
               <div className="mb-4">
-                <label className="block text-gray-300 mb-2 font-medium">
+                <label className="block text-blue-100 mb-2 font-medium">
                   {t("yourName")}
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
+                    <User className="h-5 w-5 text-blue-300" />
                   </div>
                   <input
                     type="text"
-                    name="names"
-                    value={formData.names}
+                    name="name"
+                    value={formData.name}
                     onChange={handleChange}
                     placeholder={t("enterFullName")}
-                    className="w-full p-3 pl-10 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
-                {errors.names && (
-                  <p className="text-red-400 text-sm mt-1">{errors.names}</p>
+                {errors.name && (
+                  <p className="text-orange-400 text-sm mt-1">{errors.name}</p>
                 )}
               </div>
 
               <div className="mb-4">
-                <label className="block text-gray-300 mb-2 font-medium">
+                <label className="block text-blue-100 mb-2 font-medium">
                   {t("emailAddress")}
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="h-5 w-5 text-gray-400" />
+                    <Mail className="h-5 w-5 text-blue-300" />
                   </div>
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder={t("yourEmailGmail")}
-                    className="w-full p-3 pl-10 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder={t("yourEmailAddress")}
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-red-400 text-sm mt-1">{errors.email}</p>
+                  <p className="text-orange-400 text-sm mt-1">{errors.email}</p>
                 )}
               </div>
 
               <div className="mb-4">
-                <label className="block text-gray-300 mb-2 font-medium">
-                  {t("legalMatter")}
+                <label className="block text-blue-100 mb-2 font-medium">
+                  {t("deviceModel")}
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Scale className="h-5 w-5 text-gray-400" />
+                    <Smartphone className="h-5 w-5 text-blue-300" />
                   </div>
                   <input
                     type="text"
-                    name="subject"
-                    value={formData.subject}
+                    name="device"
+                    value={formData.device}
                     onChange={handleChange}
-                    placeholder={t("legalMatterExamples")}
-                    className="w-full p-3 pl-10 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder={t("enterDeviceModel")}
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
-                {errors.subject && (
-                  <p className="text-red-400 text-sm mt-1">{errors.subject}</p>
+                {errors.device && (
+                  <p className="text-orange-400 text-sm mt-1">{errors.device}</p>
+                )}
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-blue-100 mb-2 font-medium">
+                  {t("serialNumber")}
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Package className="h-5 w-5 text-blue-300" />
+                  </div>
+                  <input
+                    type="text"
+                    name="serialNumber"
+                    value={formData.serialNumber}
+                    onChange={handleChange}
+                    placeholder={t("enterSerialNumber")}
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+                {errors.serialNumber && (
+                  <p className="text-orange-400 text-sm mt-1">{errors.serialNumber}</p>
                 )}
               </div>
 
               <div className="mb-5">
-                <label className="block text-gray-300 mb-2 font-medium">
-                  {t("caseDetails")}
+                <label className="block text-blue-100 mb-2 font-medium">
+                  {t("issueDescription")}
                 </label>
                 <div className="relative">
                   <div className="absolute top-3 left-3 flex items-start pointer-events-none">
-                    <FileText className="h-5 w-5 text-gray-400" />
+                    <FileText className="h-5 w-5 text-blue-300" />
                   </div>
                   <textarea
                     rows={4}
-                    name="description"
-                    value={formData.description}
+                    name="issueDescription"
+                    value={formData.issueDescription}
                     onChange={handleChange}
-                    placeholder={t("describeLegalSituation")}
-                    className="w-full p-3 pl-10 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder={t("describeDeviceIssue")}
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>
@@ -200,7 +228,7 @@ const Contact = () => {
               <button
                 onClick={handleSubmit}
                 disabled={loading}
-                className="w-full p-3 bg-orange-700 text-white rounded-md hover:bg-orange-600 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full p-3 bg-orange-600 text-white rounded-md hover:bg-orange-500 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-400 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <svg
@@ -226,7 +254,7 @@ const Contact = () => {
                 ) : (
                   <>
                     <Send className="h-5 w-5" />
-                    {t("requestConsultation")}
+                    {t("submitClaim")}
                   </>
                 )}
               </button>
@@ -238,4 +266,4 @@ const Contact = () => {
   );
 };
 
-export default Contact;
+export default WarrantyContact;
