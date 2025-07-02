@@ -35,6 +35,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
+import { useTranslation } from "react-i18next";
 
 const ClaimService = {
   // Helper function to get fresh token
@@ -51,12 +52,14 @@ const ClaimService = {
       localStorage.removeItem("token");
       throw new Error("Authentication failed");
     }
-    
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+      throw new Error(
+        errorData.error || `HTTP error! status: ${response.status}`
+      );
     }
-    
+
     return await response.json();
   },
 
@@ -73,7 +76,7 @@ const ClaimService = {
           "Content-Type": "application/json",
         },
       });
-      
+
       const data = await ClaimService.handleResponse(response);
       console.log("Fetched claims: ", data);
       return data;
@@ -123,7 +126,7 @@ const ClaimService = {
           "Content-Type": "application/json",
         },
       });
-      
+
       const data = await ClaimService.handleResponse(response);
       return data;
     } catch (error) {
@@ -162,18 +165,46 @@ const ClaimService = {
         throw new Error("No authentication token found");
       }
 
-      const response = await fetch(`${API_BASE_URL}/claim/update-status/${claimId}/`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updateData),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/claim/update-status/${claimId}/`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
 
       return await ClaimService.handleResponse(response);
     } catch (error) {
       console.error("Error in updateClaimStatus:", error);
+      throw error;
+    }
+  },
+  updateClaim: async (claimId, claimData) => {
+    try {
+      const token = ClaimService.getToken();
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/claim/update-status/${claimId}/`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(claimData),
+        }
+      );
+
+      return await ClaimService.handleResponse(response);
+    } catch (error) {
+      console.error("Error updating claim:", error);
       throw error;
     }
   },
@@ -290,58 +321,93 @@ function ClaimManagement() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [admins, setAdmins] = useState([]);
   const [statistics, setStatistics] = useState(null);
-  const [userRole, setUserRole] = useState('client');
+  const [userRole, setUserRole] = useState("client");
+  const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
+  const { t } = useTranslation();
+  const [currentUser, setCurrentUser] = useState(null);
 
-  useEffect(() => {
-  const fetchData = async () => {
-    try {
-      setIsLoading(true);
-      const token = localStorage.getItem("token");
-      if (token) {
-        // Decode token to get user role
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        setUserRole(payload.role);
-      }
+  const calculateStatistics = (claims) => {
+    const statusCounts = {
+      pending: 0,
+      under_review: 0,
+      resolved: 0,
+      rejected: 0,
+    };
 
-      // Fetch claims based on user role
-      let claimsRes;
-      if (userRole === 'admin') {
-        claimsRes = await ClaimService.getAllClaims();
-      } else {
-        try {
-          claimsRes = await ClaimService.getClientClaims();
-        } catch (error) {
-          if (error.message.includes("Client access required")) {
-            // If not a client, try getting all claims (for admin)
-            claimsRes = await ClaimService.getAllClaims();
-          } else {
-            throw error;
-          }
-        }
-      }
+    const priorityCounts = {
+      low: 0,
+      medium: 0,
+      high: 0,
+      urgent: 0,
+    };
 
-      // Only fetch admin-specific data if user is admin
-      const [adminsRes, statsRes] = userRole === 'admin' 
-        ? await Promise.all([
-            ClaimService.getAdmins(),
-            ClaimService.getClaimStatistics()
-          ])
-        : [{ admins: [] }, {}];
+    claims.forEach((claim) => {
+      statusCounts[claim.status] = (statusCounts[claim.status] || 0) + 1;
+      priorityCounts[claim.priority] =
+        (priorityCounts[claim.priority] || 0) + 1;
+    });
 
-      setClaimsData(claimsRes.claims || []);
-      setAdmins(adminsRes.admins || []);
-      setStatistics(statsRes || {});
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      setMessage(error.message || "Failed to load data");
-      setMessageType("error");
-    } finally {
-      setIsLoading(false);
-    }
+    return {
+      total_claims: claims.length,
+      status_breakdown: statusCounts,
+      priority_breakdown: priorityCounts,
+    };
   };
 
-  fetchData();
-}, [userRole]);
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const token = localStorage.getItem("token");
+        let role = "client"; // default role
+        const userDataString = localStorage.getItem("userData");
+
+        if (userDataString) {
+          try {
+            const userData = JSON.parse(userDataString);
+            console.log("Parsed user details: ", userData);
+            role = userData.role || role;
+            console.log("User role: ", role);
+            setUserRole(role);
+            setCurrentUser(userData); // Store the entire user object
+            console.log("User role:", role);
+          } catch (error) {
+            console.error("Error parsing user data:", error);
+          }
+        }
+
+        let claimsRes;
+        if (role === "admin") {
+          claimsRes = await ClaimService.getAllClaims();
+        } else {
+          try {
+            claimsRes = await ClaimService.getClientClaims();
+            console.log("Client claims response:", claimsRes);
+          } catch (error) {
+            if (error.message.includes("Client access required")) {
+              claimsRes = await ClaimService.getAllClaims();
+            } else {
+              throw error;
+            }
+          }
+        }
+
+        const adminsRes =
+          role === "admin" ? await ClaimService.getAdmins() : { admins: [] };
+
+        setClaimsData(claimsRes?.claims || []);
+        setAdmins(adminsRes?.admins || []);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        setMessage(error.message || t("failed_load_data"));
+        setMessageType("error");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [t]);
 
   const [filters, setFilters] = useState({
     status: "",
@@ -354,65 +420,105 @@ function ClaimManagement() {
 
   // Summary data calculation
   const summaryData = React.useMemo(() => {
-    if (!statistics) return [];
+    const stats = calculateStatistics(claimsData);
 
     return [
       {
-        title: "Total Claims",
-        value: statistics.total_claims || 0,
+        title: t("total_claims"),
+        value: stats.total_claims || 0,
         icon: faShield,
-        color: "bg-blue-500",
+        color: "bg-blue-100 text-blue-800",
       },
       {
-        title: "Pending",
-        value: statistics.status_breakdown?.pending || 0,
+        title: t("pending"),
+        value: stats.status_breakdown.pending || 0,
         icon: faClock,
-        color: "bg-yellow-500",
+        color: "bg-yellow-100 text-yellow-800",
       },
       {
-        title: "Under Review",
-        value: statistics.status_breakdown?.under_review || 0,
+        title: t("under_review"),
+        value: stats.status_breakdown.under_review || 0,
         icon: faUserShield,
-        color: "bg-purple-500",
+        color: "bg-purple-100 text-purple-800",
       },
       {
-        title: "Resolved",
-        value: statistics.status_breakdown?.resolved || 0,
+        title: t("resolved"),
+        value: stats.status_breakdown.resolved || 0,
         icon: faCheck,
-        color: "bg-green-500",
+        color: "bg-green-100 text-green-800",
       },
       {
-        title: "Rejected",
-        value: statistics.status_breakdown?.rejected || 0,
+        title: t("rejected"),
+        value: stats.status_breakdown.rejected || 0,
         icon: faBan,
-        color: "bg-red-500",
+        color: "bg-red-100 text-red-800",
       },
-      ...(userRole === 'admin' ? [{
-        title: "Assigned to Me",
-        value: statistics.assignment_stats?.assigned_to_me || 0,
-        icon: faUser,
-        color: "bg-indigo-500",
-      }] : []),
+      {
+        title: t("approved"),
+        value: stats.status_breakdown.approved || 0,
+        icon: faCheck,
+        color: "bg-gray-600 text-white",
+      },
+
     ];
-  }, [statistics, userRole]);
+  }, [claimsData, userRole, t, currentUser?.id]);
 
-  const filteredData = claimsData.filter((claim) => {
-    const clientMatch = claim.claimant
-      ? `${claim.claimant.first_name} ${claim.claimant.last_name}`
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase())
-      : false;
+  const filteredData = useMemo(() => {
+    return claimsData.filter((claim) => {
+      // Search query filter
+      const clientMatch = claim.claimant
+        ? `${claim.claimant.first_name} ${claim.claimant.last_name}`
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase())
+        : false;
 
-    const titleMatch = claim.title
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+      const titleMatch = claim.title
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
 
-    const claimNumberMatch = claim.claim_number
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+      const claimNumberMatch = claim.claim_number
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
 
-    return clientMatch || titleMatch || claimNumberMatch;
-  });
+      const searchMatch =
+        searchQuery === "" || clientMatch || titleMatch || claimNumberMatch;
+
+      // Status filter
+      const statusMatch =
+        filters.status === "" || claim.status === filters.status;
+
+      // Priority filter
+      const priorityMatch =
+        filters.priority === "" || claim.priority === filters.priority;
+
+      // Claim type filter
+      const claimTypeMatch =
+        filters.claimType === "" || claim.claim_type === filters.claimType;
+
+      // Assigned to filter (only for admins)
+      let assignedMatch = true;
+      if (userRole === "admin" && filters.assignedTo) {
+        if (filters.assignedTo === "me") {
+          assignedMatch =
+            claim.assigned_to && claim.assigned_to.id === currentUser?.id;
+        } else if (filters.assignedTo === "unassigned") {
+          assignedMatch = !claim.assigned_to;
+        } else {
+          assignedMatch =
+            claim.assigned_to &&
+            claim.assigned_to.id.toString() === filters.assignedTo;
+        }
+      }
+
+      return (
+        searchMatch &&
+        statusMatch &&
+        priorityMatch &&
+        claimTypeMatch &&
+        assignedMatch
+      );
+    });
+  }, [claimsData, searchQuery, filters, userRole, currentUser?.id]);
 
   const currentClaims = filteredData.slice(
     (currentPage - 1) * claimsPerPage,
@@ -421,33 +527,33 @@ function ClaimManagement() {
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'pending':
-        return 'bg-yellow-900 text-yellow-400';
-      case 'under_review':
-        return 'bg-purple-900 text-purple-400';
-      case 'approved':
-        return 'bg-blue-900 text-blue-400';
-      case 'rejected':
-        return 'bg-red-900 text-red-400';
-      case 'resolved':
-        return 'bg-green-900 text-green-400';
+      case "pending":
+        return "bg-yellow-900 text-yellow-400";
+      case "under_review":
+        return "bg-purple-900 text-purple-400";
+      case "approved":
+        return "bg-blue-900 text-blue-400";
+      case "rejected":
+        return "bg-red-900 text-red-400";
+      case "resolved":
+        return "bg-green-900 text-green-400";
       default:
-        return 'bg-gray-900 text-gray-400';
+        return "bg-gray-900 text-gray-400";
     }
   };
 
   const getPriorityColor = (priority) => {
     switch (priority) {
-      case 'low':
-        return 'bg-green-900 text-green-400';
-      case 'medium':
-        return 'bg-blue-900 text-blue-400';
-      case 'high':
-        return 'bg-yellow-900 text-yellow-400';
-      case 'urgent':
-        return 'bg-red-900 text-red-400';
+      case "low":
+        return "bg-green-900 text-green-400";
+      case "medium":
+        return "bg-blue-900 text-blue-400";
+      case "high":
+        return "bg-yellow-900 text-yellow-400";
+      case "urgent":
+        return "bg-red-900 text-red-400";
       default:
-        return 'bg-gray-900 text-gray-400';
+        return "bg-gray-900 text-gray-400";
     }
   };
 
@@ -483,28 +589,40 @@ function ClaimManagement() {
               <FontAwesomeIcon icon={faTimes} />
             </button>
           </div>
-          
+
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="font-semibold text-gray-600">Claim Number</p>
-                <p className="font-mono text-gray-800">{selectedClaim.claim_number}</p>
+                <p className="font-mono text-gray-800">
+                  {selectedClaim.claim_number}
+                </p>
               </div>
               <div>
                 <p className="font-semibold text-gray-600">Status</p>
-                <span className={`px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(selectedClaim.status)}`}>
-                  {selectedClaim.status.replace('_', ' ').toUpperCase()}
+                <span
+                  className={`px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(
+                    selectedClaim.status
+                  )}`}
+                >
+                  {selectedClaim.status.replace("_", " ").toUpperCase()}
                 </span>
               </div>
               <div>
                 <p className="font-semibold text-gray-600">Priority</p>
-                <span className={`px-2 py-1 rounded-full text-xs font-semibold ${getPriorityColor(selectedClaim.priority)}`}>
+                <span
+                  className={`px-2 py-1 rounded-full text-xs font-semibold ${getPriorityColor(
+                    selectedClaim.priority
+                  )}`}
+                >
                   {selectedClaim.priority.toUpperCase()}
                 </span>
               </div>
               <div>
                 <p className="font-semibold text-gray-600">Claim Type</p>
-                <p className="text-gray-800 capitalize">{selectedClaim.claim_type.replace('_', ' ')}</p>
+                <p className="text-gray-800 capitalize">
+                  {selectedClaim.claim_type.replace("_", " ")}
+                </p>
               </div>
               <div>
                 <p className="font-semibold text-gray-600">Created At</p>
@@ -521,15 +639,33 @@ function ClaimManagement() {
             </div>
 
             <div className="border-t border-gray-200 pt-4">
-              <h3 className="font-semibold text-gray-600 mb-2">Claim Information</h3>
+              <h3 className="font-semibold text-gray-600 mb-2">
+                Claim Information
+              </h3>
               <div className="space-y-2">
                 <div>
                   <p className="font-semibold text-gray-600">Title</p>
                   <p className="text-gray-800">{selectedClaim.title}</p>
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-600">Description</p>
-                  <p className="text-gray-800 whitespace-pre-line">{selectedClaim.description}</p>
+                  <p className="font-semibold text-gray-600">
+                    {t("description")}
+                  </p>
+                  <div className="flex items-start">
+                    <p className="text-gray-800">
+                      {selectedClaim.description.length > 20
+                        ? `${selectedClaim.description.substring(0, 20)}...`
+                        : selectedClaim.description}
+                    </p>
+                    {selectedClaim.description.length > 20 && (
+                      <button
+                        onClick={() => setIsDescriptionModalOpen(true)}
+                        className="ml-2 text-blue-600 hover:text-blue-800 text-sm"
+                      >
+                        {t("read_more")}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <p className="font-semibold text-gray-600">Issue Date</p>
@@ -538,63 +674,83 @@ function ClaimManagement() {
                   </p>
                 </div>
               </div>
-              
             </div>
 
             <div className="border-t border-gray-200 pt-4">
-              <h3 className="font-semibold text-gray-600 mb-2">Client Information</h3>
+              <h3 className="font-semibold text-gray-600 mb-2">
+                Client Information
+              </h3>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="font-semibold text-gray-600">Client Name</p>
                   <p className="text-gray-800">
-                    {selectedClaim.claimant.first_name} {selectedClaim.claimant.last_name}
+                    {selectedClaim.claimant.first_name}{" "}
+                    {selectedClaim.claimant.last_name}
                   </p>
                 </div>
                 <div>
                   <p className="font-semibold text-gray-600">Phone Number</p>
-                  <p className="text-gray-800">{selectedClaim.claimant.phone_number}</p>
+                  <p className="text-gray-800">
+                    {selectedClaim.claimant.phone_number}
+                  </p>
                 </div>
                 <div>
                   <p className="font-semibold text-gray-600">Email</p>
-                  <p className="text-gray-800">{selectedClaim.claimant.email}</p>
+                  <p className="text-gray-800">
+                    {selectedClaim.claimant.email}
+                  </p>
                 </div>
               </div>
             </div>
 
             {selectedClaim.warranty && (
               <div className="border-t border-gray-200 pt-4">
-                <h3 className="font-semibold text-gray-600 mb-2">Warranty Information</h3>
+                <h3 className="font-semibold text-gray-600 mb-2">
+                  Warranty Information
+                </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="font-semibold text-gray-600">Device</p>
-                    <p className="text-gray-800">{selectedClaim.warranty.device}</p>
+                    <p className="text-gray-800">
+                      {selectedClaim.warranty.device}
+                    </p>
                   </div>
                   <div>
                     <p className="font-semibold text-gray-600">Serial Number</p>
-                    <p className="text-gray-800">{selectedClaim.warranty.serial_number}</p>
+                    <p className="text-gray-800">
+                      {selectedClaim.warranty.serial_number}
+                    </p>
                   </div>
                   <div>
                     <p className="font-semibold text-gray-600">Purchase Date</p>
                     <p className="text-gray-800">
-                      {new Date(selectedClaim.warranty.purchase_date).toLocaleDateString()}
+                      {new Date(
+                        selectedClaim.warranty.purchase_date
+                      ).toLocaleDateString()}
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-600">Warranty Period</p>
-                    <p className="text-gray-800">{selectedClaim.warranty.warranty_period}</p>
+                    <p className="font-semibold text-gray-600">
+                      Warranty Period
+                    </p>
+                    <p className="text-gray-800">
+                      {selectedClaim.warranty.warranty_period}
+                    </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {userRole === 'admin' && (
+            {userRole === "admin" && (
               <div className="border-t border-gray-200 pt-4">
-                <h3 className="font-semibold text-gray-600 mb-2">Admin Information</h3>
+                <h3 className="font-semibold text-gray-600 mb-2">
+                  Admin Information
+                </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="font-semibold text-gray-600">Assigned To</p>
                     <p className="text-gray-800">
-                      {selectedClaim.assigned_to 
+                      {selectedClaim.assigned_to
                         ? `${selectedClaim.assigned_to.first_name} ${selectedClaim.assigned_to.last_name}`
                         : "Unassigned"}
                     </p>
@@ -606,16 +762,21 @@ function ClaimManagement() {
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-600">Resolution Notes</p>
+                    <p className="font-semibold text-gray-600">
+                      Resolution Notes
+                    </p>
                     <p className="text-gray-800 whitespace-pre-line">
-                      {selectedClaim.resolution_notes || "No resolution notes available"}
+                      {selectedClaim.resolution_notes ||
+                        "No resolution notes available"}
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-600">Approved Amount</p>
+                    <p className="font-semibold text-gray-600">
+                      Approved Amount
+                    </p>
                     <p className="text-gray-800">
-                      {selectedClaim.approved_amount 
-                        ? `$${selectedClaim.approved_amount.toFixed(2)}` 
+                      {selectedClaim.approved_amount
+                        ? `$${selectedClaim.approved_amount.toFixed(2)}`
                         : "N/A"}
                     </p>
                   </div>
@@ -623,20 +784,26 @@ function ClaimManagement() {
               </div>
             )}
 
-            {userRole === 'admin' && (
+            {userRole === "admin" && (
               <div className="border-t border-gray-200 pt-4">
-                <h3 className="font-semibold text-gray-600 mb-2">Update Status</h3>
+                <h3 className="font-semibold text-gray-600 mb-2">
+                  Update Status
+                </h3>
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Status
+                      </label>
                       <select
                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                         value={selectedClaim.status}
-                        onChange={(e) => setSelectedClaim({
-                          ...selectedClaim,
-                          status: e.target.value
-                        })}
+                        onChange={(e) =>
+                          setSelectedClaim({
+                            ...selectedClaim,
+                            status: e.target.value,
+                          })
+                        }
                       >
                         <option value="pending">Pending</option>
                         <option value="under_review">Under Review</option>
@@ -646,14 +813,18 @@ function ClaimManagement() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Priority
+                      </label>
                       <select
                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                         value={selectedClaim.priority}
-                        onChange={(e) => setSelectedClaim({
-                          ...selectedClaim,
-                          priority: e.target.value
-                        })}
+                        onChange={(e) =>
+                          setSelectedClaim({
+                            ...selectedClaim,
+                            priority: e.target.value,
+                          })
+                        }
                       >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -663,27 +834,35 @@ function ClaimManagement() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Admin Notes</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Admin Notes
+                    </label>
                     <textarea
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       rows="3"
                       value={selectedClaim.admin_notes || ""}
-                      onChange={(e) => setSelectedClaim({
-                        ...selectedClaim,
-                        admin_notes: e.target.value
-                      })}
+                      onChange={(e) =>
+                        setSelectedClaim({
+                          ...selectedClaim,
+                          admin_notes: e.target.value,
+                        })
+                      }
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Resolution Notes</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Resolution Notes
+                    </label>
                     <textarea
                       className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       rows="3"
                       value={selectedClaim.resolution_notes || ""}
-                      onChange={(e) => setSelectedClaim({
-                        ...selectedClaim,
-                        resolution_notes: e.target.value
-                      })}
+                      onChange={(e) =>
+                        setSelectedClaim({
+                          ...selectedClaim,
+                          resolution_notes: e.target.value,
+                        })
+                      }
                     />
                   </div>
                   <div className="flex justify-end space-x-2">
@@ -703,11 +882,13 @@ function ClaimManagement() {
                               status: selectedClaim.status,
                               priority: selectedClaim.priority,
                               admin_notes: selectedClaim.admin_notes,
-                              resolution_notes: selectedClaim.resolution_notes
+                              resolution_notes: selectedClaim.resolution_notes,
                             }
                           );
-                          setClaimsData(prev => 
-                            prev.map(c => c.id === selectedClaim.id ? response : c)
+                          setClaimsData((prev) =>
+                            prev.map((c) =>
+                              c.id === selectedClaim.id ? response : c
+                            )
                           );
                           setMessage("Claim updated successfully");
                           setMessageType("success");
@@ -725,10 +906,15 @@ function ClaimManagement() {
                     >
                       {isSubmitting ? (
                         <>
-                          <FontAwesomeIcon icon={faSpinner} className="animate-spin mr-2" />
+                          <FontAwesomeIcon
+                            icon={faSpinner}
+                            className="animate-spin mr-2"
+                          />
                           Updating...
                         </>
-                      ) : "Update Claim"}
+                      ) : (
+                        "Update Claim"
+                      )}
                     </button>
                   </div>
                 </div>
@@ -746,7 +932,7 @@ function ClaimManagement() {
           <tr>
             <th className="p-3 text-left text-gray-300">Claim Number</th>
             <th className="p-3 text-left text-gray-300">Title</th>
-            {userRole === 'admin' && (
+            {userRole === "admin" && (
               <th className="p-3 text-left text-gray-300">Client</th>
             )}
             <th className="p-3 text-left text-gray-300">Type</th>
@@ -759,7 +945,9 @@ function ClaimManagement() {
         <tbody>
           {currentClaims.map((claim) => {
             const clientName = claim.claimant
-              ? `${claim.claimant.first_name || ""} ${claim.claimant.last_name || ""}`.trim()
+              ? `${claim.claimant.first_name || ""} ${
+                  claim.claimant.last_name || ""
+                }`.trim()
               : "No Client";
 
             return (
@@ -771,21 +959,32 @@ function ClaimManagement() {
                   {claim.claim_number}
                 </td>
                 <td className="p-3 text-gray-300">{claim.title}</td>
-                {userRole === 'admin' && (
-                  <td className="p-3 text-gray-300" title={`Phone: ${claim.claimant?.phone_number || 'N/A'}`}>
+                {userRole === "admin" && (
+                  <td
+                    className="p-3 text-gray-300"
+                    title={`Phone: ${claim.claimant?.phone_number || "N/A"}`}
+                  >
                     {clientName}
                   </td>
                 )}
                 <td className="p-3 text-gray-300 capitalize">
-                  {claim.claim_type.replace('_', ' ')}
+                  {claim.claim_type.replace("_", " ")}
                 </td>
                 <td className="p-3">
-                  <span className={`px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(claim.status)}`}>
-                    {claim.status.replace('_', ' ').toUpperCase()}
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(
+                      claim.status
+                    )}`}
+                  >
+                    {claim.status.replace("_", " ").toUpperCase()}
                   </span>
                 </td>
                 <td className="p-3">
-                  <span className={`px-2 py-1 rounded-full text-xs font-semibold ${getPriorityColor(claim.priority)}`}>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-semibold ${getPriorityColor(
+                      claim.priority
+                    )}`}
+                  >
                     {claim.priority.toUpperCase()}
                   </span>
                 </td>
@@ -797,7 +996,9 @@ function ClaimManagement() {
                     onClick={async () => {
                       try {
                         setIsLoading(true);
-                        const claimDetail = await ClaimService.getClaimDetail(claim.id);
+                        const claimDetail = await ClaimService.getClaimDetail(
+                          claim.id
+                        );
                         setSelectedClaim(claimDetail);
                         setIsViewModalOpen(true);
                       } catch (error) {
@@ -813,7 +1014,9 @@ function ClaimManagement() {
                   >
                     <FontAwesomeIcon icon={faEye} />
                   </button>
-                  {userRole === 'admin' && (
+                  {/* Debug log */}
+                  {console.log("Current user role:", userRole)}
+                  {userRole === "admin" && (
                     <>
                       <button
                         onClick={() => handleEditClaim(claim)}
@@ -887,15 +1090,31 @@ function ClaimManagement() {
   );
 
   const handleEditClaim = (claim) => {
-    setCurrentClaim(claim);
+    setCurrentClaim({
+      ...claim,
+      // Convert dates to format expected by date inputs
+      issue_date: claim.issue_date.split("T")[0],
+      warranty_id: claim.warranty?.id || "",
+    });
     setIsModalOpen(true);
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Do you want to delete this claim?")) return;
+    if (!window.confirm("Are you sure you want to delete this claim?")) return;
 
     try {
-      // TODO: Implement delete claim API call
+      const token = ClaimService.getToken();
+      const response = await fetch(`${API_BASE_URL}/claim/delete/${id}/`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete claim");
+      }
+
       setClaimsData((prev) => prev.filter((c) => c.id !== id));
       setMessage("Claim deleted successfully");
       setMessageType("success");
@@ -921,11 +1140,24 @@ function ClaimManagement() {
         description: form.description.value,
         issue_date: form.issue_date.value,
         priority: form.priority.value,
+        status: form.status.value,
       };
 
-      const response = await ClaimService.createClaim(formValues);
-      setClaimsData((prev) => [...prev, response]);
-      setMessage("Claim created successfully");
+      let response;
+      if (currentClaim) {
+        // Update existing claim
+        response = await ClaimService.updateClaim(currentClaim.id, formValues);
+        setClaimsData((prev) =>
+          prev.map((c) => (c.id === currentClaim.id ? response : c))
+        );
+        setMessage("Claim updated successfully");
+      } else {
+        // Create new claim
+        response = await ClaimService.createClaim(formValues);
+        setClaimsData((prev) => [...prev, response]);
+        setMessage("Claim created successfully");
+      }
+
       setMessageType("success");
       setIsModalOpen(false);
     } catch (err) {
@@ -1011,7 +1243,7 @@ function ClaimManagement() {
                 <FontAwesomeIcon icon={faFilter} className="mr-2" />
                 Filter
               </button>
-              {userRole === 'client' && (
+              {userRole === "client" && (
                 <button
                   onClick={() => {
                     setCurrentClaim(null);
@@ -1096,6 +1328,8 @@ function ClaimManagement() {
                     type="text"
                     name="warranty_id"
                     required
+                    readOnly
+                    defaultValue={currentClaim?.warranty_id || ""}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
                     placeholder="Enter warranty ID"
                   />
@@ -1108,6 +1342,7 @@ function ClaimManagement() {
                   <select
                     name="claim_type"
                     required
+                    defaultValue={currentClaim?.claim_type || ""}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Select claim type</option>
@@ -1126,6 +1361,7 @@ function ClaimManagement() {
                     type="text"
                     name="title"
                     required
+                    defaultValue={currentClaim?.title || ""}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
                     placeholder="Enter claim title"
                   />
@@ -1139,6 +1375,7 @@ function ClaimManagement() {
                     name="description"
                     required
                     rows="4"
+                    defaultValue={currentClaim?.description || ""}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
                     placeholder="Describe the issue in detail"
                   />
@@ -1152,6 +1389,8 @@ function ClaimManagement() {
                     type="date"
                     name="issue_date"
                     required
+                    readOnly
+                    defaultValue={currentClaim?.issue_date || ""}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1163,12 +1402,31 @@ function ClaimManagement() {
                   <select
                     name="priority"
                     required
+                    defaultValue={currentClaim?.priority || "medium"}
                     className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="medium">Medium</option>
                     <option value="low">Low</option>
                     <option value="high">High</option>
                     <option value="urgent">Urgent</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Status *
+                  </label>
+                  <select
+                    name="status"
+                    required
+                    defaultValue={currentClaim?.status || "pending"}
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="under_review">Under Review</option>
+                    <option value="approved">Approved</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="rejected">Rejected</option>
                   </select>
                 </div>
 
@@ -1197,9 +1455,9 @@ function ClaimManagement() {
                         Processing...
                       </>
                     ) : currentClaim ? (
-                      "Update"
+                      "Update Claim"
                     ) : (
-                      "Create"
+                      "Create Claim"
                     )}
                   </button>
                 </div>
@@ -1273,7 +1531,29 @@ function ClaimManagement() {
                   </select>
                 </div>
 
-                {userRole === 'admin' && (
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Claim Type
+                  </label>
+                  <select
+                    value={filters.claimType}
+                    onChange={(e) =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        claimType: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                  >
+                    <option value="">All Types</option>
+                    <option value="defect">Product Defect</option>
+                    <option value="damage">Accidental Damage</option>
+                    <option value="malfunction">Malfunction</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                {/* {userRole === "admin" && (
                   <div>
                     <label className="block text-gray-300 text-sm font-medium mb-1">
                       Assigned To
@@ -1291,14 +1571,14 @@ function ClaimManagement() {
                       <option value="">All Assignees</option>
                       <option value="me">Assigned to Me</option>
                       <option value="unassigned">Unassigned</option>
-                      {admins.map(admin => (
-                        <option key={admin.id} value={admin.id}>
+                      {admins.map((admin) => (
+                        <option key={admin.id} value={admin.id.toString()}>
                           {admin.first_name} {admin.last_name}
                         </option>
                       ))}
                     </select>
                   </div>
-                )}
+                )} */}
 
                 <div className="flex space-x-3 pt-4">
                   <button
@@ -1311,7 +1591,6 @@ function ClaimManagement() {
                         sortBy: "",
                         sortOrder: "desc",
                       });
-                      setIsFilterModalOpen(false);
                     }}
                     className="flex-1 px-4 py-2 bg-gray-700 text-gray-300 rounded hover:bg-gray-600"
                   >
@@ -1324,6 +1603,35 @@ function ClaimManagement() {
                     Apply Filters
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isDescriptionModalOpen && selectedClaim && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+            <div className="bg-white rounded-lg w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto shadow-xl">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-gray-800">
+                  {t("full_description")}
+                </h2>
+                <button
+                  onClick={() => setIsDescriptionModalOpen(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
+              </div>
+              <div className="whitespace-pre-line text-gray-800">
+                {selectedClaim.description}
+              </div>
+              <div className="mt-4 flex justify-end">
+                <button
+                  onClick={() => setIsDescriptionModalOpen(false)}
+                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                >
+                  {t("close")}
+                </button>
               </div>
             </div>
           </div>
