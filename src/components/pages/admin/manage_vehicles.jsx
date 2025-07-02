@@ -25,6 +25,8 @@ import {
   faTimes,
   faList,
   faEye,
+  faMoneyBillWave,
+  faImage,
 } from "@fortawesome/free-solid-svg-icons";
 
 import {
@@ -42,10 +44,10 @@ import {
 } from "recharts";
 import { useTranslation } from "react-i18next";
 import {
-  AddSpecializationModal,
-  EditSpecializationModal,
+  AddDeviceModal,
+  EditDeviceModal,
   ConfirmationModal,
-} from "./SpecializationModals";
+} from "./DeviceModels";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -93,8 +95,8 @@ const SummaryCard = ({ icon, title, value, bgColor, textColor }) => {
   );
 };
 
-function Specializations() {
-  const [specializationData, setSpecializationData] = useState([]);
+function Devices() {
+  const [deviceData, setDeviceData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
   const [searchQuery, setSearchQuery] = useState("");
@@ -105,7 +107,6 @@ function Specializations() {
   const [downloadMenuVisible, setDownloadMenuVisible] = useState(false);
   const [filterMenuVisible, setFilterMenuVisible] = useState(false);
   const [filters, setFilters] = useState({
-    active: "",
     dateFrom: "",
     dateTo: "",
     sortField: "created_at",
@@ -116,8 +117,8 @@ function Specializations() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [selectedSpecialization, setSelectedSpecialization] = useState(null);
-  const [specializationToDelete, setSpecializationToDelete] = useState(null);
+  const [selectedDevice, setSelectedDevice] = useState(null);
+  const [deviceToDelete, setDeviceToDelete] = useState(null);
 
   const navigate = useNavigate();
 
@@ -146,61 +147,61 @@ function Specializations() {
   const handleFetch = async () => {
     try {
       const res = await axios.get(
-        "http://127.0.0.1:8000/specialization/specializations/",
+        "http://127.0.0.1:8000/device/devices/",
         {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
-      console.log("Fetched specializations:", res.data);
-      setSpecializationData(Array.isArray(res.data.data) ? res.data.data : []);
+      console.log("Fetched devices:", res.data);
+      setDeviceData(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error("Error fetching specializations:", err);
-      setMessage(t("errorFetchingSpecializations"));
+      console.error("Error fetching devices:", err);
+      setMessage(t("errorFetchingDevices"));
       setMessageType("error");
     }
   };
 
-  const handleAddSuccess = (newSpecialization) => {
-    setSpecializationData([newSpecialization, ...specializationData]);
-    setMessage(t("specializationAddedSuccess"));
+  const handleAddSuccess = (newDevice) => {
+    setDeviceData([newDevice, ...deviceData]);
+    setMessage(t("deviceAddedSuccess"));
     setMessageType("success");
   };
 
-  const handleEditSuccess = (updatedSpecialization) => {
-    const updatedData = specializationData.map((spec) =>
-      spec.id === updatedSpecialization.id ? updatedSpecialization : spec
+  const handleEditSuccess = (updatedDevice) => {
+    const updatedData = deviceData.map((device) =>
+      device.id === updatedDevice.id ? updatedDevice : device
     );
-    setSpecializationData(updatedData);
-    setMessage(t("specializationUpdatedSuccess"));
+    setDeviceData(updatedData);
+    setMessage(t("deviceUpdatedSuccess"));
     setMessageType("success");
   };
 
-  const openEditModal = (specialization) => {
-    setSelectedSpecialization(specialization);
+  const openEditModal = (device) => {
+    setSelectedDevice(device);
     setIsEditModalOpen(true);
   };
 
   const confirmDelete = (id) => {
-    setSpecializationToDelete(id);
+    setDeviceToDelete(id);
     setIsDeleteModalOpen(true);
   };
 
   const handleDelete = async () => {
-    if (!specializationToDelete) return;
+    if (!deviceToDelete) return;
 
     try {
       await axios.delete(
-        `http://127.0.0.1:8000/specialization/delete/${specializationToDelete}/`,
+        `http://127.0.0.1:8000/device/delete/${deviceToDelete}/`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
       );
 
-      const updatedData = specializationData.filter(
-        (spec) => spec.id !== specializationToDelete
+      const updatedData = deviceData.filter(
+        (device) => device.id !== deviceToDelete
       );
-      setSpecializationData(updatedData);
-      setMessage(t("specializationDeletedSuccess"));
+      setDeviceData(updatedData);
+      setMessage(t("deviceDeletedSuccess"));
       setMessageType("success");
       setCurrentPage(1);
     } catch (err) {
@@ -208,24 +209,24 @@ function Specializations() {
       setMessageType("error");
     } finally {
       setIsDeleteModalOpen(false);
-      setSpecializationToDelete(null);
+      setDeviceToDelete(null);
     }
   };
 
   const handleDownload = {
     PDF: () => {
       const doc = new jsPDF();
-      doc.autoTable({ html: "#specialization-table" });
-      doc.save("specializations.pdf");
+      doc.autoTable({ html: "#device-table" });
+      doc.save("devices.pdf");
     },
     Excel: () => {
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(
         workbook,
         XLSX.utils.json_to_sheet(filteredSortedData),
-        "Specializations"
+        "Devices"
       );
-      XLSX.writeFile(workbook, "specializations.xlsx");
+      XLSX.writeFile(workbook, "devices.xlsx");
     },
     CSV: () => {
       const csvContent =
@@ -237,47 +238,32 @@ function Specializations() {
           .join("\n");
       const link = document.createElement("a");
       link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", "specializations.csv");
+      link.setAttribute("download", "devices.csv");
       document.body.appendChild(link);
       link.click();
       link.remove();
     },
   };
 
-  const getStatusBadgeClass = (active) => {
-    return active ? "bg-green-600 text-white" : "bg-red-600 text-white";
-  };
-
-  const getStatusIcon = (active) => {
-    return active ? faCheck : faTimes;
-  };
-
   // Filter and sort data
   const filteredSortedData = useMemo(() => {
-    return specializationData
-      .filter((spec) => {
+    return deviceData
+      .filter((device) => {
         const matchesSearch = [
-          spec.name,
-          spec.description,
-          spec.created_by?.email || "",
+          device.name,
+          device.description,
+          device.created_by?.email || "",
         ].some((field) =>
           field?.toLowerCase().includes(searchQuery.toLowerCase())
         );
 
-        const matchesActive =
-          filters.active === "" ||
-          (filters.active === "true" && spec.active) ||
-          (filters.active === "false" && !spec.active);
-
-        const createdDate = new Date(spec.created_at);
+        const createdDate = new Date(device.created_at);
         const matchesDateFrom =
           !filters.dateFrom || createdDate >= new Date(filters.dateFrom);
         const matchesDateTo =
           !filters.dateTo || createdDate <= new Date(filters.dateTo);
 
-        return (
-          matchesSearch && matchesActive && matchesDateFrom && matchesDateTo
-        );
+        return matchesSearch && matchesDateFrom && matchesDateTo;
       })
       .sort((a, b) => {
         const fieldA = a[filters.sortField];
@@ -289,38 +275,36 @@ function Specializations() {
           return fieldA > fieldB ? -1 : fieldA < fieldB ? 1 : 0;
         }
       });
-  }, [specializationData, searchQuery, filters]);
+  }, [deviceData, searchQuery, filters]);
 
   // Calculate summary metrics
   const summaryMetrics = useMemo(() => {
-    const activeCount = specializationData.filter((spec) => spec.active).length;
-    const inactiveCount = specializationData.length - activeCount;
-
-    const newSpecializationsLast30Days = specializationData.filter((spec) => {
+    const newDevicesLast30Days = deviceData.filter((device) => {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      return new Date(spec.created_at) >= thirtyDaysAgo;
+      return new Date(device.created_at) >= thirtyDaysAgo;
     }).length;
 
+    const totalCost = deviceData.reduce((sum, device) => sum + (device.cost || 0), 0);
+
     return {
-      total: specializationData.length,
-      active: activeCount,
-      inactive: inactiveCount,
-      newLast30Days: newSpecializationsLast30Days,
+      total: deviceData.length,
+      totalCost: totalCost.toFixed(2),
+      newLast30Days: newDevicesLast30Days,
     };
-  }, [specializationData]);
+  }, [deviceData]);
 
   const renderCharts = () => {
-    if (!specializationData.length) return null;
+    if (!deviceData.length) return null;
 
-    const statusData = [
-      { name: t("active"), value: summaryMetrics.active },
-      { name: t("inactive"), value: summaryMetrics.inactive },
-    ];
+    const costData = deviceData.map(device => ({
+      name: device.name,
+      cost: device.cost || 0
+    })).sort((a, b) => b.cost - a.cost).slice(0, 5);
 
     const growthData = Object.entries(
-      specializationData.reduce((acc, spec) => {
-        const date = new Date(spec.created_at).toLocaleDateString();
+      deviceData.reduce((acc, device) => {
+        const date = new Date(device.created_at).toLocaleDateString();
         acc[date] = (acc[date] || 0) + 1;
         return acc;
       }, {})
@@ -334,31 +318,21 @@ function Specializations() {
           <ErrorBoundary>
             <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
               <h3 className="text-sm font-semibold mb-4 text-orange-400 flex items-center justify-center">
-                <FontAwesomeIcon icon={faChartPie} className="mr-2" />
-                {t("statusDistribution")}
+                <FontAwesomeIcon icon={faMoneyBillWave} className="mr-2" />
+                {t("topDevicesByCost")}
               </h3>
               <ResponsiveContainer>
-                <PieChart>
-                  <Pie
-                    data={statusData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    label={{
-                      position: "outside",
-                      offset: 10,
-                      fill: "#e5e7eb",
-                    }}
-                  >
-                    {statusData.map((_, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={COLORS[index % COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
+                <LineChart data={costData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                  <XAxis
+                    dataKey="name"
+                    padding={{ left: 20, right: 20 }}
+                    tick={{ fontSize: 12, fill: "#e5e7eb" }}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: "#e5e7eb" }}
+                    padding={{ top: 20, bottom: 20 }}
+                  />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "#1f2937",
@@ -371,7 +345,13 @@ function Specializations() {
                     height={36}
                     wrapperStyle={{ color: "#e5e7eb" }}
                   />
-                </PieChart>
+                  <Line
+                    type="monotone"
+                    dataKey="cost"
+                    stroke="#4ECDC4"
+                    name={t("cost")}
+                  />
+                </LineChart>
               </ResponsiveContainer>
             </div>
           </ErrorBoundary>
@@ -380,7 +360,7 @@ function Specializations() {
             <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-800 h-72">
               <h3 className="text-sm font-semibold mb-4 text-orange-400 flex items-center justify-center">
                 <FontAwesomeIcon icon={faLayerGroup} className="mr-2" />
-                {t("specializationGrowthTrend")}
+                {t("deviceGrowthTrend")}
               </h3>
               <ResponsiveContainer>
                 <LineChart data={growthData}>
@@ -410,7 +390,7 @@ function Specializations() {
                     type="monotone"
                     dataKey="count"
                     stroke="#FF6B6B"
-                    name={t("newSpecializations")}
+                    name={t("newDevices")}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -458,12 +438,30 @@ function Specializations() {
     );
   };
 
-  const openDescriptionModal = (spec) => {
+  const openDescriptionModal = (device) => {
     setSelectedDescription({
-      title: spec.name,
-      description: spec.description || t("noDescription"),
+      title: device.name,
+      description: device.description || t("noDescription"),
     });
     setIsDescriptionModalOpen(true);
+  };
+
+  const renderDeviceImage = (device) => {
+    if (device.device_picture) {
+      return (
+        <img 
+          src={`data:image/jpeg;base64,${device.device_picture}`} 
+          alt={device.name}
+          className="w-16 h-16 object-cover rounded-md cursor-pointer hover:opacity-80 transition-opacity"
+          onClick={() => openDescriptionModal(device)}
+        />
+      );
+    }
+    return (
+      <div className="w-16 h-16 bg-gray-700 rounded-md flex items-center justify-center text-gray-400">
+        <FontAwesomeIcon icon={faImage} size="2x" />
+      </div>
+    );
   };
 
   return (
@@ -472,10 +470,10 @@ function Specializations() {
         <div className="max-w-7xl mx-auto">
           <div className="mb-6 p-6 bg-gray-900 rounded-lg shadow-lg border border-gray-700 text-center">
             <h1 className="text-orange-500 font-bold text-2xl mb-2">
-              {t("Manage Specializations")}
+              {t("Manage Devices")}
             </h1>
             <p className="text-gray-400 text-sm max-w-2xl mx-auto">
-              {t("viewEditManageSpecializations")}
+              {t("viewEditManageDevices")}
             </p>
           </div>
 
@@ -492,31 +490,24 @@ function Specializations() {
           )}
 
           {/* Summary Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
             <SummaryCard
               icon={faLayerGroup}
-              title="totalSpecializations"
+              title="totalDevices"
               value={summaryMetrics.total}
               bgColor="bg-gray-900"
               textColor="text-blue-400"
             />
             <SummaryCard
-              icon={faCheck}
-              title="activeSpecializations"
-              value={summaryMetrics.active}
+              icon={faMoneyBillWave}
+              title="totalCost"
+              value={`$${summaryMetrics.totalCost}`}
               bgColor="bg-gray-900"
               textColor="text-green-400"
             />
             <SummaryCard
-              icon={faTimes}
-              title="inactiveSpecializations"
-              value={summaryMetrics.inactive}
-              bgColor="bg-gray-900"
-              textColor="text-red-400"
-            />
-            <SummaryCard
               icon={faCalendarAlt}
-              title="newSpecializations30Days"
+              title="newDevices30Days"
               value={summaryMetrics.newLast30Days}
               bgColor="bg-gray-900"
               textColor="text-yellow-400"
@@ -529,7 +520,7 @@ function Specializations() {
               <div className="text-orange-400 flex items-center text-lg mb-2">
                 <FontAwesomeIcon icon={faLayerGroup} className="mr-2" />
                 <span className="font-semibold">
-                  {t("filteredSpecializations")}:
+                  {t("filteredDevices")}:
                 </span>
                 <span className="ml-2 px-3 py-1 bg-orange-600 text-white rounded-full">
                   {filteredSortedData.length}
@@ -546,7 +537,7 @@ function Specializations() {
                   </div>
                   <input
                     type="text"
-                    placeholder={t("searchSpecializations")}
+                    placeholder={t("searchDevices")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10 pr-4 py-2 w-full text-gray-300 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600"
@@ -566,23 +557,6 @@ function Specializations() {
                       <h4 className="font-semibold mb-3 pb-2 border-b border-gray-700">
                         {t("advancedFilters")}
                       </h4>
-
-                      <div className="mb-3">
-                        <label className="block text-sm font-medium mb-1">
-                          {t("status")}
-                        </label>
-                        <select
-                          value={filters.active}
-                          onChange={(e) =>
-                            setFilters({ ...filters, active: e.target.value })
-                          }
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600"
-                        >
-                          <option value="">{t("allStatuses")}</option>
-                          <option value="true">{t("active")}</option>
-                          <option value="false">{t("inactive")}</option>
-                        </select>
-                      </div>
 
                       <div className="mb-3">
                         <label className="block text-sm font-medium mb-1">
@@ -631,7 +605,7 @@ function Specializations() {
                               {t("dateCreated")}
                             </option>
                             <option value="name">{t("name")}</option>
-                            <option value="active">{t("status")}</option>
+                            <option value="cost">{t("cost")}</option>
                           </select>
                           <button
                             onClick={() =>
@@ -665,7 +639,6 @@ function Specializations() {
                         <button
                           onClick={() => {
                             setFilters({
-                              active: "",
                               dateFrom: "",
                               dateTo: "",
                               sortField: "created_at",
@@ -720,28 +693,16 @@ function Specializations() {
                 className="py-2 bg-blue-600 px-6 rounded-lg text-white flex items-center justify-center hover:bg-blue-700 transition duration-200"
               >
                 <FontAwesomeIcon icon={faPlus} className="mr-2" />
-                {t("addSpecialization")}
+                {t("addDevice")}
               </button>
             </div>
 
             {/* Active Filters Display */}
-            {(filters.active || filters.dateFrom || filters.dateTo) && (
+            {(filters.dateFrom || filters.dateTo) && (
               <div className="flex flex-wrap justify-center gap-2 mb-4 bg-gray-800 p-3 rounded-lg border border-gray-700">
                 <span className="text-gray-400 text-sm">
                   {t("activeFilters")}:
                 </span>
-                {filters.active && (
-                  <span className="px-2 py-1 bg-indigo-900 text-indigo-200 text-xs rounded-full flex items-center">
-                    {t("status")}:{" "}
-                    {filters.active === "true" ? t("active") : t("inactive")}
-                    <button
-                      className="ml-1 text-indigo-300 hover:text-indigo-100"
-                      onClick={() => setFilters({ ...filters, active: "" })}
-                    >
-                      ×
-                    </button>
-                  </span>
-                )}
                 {filters.dateFrom && (
                   <span className="px-2 py-1 bg-indigo-900 text-indigo-200 text-xs rounded-full flex items-center">
                     {t("from")}:{" "}
@@ -769,7 +730,6 @@ function Specializations() {
                   className="px-2 py-1 text-xs text-gray-300 hover:text-gray-100 underline"
                   onClick={() =>
                     setFilters({
-                      active: "",
                       dateFrom: "",
                       dateTo: "",
                       sortField: "created_at",
@@ -784,12 +744,18 @@ function Specializations() {
 
             <div className="overflow-x-auto rounded-lg shadow-md border border-gray-700">
               <table
-                id="specialization-table"
+                id="device-table"
                 className="w-full text-sm text-left"
               >
                 <thead className="text-xs uppercase bg-orange-800 text-white">
                   <tr>
                     <th className="px-6 py-3 rounded-tl-lg">#</th>
+                    <th className="px-6 py-3">
+                      <div className="flex items-center">
+                        <FontAwesomeIcon icon={faImage} className="mr-2" />
+                        {t("image")}
+                      </div>
+                    </th>
                     <th className="px-6 py-3">
                       <div className="flex items-center">
                         <FontAwesomeIcon icon={faLayerGroup} className="mr-2" />
@@ -798,14 +764,14 @@ function Specializations() {
                     </th>
                     <th className="px-6 py-3">
                       <div className="flex items-center">
-                        <FontAwesomeIcon icon={faInfoCircle} className="mr-2" />
-                        {t("description")}
+                        <FontAwesomeIcon icon={faMoneyBillWave} className="mr-2" />
+                        {t("cost")}
                       </div>
                     </th>
                     <th className="px-6 py-3">
                       <div className="flex items-center">
-                        <FontAwesomeIcon icon={faCheck} className="mr-2" />
-                        {t("status")}
+                        <FontAwesomeIcon icon={faInfoCircle} className="mr-2" />
+                        {t("description")}
                       </div>
                     </th>
                     <th className="px-6 py-3">
@@ -830,7 +796,7 @@ function Specializations() {
                   {currentItems.length === 0 ? (
                     <tr>
                       <td
-                        colSpan="7"
+                        colSpan="8"
                         className="text-center py-8 text-gray-400 bg-gray-800"
                       >
                         <div className="flex flex-col items-center">
@@ -838,15 +804,13 @@ function Specializations() {
                             icon={faLayerGroup}
                             className="text-4xl mb-3 text-gray-600"
                           />
-                          <p>{t("noSpecializationsFound")}</p>
-                          {(filters.active ||
-                            filters.dateFrom ||
+                          <p>{t("noDevicesFound")}</p>
+                          {(filters.dateFrom ||
                             filters.dateTo ||
                             searchQuery) && (
                             <button
                               onClick={() => {
                                 setFilters({
-                                  active: "",
                                   dateFrom: "",
                                   dateTo: "",
                                   sortField: "created_at",
@@ -863,27 +827,33 @@ function Specializations() {
                       </td>
                     </tr>
                   ) : (
-                    currentItems.map((spec, index) => (
+                    currentItems.map((device, index) => (
                       <tr
-                        key={spec.id}
+                        key={device.id}
                         className="bg-gray-800 border-b border-gray-700 hover:bg-gray-700 transition duration-200"
                       >
                         <td className="px-6 py-4 text-gray-300">
                           {(currentPage - 1) * itemsPerPage + index + 1}
                         </td>
+                        <td className="px-6 py-4">
+                          {renderDeviceImage(device)}
+                        </td>
                         <td className="px-6 py-4 text-gray-300 font-medium">
-                          {spec.name}
+                          {device.name}
+                        </td>
+                        <td className="px-6 py-4 text-gray-300">
+                          ${device.cost?.toFixed(2) || "0.00"}
                         </td>
                         <td className="px-6 py-4 text-gray-300">
                           <div className="flex items-center">
-                            {spec.description ? (
+                            {device.description ? (
                               <>
                                 <span>
-                                  {spec.description.substring(0, 10)}
-                                  {spec.description.length > 10 ? "..." : ""}
+                                  {device.description.substring(0, 10)}
+                                  {device.description.length > 10 ? "..." : ""}
                                 </span>
                                 <button
-                                  onClick={() => openDescriptionModal(spec)}
+                                  onClick={() => openDescriptionModal(device)}
                                   className="ml-2 text-blue-400 hover:text-blue-300 transition-colors"
                                   title={t("viewFullDescription")}
                                 >
@@ -897,22 +867,9 @@ function Specializations() {
                             )}
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(
-                              spec.active
-                            )}`}
-                          >
-                            <FontAwesomeIcon
-                              icon={getStatusIcon(spec.active)}
-                              className="mr-1"
-                            />
-                            {spec.active ? t("active") : t("inactive")}
-                          </span>
-                        </td>
                         <td className="px-6 py-4 text-gray-300">
-                          {spec.created_by ? (
-                            spec.created_by.email
+                          {device.created_by ? (
+                            device.created_by.email
                           ) : (
                             <span className="text-gray-500 italic">
                               {t("unknown")}
@@ -920,18 +877,18 @@ function Specializations() {
                           )}
                         </td>
                         <td className="px-6 py-4 text-gray-300">
-                          {new Date(spec.created_at).toLocaleDateString()}
+                          {new Date(device.created_at).toLocaleDateString()}
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex space-x-2">
                             <button
-                              onClick={() => openEditModal(spec)}
+                              onClick={() => openEditModal(device)}
                               className="px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
                             >
                               <FontAwesomeIcon icon={faEdit} />
                             </button>
                             <button
-                              onClick={() => confirmDelete(spec.id)}
+                              onClick={() => confirmDelete(device.id)}
                               className="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition"
                             >
                               <FontAwesomeIcon icon={faTrash} />
@@ -1074,8 +1031,7 @@ function Specializations() {
                         )
                       }
                       disabled={
-                        currentPage >=
-                        Math.ceil(filteredSortedData.length / itemsPerPage)
+                        currentPage >= Math.ceil(filteredSortedData.length / itemsPerPage)
                       }
                       className={`px-3 py-1 rounded ${
                         currentPage >=
@@ -1092,72 +1048,57 @@ function Specializations() {
             )}
           </div>
 
-          {/* Analytics Section */}
+          {/* Charts Section */}
           <div className="mt-8">
             <div className="bg-gray-900 p-6 rounded-lg shadow-lg border border-gray-700 mb-6">
-              <h2 className="text-xl font-bold text-orange-500 mb-4 flex items-center">
+              <h2 className="text-xl font-semibold text-orange-400 mb-4 flex items-center">
                 <FontAwesomeIcon icon={faChartPie} className="mr-2" />
-                {t("specializationAnalytics")}
+                {t("deviceAnalytics")}
               </h2>
-
-              {specializationData.length > 0 ? (
-                renderCharts()
-              ) : (
-                <div className="text-center py-8 text-gray-400">
-                  <FontAwesomeIcon
-                    icon={faChartPie}
-                    className="text-4xl mb-3 text-gray-600"
-                  />
-                  <p>{t("noDataForCharts")}</p>
-                </div>
-              )}
+              {renderCharts()}
             </div>
           </div>
         </div>
-        {/* Add Modal */}
-        {isAddModalOpen && (
-          <AddSpecializationModal
-            isOpen={isAddModalOpen}
-            onClose={() => setIsAddModalOpen(false)}
-            onSuccess={handleAddSuccess}
-            token={token}
-          />
-        )}
 
-        {/* Edit Modal */}
-        {isEditModalOpen && selectedSpecialization && (
-          <EditSpecializationModal
-            isOpen={isEditModalOpen}
-            onClose={() => setIsEditModalOpen(false)}
-            onSuccess={handleEditSuccess}
-            specialization={selectedSpecialization}
-            token={token}
-          />
-        )}
+        {/* Modals */}
+        <AddDeviceModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          onSuccess={handleAddSuccess}
+        />
 
-        {/* Delete Confirmation Modal */}
-        {isDeleteModalOpen && (
-          <ConfirmationModal
-            isOpen={isDeleteModalOpen}
-            onClose={() => setIsDeleteModalOpen(false)}
-            onConfirm={handleDelete}
-            title={t("deleteSpecialization")}
-            message={t("deleteSpecializationConfirmation")}
-          />
-        )}
+        <EditDeviceModal
+          isOpen={isEditModalOpen}
+          onClose={() => {
+            setIsEditModalOpen(false);
+            setSelectedDevice(null);
+          }}
+          device={selectedDevice}
+          onSuccess={handleEditSuccess}
+        />
 
-        {/* Description Modal */}
-        {isDescriptionModalOpen && (
-          <DescriptionModal
-            isOpen={isDescriptionModalOpen}
-            onClose={() => setIsDescriptionModalOpen(false)}
-            title={selectedDescription.title}
-            description={selectedDescription.description}
-          />
-        )}
+        <ConfirmationModal
+          isOpen={isDeleteModalOpen}
+          onClose={() => {
+            setIsDeleteModalOpen(false);
+            setDeviceToDelete(null);
+          }}
+          onConfirm={handleDelete}
+          title={t("confirmDelete")}
+          message={t("deleteDeviceConfirmation")}
+          confirmText={t("delete")}
+          confirmButtonClass="bg-red-600 hover:bg-red-700"
+        />
+
+        <DescriptionModal
+          isOpen={isDescriptionModalOpen}
+          onClose={() => setIsDescriptionModalOpen(false)}
+          description={selectedDescription.description}
+          title={selectedDescription.title}
+        />
       </div>
     </ErrorBoundary>
   );
 }
 
-export default Specializations;
+export default Devices;

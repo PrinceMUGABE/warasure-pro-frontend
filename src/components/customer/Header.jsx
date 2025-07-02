@@ -43,7 +43,7 @@ const Customer_Header = () => {
   // Retrieve user data from local storage
   const userData = JSON.parse(localStorage.getItem("userData")) || {};
   const userId = userData.id || "";
-  const userName = userData.name || "User";
+  const userName = userData.phone || "User";
 
   useEffect(() => {
     const userData = JSON.parse(localStorage.getItem("userData"));
@@ -97,8 +97,8 @@ const Customer_Header = () => {
   }, [languageDropdownOpen, dropdownOpen]);
 
   const Navbar_Links = [
-    { id: 1, name: "Home", path: "/customer", icon: <FaBalanceScale className="text-xl" /> },
-    { id: 2, name: "Cases", path: "/customer/cases", icon: <FaBalanceScale className="text-xl" /> },
+    { id: 1, name: "Warranty", path: "/customer", icon: <FaBalanceScale className="text-xl" /> },
+    { id: 2, name: "Claims", path: "/customer/cases", icon: <FaBalanceScale className="text-xl" /> },
     { id: 3, name: "Feedbacks", path: "/customer/feedbacks", icon: <FaComments className="text-xl" /> },
     { id: 4, name: "Profile", path: `/customer/profile`, icon: <FaUserCircle className="text-xl" /> },
   ];
@@ -119,7 +119,7 @@ const Customer_Header = () => {
           <div className="flex items-center">
             <Link to="/customer/cases" className="flex items-center">
               <img src={Logo} alt="Logo" className="h-12 w-auto mr-2" />
-              <span className="text-white font-bold text-xl hidden sm:block">BLHS</span>
+              <span className="text-white font-bold text-xl hidden sm:block">Junction Solutions</span>
             </Link>
           </div>
 
@@ -228,7 +228,7 @@ const Customer_Header = () => {
         <div className="flex justify-between items-center p-4 border-b border-gray-700">
           <div className="flex items-center">
             <img src={Logo} alt="Logo" className="h-10 w-auto mr-2" />
-            <h2 className="text-white text-lg font-semibold">BLHS</h2>
+            <h2 className="text-white text-lg font-semibold">Junction Solutions</h2>
           </div>
           <button
             onClick={() => setIsOpen(false)}

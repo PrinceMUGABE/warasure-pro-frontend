@@ -46,14 +46,14 @@ import DriverProfile from "./components/pages/driver/UserProfile.jsx";
 // import Driver_Manage_Relocations from "./components/pages/driver/my_relocations.jsx";
 import Admin_Manage_Man_Powers from "./components/pages/admin/manage_manPowers.jsx";
 import Specializations from "./components/pages/admin/manage_vehicles.jsx";
-import Admin_Manage_clients from "./components/pages/admin/AdminManageClients.jsx";
 import Admin_Manage_Cases from "./components/pages/admin/AdminManageCases.jsx";
 import Lawyer_Manage_clients from "./components/pages/driver/manageClients.jsx";
 import Customer_Access_Lawyers from "./components/pages/customer/Home.jsx";
 import Client_Register_Page from "./components/pages/customer/registrationPage.jsx";
-import Customer_Manage_Cases from "./components/pages/customer/manageCases.jsx";
 import ClientChatPage from "./components/pages/customer/case_chat_page.jsx";
 import LaywerChatPage from "./components/pages/driver/case_chat_page.jsx";
+import ClaimManagement from "./components/pages/admin/AdminManageClients.jsx";
+import My_Claims from "./components/pages/customer/My_Claims.jsx";
 
 
 
@@ -94,15 +94,15 @@ const App = () => {
             <Route path="/admin/users/edit/:id" element={<EditUsers />} />
             <Route path="/admin/users/create" element={<CreateUser />} />
 
-            <Route path="/admin/vehicles" element={<Specializations />} />
-            <Route path="/admin/relocations" element={<Admin_Manage_Relocations />} />
+            <Route path="/admin/devices" element={<Specializations />} />
+            <Route path="/admin/hy" element={<Admin_Manage_Relocations />} />
             <Route path="/admin/createRelocation" element={<Admin_Create_Relocation />} />
-            <Route path="/admin/clients" element={<Admin_Manage_clients />} />
+            <Route path="/admin/claims" element={<ClaimManagement />} />
             <Route path="/admin/cases" element={<Admin_Manage_Cases />} />
 
 
             <Route path="/admin/drivers" element={<Admin_Manage_Drivers />} />
-            <Route path="/admin/man_powers" element={<Admin_Manage_Man_Powers />} />
+            <Route path="/admin/warrants" element={<Admin_Manage_Man_Powers />} />
             <Route path="/admin/feedbacks" element={<Admin_Manage_Feedbacks />} />
             <Route path="/admin/forecasts" element={<Admin_DemandForecast />} />
             <Route path="/admin/profile/:id" element={<AdminProfile />} />
@@ -114,7 +114,7 @@ const App = () => {
 
           <Route path="/customer" element={<Customer_Layout />}>
             <Route index element={<Customer_Access_Lawyers />} />
-            <Route path="/customer/cases" element={<Customer_Manage_Cases />} />
+            <Route path="/customer/cases" element={<My_Claims />} />
             <Route path="/customer/feedbacks" element={<Customer_Manage_Feedbacks />} />
 
             <Route path="/customer/profile" element={<UserProfile />} />

@@ -1,11 +1,7 @@
+/* eslint-disable react/display-name */
 /* eslint-disable react/prop-types */
 /* eslint-disable no-unused-vars */
-import React, { useState, useEffect, useMemo } from "react";
-import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
-import * as XLSX from "xlsx";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEdit,
@@ -18,7 +14,6 @@ import {
   faCheckCircle,
   faTimesCircle,
   faTimes,
-  faUpload,
   faSpinner,
   faEye,
   faChevronLeft,
@@ -26,27 +21,224 @@ import {
   faFile,
   faFileExcel,
   faFileCsv,
-  faIdCard,
-  faIdBadge,
+  faShield,
+  faCertificate,
+  faUsers,
+  faCalendarAlt,
+  faWarehouse,
+  faPrint,
 } from "@fortawesome/free-solid-svg-icons";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
+import html2canvas from "html2canvas";
+
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+
+const WarrantyService = {
+  // Helper function to get fresh token
+  getToken: () => {
+    const token = localStorage.getItem("token");
+    console.log("User Token: ", token);
+    return token;
+  },
+
+  // Helper function to handle API responses
+  handleResponse: async (response) => {
+    if (response.status === 401) {
+      console.error("Authentication failed - token may be expired");
+      // Optionally redirect to login or refresh token
+      localStorage.removeItem("token");
+      throw new Error("Authentication failed");
+    }
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    return await response.json();
+  },
+
+  getAllWarranties: async () => {
+    try {
+      const token = WarrantyService.getToken();
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      const response = await fetch(`${API_BASE_URL}/warranty/warranties/`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+      
+      const data = await WarrantyService.handleResponse(response);
+      console.log("Fetched warranties: ", data);
+      return data;
+    } catch (error) {
+      console.error("Error fetching warranties:", error);
+      throw error;
+    }
+  },
+
+  createWarranty: async (warrantyData, certificateBlob) => {
+    try {
+      const token = WarrantyService.getToken();
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      const formData = new FormData();
+
+      // Add warranty data to FormData
+      formData.append("device", warrantyData.device);
+      formData.append("client", warrantyData.client);
+      formData.append("serial_number", warrantyData.serial_number);
+      formData.append("purchase_date", warrantyData.purchase_date);
+      formData.append("warranty_period", warrantyData.warranty_period);
+
+      // Add certificate as binary data
+      if (certificateBlob) {
+        formData.append(
+          "certificate",
+          certificateBlob,
+          `warranty-${warrantyData.warranty_code || "certificate"}.png`
+        );
+      }
+
+      // Debug: Log FormData contents
+      console.log("FormData contents:");
+      for (let [key, value] of formData.entries()) {
+        if (key === "certificate") {
+          console.log(key, `[Blob: ${value.size} bytes]`);
+        } else {
+          console.log(key, value);
+        }
+      }
+
+      const response = await fetch(`${API_BASE_URL}/warranty/create/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          // Don't set Content-Type header - let browser set it for FormData
+        },
+        body: formData,
+      });
+
+      return await WarrantyService.handleResponse(response);
+    } catch (error) {
+      console.error("Error in createWarranty:", error);
+      throw error;
+    }
+  },
+
+  updateWarranty: async (id, warrantyData, certificateBlob) => {
+    try {
+      const token = WarrantyService.getToken();
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      const formData = new FormData();
+
+      // Add warranty data to FormData - ensure proper data types
+      formData.append("device", warrantyData.device);
+      formData.append("client", warrantyData.client.toString()); // Ensure client ID is string
+      formData.append("serial_number", warrantyData.serial_number || '');
+      formData.append("purchase_date", warrantyData.purchase_date);
+      formData.append("warranty_period", warrantyData.warranty_period);
+
+      // Add certificate as binary data if provided
+      if (certificateBlob) {
+        formData.append(
+          "certificate",
+          certificateBlob,
+          `warranty-${warrantyData.warranty_code || id}.png`
+        );
+      }
+
+      // Debug: Log FormData contents
+      console.log("Update FormData contents:");
+      for (let [key, value] of formData.entries()) {
+        if (key === "certificate") {
+          console.log(key, `[Blob: ${value.size} bytes]`);
+        } else {
+          console.log(key, value);
+        }
+      }
+
+      const response = await fetch(`${API_BASE_URL}/warranty/update/${id}/`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          // Don't set Content-Type for FormData
+        },
+        body: formData,
+      });
+
+      return await WarrantyService.handleResponse(response);
+    } catch (error) {
+      console.error("Error in updateWarranty:", error);
+      throw error;
+    }
+  },
+
+  deleteWarranty: async (id) => {
+    try {
+      const token = WarrantyService.getToken();
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      const response = await fetch(`${API_BASE_URL}/warranty/delete/${id}/`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        return { success: true };
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        return { error: errorData.error || "Failed to delete" };
+      }
+    } catch (error) {
+      console.error("Error in deleteWarranty:", error);
+      return { error: error.message };
+    }
+  },
+
+  getClients: async () => {
+    try {
+      const token = WarrantyService.getToken();
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      const response = await fetch(`${API_BASE_URL}/clients/`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      return await WarrantyService.handleResponse(response);
+    } catch (error) {
+      console.error("Error fetching clients:", error);
+      throw error;
+    }
+  },
+};
+
+const cleanName = (name) => {
+  if (!name) return "";
+  return name
+    .toString()
+    .replace(/[("',)]/g, "")
+    .trim();
+};
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -76,124 +268,618 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function Admin_Manage_Man_Powers() {
-  const [man_powersData, setman_powersData] = useState([]);
+// Enhanced Warranty Certificate Component for generation
+const WarrantyCertificateGenerator = React.forwardRef(
+  ({ warrantyData, isVisible = true }, ref) => {
+    const currentDate = new Date().toLocaleDateString();
+    const expiryDate = new Date(
+      new Date(warrantyData.purchase_date).getTime() +
+        parseInt(warrantyData.warranty_period) * 30 * 24 * 60 * 60 * 1000
+    ).toLocaleDateString();
+
+    return (
+      <div
+        ref={ref}
+        className={`bg-white p-8 border-4 border-red-600 rounded-lg shadow-2xl ${
+          isVisible ? "" : "absolute -top-[9999px] left-0"
+        }`}
+        style={{ width: "800px", minHeight: "600px" }}
+      >
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-red-800 mb-2">
+            WARRANTY CERTIFICATE
+          </h1>
+          <p className="text-lg text-gray-600">Official Product Warranty</p>
+          <div className="w-full h-1 bg-gradient-to-r from-red-400 to-red-600 rounded"></div>
+        </div>
+
+        {/* Certificate Number */}
+        <div className="text-center mb-6">
+          <p className="text-sm text-gray-500">Certificate No:</p>
+          <p className="text-xl font-bold text-red-800">
+            {warrantyData.warranty_code}
+          </p>
+        </div>
+
+        {/* Main Content */}
+        <div className="grid grid-cols-2 gap-8 mb-8">
+          {/* Product Information */}
+          <div className="bg-gray-50 p-6 rounded-lg">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">
+              Product Information
+            </h3>
+            <div className="space-y-3">
+              <div>
+                <span className="font-medium text-gray-600">Device:</span>
+                <p className="text-gray-800 font-semibold">
+                  {warrantyData.device}
+                </p>
+              </div>
+              <div>
+                <span className="font-medium text-gray-600">Serial Number:</span>
+                <p className="text-gray-800 font-mono">
+                  {warrantyData.serial_number}
+                </p>
+              </div>
+              <div>
+                <span className="font-medium text-gray-600">Purchase Date:</span>
+                <p className="text-gray-800">
+                  {new Date(warrantyData.purchase_date).toLocaleDateString()}
+                </p>
+              </div>
+              <div>
+                <span className="font-medium text-gray-600">Warranty Period:</span>
+                <p className="text-gray-800 font-semibold">
+                  {warrantyData.warranty_period}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Customer Information */}
+          <div className="bg-gray-50 p-6 rounded-lg">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">
+              Customer Information
+            </h3>
+            <div className="space-y-3">
+              <div>
+                <span className="font-medium text-gray-600">Customer Name:</span>
+                <p className="text-gray-800 font-semibold">
+                  {warrantyData.client?.first_name || warrantyData.client_name}{" "}
+                  {warrantyData.client?.last_name || ""}
+                </p>
+              </div>
+              <div>
+                <span className="font-medium text-gray-600">Phone Number:</span>
+                <p className="text-gray-800">
+                  {warrantyData.client?.phone_number ||
+                    warrantyData.client_phone}
+                </p>
+              </div>
+              <div>
+                <span className="font-medium text-gray-600">Email:</span>
+                <p className="text-gray-800">
+                  {warrantyData.client?.email || warrantyData.client_email}
+                </p>
+              </div>
+              <div>
+                <span className="font-medium text-gray-600">Issue Date:</span>
+                <p className="text-gray-800">{currentDate}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Warranty Terms */}
+        <div className="bg-red-50 p-6 rounded-lg mb-8">
+          <h3 className="text-lg font-semibold text-red-800 mb-4">
+            Warranty Coverage
+          </h3>
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p className="font-medium text-red-700">Valid Until:</p>
+              <p className="text-red-800 font-semibold">{expiryDate}</p>
+            </div>
+            <div>
+              <p className="font-medium text-red-700">Coverage Type:</p>
+              <p className="text-red-800">Manufacturing Defects</p>
+            </div>
+          </div>
+          <div className="mt-4">
+            <p className="text-xs text-red-600">
+              This warranty covers manufacturing defects and hardware
+              malfunctions under normal usage conditions. Physical damage, water
+              damage, and misuse are not covered under this warranty.
+            </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="text-center">
+          <div className="w-full h-px bg-gray-300 mb-4"></div>
+          <p className="text-sm text-gray-600 mb-2">
+            This is an official warranty certificate issued electronically.
+          </p>
+          <p className="text-xs text-gray-500">
+            For warranty claims, please contact our customer service with this
+            certificate number.
+          </p>
+          <div className="mt-4 text-red-800 font-medium">
+            Authenticated Digital Warranty
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+// Professional Warranty Certificate Component for display
+const WarrantyCertificate = React.forwardRef(
+  ({ warrantyData, onClose }, ref) => {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+        <div className="bg-white rounded-lg w-full max-w-4xl p-8 max-h-[90vh] overflow-y-auto">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-800">
+              Warranty Certificate Preview
+            </h2>
+            <button
+              onClick={onClose}
+              className="text-gray-600 hover:text-gray-900"
+            >
+              <FontAwesomeIcon icon={faTimes} size="lg" />
+            </button>
+          </div>
+
+          <WarrantyCertificateGenerator
+            ref={ref}
+            warrantyData={warrantyData}
+            isVisible={true}
+          />
+
+          {/* Download Button */}
+          <div className="flex justify-end mt-6">
+            <button
+              onClick={async () => {
+                const canvas = await html2canvas(ref.current, {
+                  scale: 2,
+                  useCORS: true,
+                  allowTaint: true,
+                });
+                const link = document.createElement("a");
+                link.download = `warranty-${warrantyData.warranty_code}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+              }}
+              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+            >
+              <FontAwesomeIcon icon={faDownload} className="mr-2" />
+              Download Certificate (PNG)
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+function WarrantyManagement() {
+  const [warrantiesData, setWarrantiesData] = useState([]);
+  const [clientsData, setClientsData] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [man_powersPerPage, setman_powersPerPage] = useState(10);
+  const [warrantiesPerPage, setWarrantiesPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [downloadMenuVisible, setDownloadMenuVisible] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [currentman_power, setCurrentman_power] = useState(null);
-  const [selectedman_power, setSelectedman_power] = useState(null);
+  const [isCertificateModalOpen, setIsCertificateModalOpen] = useState(false);
+  const [currentWarranty, setCurrentWarranty] = useState(null);
+  const [selectedWarranty, setSelectedWarranty] = useState(null);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
-
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-
-  const navigate = useNavigate();
-
-  const BASE_URL = "http://127.0.0.1:8000/man_power/";
-  const token = localStorage.getItem("token");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [numberOfCopies, setNumberOfCopies] = useState(1);
+
+  // Refs for certificate generation
+  const certificateRef = useRef();
+  const hiddenCertificateRef = useRef();
 
   useEffect(() => {
-    const storedUserData = localStorage.getItem("userData");
-    const accessToken = storedUserData
-      ? JSON.parse(storedUserData).access_token
-      : null;
-    if (!accessToken) {
-      navigate("/login");
-      return;
-    }
-    handleFetch();
-  }, [navigate]);
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [warrantiesRes, clientsRes] = await Promise.all([
+          WarrantyService.getAllWarranties(),
+          WarrantyService.getClients(),
+        ]);
 
-  const handleFetch = async () => {
-    try {
-      const res = await axios.get(`${BASE_URL}man_powers/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setman_powersData(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      console.error("Error fetching man_powers:", err);
-    }
-  };
+        setWarrantiesData(warrantiesRes.warranties || []);
+        setClientsData(clientsRes.users || []);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        setMessage("Failed to load data");
+        setMessageType("error");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const [filters, setFilters] = useState({
-    status: "",
-    availability: "",
-    gender: "",
-    ageRange: { min: "", max: "" },
-    experience: { min: "", max: "" },
+    client: "",
+    device: "",
+    warrantyPeriod: "",
+    dateRange: { start: "", end: "" },
     sortBy: "",
-    sortOrder: "asc",
+    sortOrder: "desc",
   });
 
-  // Add summary data calculation
+  // Summary data calculation
   const summaryData = React.useMemo(() => {
-    if (!man_powersData.length) return [];
+    if (!warrantiesData.length) return [];
 
-    const totalman_powers = man_powersData.length;
-    const approvedman_powers = man_powersData.filter(
-      (man_power) => man_power.status === "approved"
-    ).length;
-
-    const activeman_powers = man_powersData.filter(
-      (man_power) => man_power.availability_status === "active"
-    ).length;
+    const totalWarranties = warrantiesData.length;
+    const activeWarranties = warrantiesData.filter((warranty) => {
+      const expiryDate = new Date(
+        new Date(warranty.purchase_date).getTime() +
+          parseInt(warranty.warranty_period) * 30 * 24 * 60 * 60 * 1000
+      );
+      return expiryDate > new Date();
+    }).length;
+    const expiredWarranties = totalWarranties - activeWarranties;
+    const uniqueClients = new Set(warrantiesData.map((w) => w.client.id)).size;
 
     return [
       {
-        title: "Total man_powers",
-        value: totalman_powers,
-        icon: faUser,
+        title: "Total Warranties",
+        value: totalWarranties,
+        icon: faShield,
         color: "bg-blue-500",
       },
       {
-        title: "Approved man_powers",
-        value: approvedman_powers,
+        title: "Active Warranties",
+        value: activeWarranties,
         icon: faCheckCircle,
         color: "bg-green-500",
       },
-
       {
-        title: "Active man_powers",
-        value: activeman_powers,
-        icon: faUser,
+        title: "Expired Warranties",
+        value: expiredWarranties,
+        icon: faTimesCircle,
+        color: "bg-red-500",
+      },
+      {
+        title: "Unique Clients",
+        value: uniqueClients,
+        icon: faUsers,
         color: "bg-purple-500",
       },
     ];
-  }, [man_powersData]);
+  }, [warrantiesData]);
 
-  const filteredData = man_powersData.filter((man_power) => {
-    const nameMatch = [man_power.first_name, man_power.last_name]
-      .join(" ")
+  const filteredData = warrantiesData.filter((warranty) => {
+    const clientMatch =
+      `${warranty.client.first_name} ${warranty.client.last_name}`
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+
+    const deviceMatch = warranty.device
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
 
-    const statusMatch = !filters.status || man_power.status === filters.status;
-    const availabilityMatch =
-      !filters.availability ||
-      man_power.availability_status === filters.availability;
-    const genderMatch = !filters.gender || man_power.gender === filters.gender;
-
-
-    return (
-      nameMatch &&
-      statusMatch &&
-      availabilityMatch &&
-      genderMatch
-    );
+    return clientMatch || deviceMatch;
   });
 
-  const currentman_powers = filteredData.slice(
-    (currentPage - 1) * man_powersPerPage,
-    currentPage * man_powersPerPage
+  const currentWarranties = filteredData.slice(
+    (currentPage - 1) * warrantiesPerPage,
+    currentPage * warrantiesPerPage
   );
 
+  // Generate warranty code
+  const generateWarrantyCode = () => {
+    const year = new Date().getFullYear();
+    const random = Math.floor(Math.random() * 1000)
+      .toString()
+      .padStart(3, "0");
+    return `WRT-${year}-${random}`;
+  };
+
+  // Generate serial number
+  const generateSerialNumber = () => {
+    return "SN" + Math.random().toString(36).substr(2, 9).toUpperCase();
+  };
+
+  // Function to generate certificate as blob
+// Fixed function to generate certificate as blob
+const generateCertificateBlob = async (warrantyData) => {
+  return new Promise((resolve, reject) => {
+    // Create temporary container
+    const tempContainer = document.createElement("div");
+    tempContainer.style.position = "absolute";
+    tempContainer.style.top = "-9999px";
+    tempContainer.style.left = "0";
+    tempContainer.style.width = "800px";
+    tempContainer.style.minHeight = "800px"; // Increased height
+    document.body.appendChild(tempContainer);
+
+    const expiryDate = new Date(
+      new Date(warrantyData.purchase_date).getTime() +
+        parseInt(warrantyData.warranty_period) * 30 * 24 * 60 * 60 * 1000
+    ).toLocaleDateString();
+
+    const certificateElement = document.createElement("div");
+    certificateElement.style.width = "800px";
+    certificateElement.style.minHeight = "800px"; // Use minHeight instead of fixed height
+    certificateElement.style.backgroundColor = "white";
+    certificateElement.style.padding = "32px";
+    certificateElement.style.border = "4px solid #dc2626";
+    certificateElement.style.borderRadius = "8px";
+    certificateElement.style.fontFamily = "Arial, sans-serif";
+    certificateElement.style.boxSizing = "border-box";
+
+    certificateElement.innerHTML = `
+      <div style="text-align: center; margin-bottom: 32px;">
+        <h1 style="font-size: 32px; font-weight: bold; color: #991b1b; margin-bottom: 8px; margin-top: 0;">WARRANTY CERTIFICATE</h1>
+        <p style="font-size: 18px; color: #6b7280; margin: 0;">Official Product Warranty</p>
+        <div style="width: 100%; height: 4px; background: linear-gradient(to right, #f87171, #dc2626); border-radius: 2px; margin-top: 8px;"></div>
+      </div>
+      
+      <div style="text-align: center; margin-bottom: 24px;">
+        <p style="font-size: 14px; color: #6b7280; margin: 0;">Certificate No:</p>
+        <p style="font-size: 20px; font-weight: bold; color: #991b1b; margin: 4px 0;">${warrantyData.warranty_code}</p>
+      </div>
+      
+      <div style="margin-bottom: 32px;">
+        <div style="display: flex; gap: 32px;">
+          <div style="flex: 1; background: #f9fafb; padding: 24px; border-radius: 8px;">
+            <h3 style="font-size: 18px; font-weight: 600; color: #1f2937; margin-bottom: 16px; margin-top: 0;">Product Information</h3>
+            <div style="margin-bottom: 12px;">
+              <span style="font-weight: 500; color: #6b7280; display: block;">Device:</span>
+              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${warrantyData.device || warrantyData.device_name}</p>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <span style="font-weight: 500; color: #6b7280; display: block;">Serial Number:</span>
+              <p style="color: #1f2937; font-family: 'Courier New', monospace; margin: 4px 0;">${warrantyData.serial_number}</p>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <span style="font-weight: 500; color: #6b7280; display: block;">Purchase Date:</span>
+              <p style="color: #1f2937; margin: 4px 0;">${new Date(warrantyData.purchase_date).toLocaleDateString()}</p>
+            </div>
+            <div>
+              <span style="font-weight: 500; color: #6b7280; display: block;">Warranty Period:</span>
+              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${warrantyData.warranty_period} months</p>
+            </div>
+          </div>
+          
+          <div style="flex: 1; background: #f9fafb; padding: 24px; border-radius: 8px;">
+            <h3 style="font-size: 18px; font-weight: 600; color: #1f2937; margin-bottom: 16px; margin-top: 0;">Customer Information</h3>
+            <div style="margin-bottom: 12px;">
+              <span style="font-weight: 500; color: #6b7280; display: block;">Customer Name:</span>
+              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${warrantyData.client_name}</p>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <span style="font-weight: 500; color: #6b7280; display: block;">Phone Number:</span>
+              <p style="color: #1f2937; margin: 4px 0;">${warrantyData.client_phone}</p>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <span style="font-weight: 500; color: #6b7280; display: block;">Email:</span>
+              <p style="color: #1f2937; margin: 4px 0;">${warrantyData.client_email}</p>
+            </div>
+            <div>
+              <span style="font-weight: 500; color: #6b7280; display: block;">Issue Date:</span>
+              <p style="color: #1f2937; margin: 4px 0;">${new Date().toLocaleDateString()}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div style="background: #fee2e2; padding: 24px; border-radius: 8px; margin-bottom: 32px;">
+        <h3 style="font-size: 18px; font-weight: 600; color: #991b1b; margin-bottom: 16px; margin-top: 0;">Warranty Coverage</h3>
+        <div style="margin-bottom: 16px;">
+          <div style="display: flex; gap: 32px; font-size: 14px;">
+            <div style="flex: 1;">
+              <p style="font-weight: 500; color: #b91c1c; margin: 0;">Valid Until:</p>
+              <p style="color: #991b1b; font-weight: 600; margin: 4px 0;">${expiryDate}</p>
+            </div>
+            <div style="flex: 1;">
+              <p style="font-weight: 500; color: #b91c1c; margin: 0;">Coverage Type:</p>
+              <p style="color: #991b1b; margin: 4px 0;">Manufacturing Defects</p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p style="font-size: 12px; color: #dc2626; margin: 0; line-height: 1.4;">
+            This warranty covers manufacturing defects and hardware malfunctions under normal usage conditions. 
+            Physical damage, water damage, and misuse are not covered under this warranty.
+          </p>
+        </div>
+      </div>
+      
+      <div style="text-align: center;">
+        <div style="width: 100%; height: 1px; background: #d1d5db; margin-bottom: 16px;"></div>
+        <p style="font-size: 14px; color: #6b7280; margin-bottom: 8px;">
+          This is an official warranty certificate issued electronically.
+        </p>
+        <p style="font-size: 12px; color: #9ca3af; margin-bottom: 16px;">
+          For warranty claims, please contact our customer service with this certificate number.
+        </p>
+        <div style="font-size: 14px; font-weight: 500; color: #991b1b;">
+          Authenticated Digital Warranty
+        </div>
+      </div>
+    `;
+
+    tempContainer.appendChild(certificateElement);
+
+    // Wait for fonts and images to load, then calculate actual height
+    setTimeout(async () => {
+      try {
+        // Get the actual height of the content
+        const actualHeight = certificateElement.scrollHeight;
+        const actualWidth = 800;
+
+        const canvas = await html2canvas(certificateElement, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: "white",
+          width: actualWidth,
+          height: actualHeight, // Use actual height instead of fixed height
+          logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: actualWidth,
+          windowHeight: actualHeight
+        });
+
+        canvas.toBlob(
+          (blob) => {
+            document.body.removeChild(tempContainer);
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error("Failed to generate certificate blob"));
+            }
+          },
+          "image/png",
+          0.9
+        );
+      } catch (error) {
+        document.body.removeChild(tempContainer);
+        reject(error);
+      }
+    }, 1000); // Increased timeout to ensure proper rendering
+  });
+};
+
+const handleWarrantySubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setMessage("");
+
+    try {
+        const form = e.target;
+        const formValues = {
+            device: form.device.value,
+            client_id: form.client_id.value,
+            warranty_period: form.warranty_period.value,
+            purchase_date: form.purchase_date.value,
+            serial_number: form.serial_number.value || generateSerialNumber(),
+        };
+
+        // Get client data
+        const selectedClient = clientsData.find(
+            client => client.id == formValues.client_id
+        );
+
+        if (!selectedClient) {
+            throw new Error("Selected client not found");
+        }
+
+        if (currentWarranty) {
+            // Update existing warranty
+            const warrantyData = {
+                device: formValues.device,
+                client: formValues.client_id,
+                serial_number: formValues.serial_number,
+                purchase_date: formValues.purchase_date,
+                warranty_period: formValues.warranty_period,
+                warranty_code: currentWarranty.warranty_code,
+            };
+
+            // Generate certificate
+            const certificateData = {
+                device_name: formValues.device,
+                client_id: formValues.client_id,
+                warranty_period: formValues.warranty_period,
+                purchase_date: formValues.purchase_date,
+                serial_number: formValues.serial_number,
+                warranty_code: currentWarranty.warranty_code,
+                client_name: `${selectedClient.first_name} ${selectedClient.last_name}`,
+                client_phone: selectedClient.phone_number,
+                client_email: selectedClient.email,
+            };
+
+            const certificateBlob = await generateCertificateBlob(certificateData);
+            const response = await WarrantyService.updateWarranty(
+                currentWarranty.id,
+                warrantyData,
+                certificateBlob
+            );
+            
+            setWarrantiesData(prev => 
+                prev.map(w => w.id === currentWarranty.id ? response : w)
+            );
+            setMessage("Warranty updated successfully");
+      } else {
+        // Create new warranty(ies) - Fixed FormData creation
+        const responses = [];
+
+        for (let i = 0; i < numberOfCopies; i++) {
+          const warrantyData = {
+            device: formValues.device,
+            client: formValues.client_id, // Note: backend expects 'client', not 'client_id'
+            warranty_period: formValues.warranty_period,
+            purchase_date: formValues.purchase_date,
+            serial_number: formValues.serial_number,
+          };
+
+          // Generate unique certificate for each copy
+          const uniqueWarrantyCode = generateWarrantyCode();
+          const certificateDataCopy = {
+            device_name: formValues.device,
+            client_id: formValues.client_id,
+            warranty_period: formValues.warranty_period,
+            purchase_date: formValues.purchase_date,
+            serial_number: formValues.serial_number,
+            warranty_code: uniqueWarrantyCode,
+            client_name: selectedClient
+              ? `${selectedClient.first_name} ${selectedClient.last_name}`
+              : "",
+            client_phone: selectedClient ? selectedClient.phone_number : "",
+            client_email: selectedClient ? selectedClient.email : "",
+          };
+
+          const certificateBlob = await generateCertificateBlob(
+            certificateDataCopy
+          );
+
+          console.log(`Creating warranty ${i + 1}:`, warrantyData);
+
+          // Use the updated service method
+          const response = await WarrantyService.createWarranty(
+            warrantyData,
+            certificateBlob
+          );
+          if (response.error) throw new Error(response.error);
+          responses.push(response);
+        }
+
+        setWarrantiesData((prev) => [...prev, ...responses]);
+        setMessage(
+          `${numberOfCopies} warranty(ies) created successfully with certificates`
+        );
+      }
+
+      setMessageType("success");
+      setIsModalOpen(false);
+      setCurrentWarranty(null);
+      setNumberOfCopies(1);
+    } catch (err) {
+      console.error("Error submitting warranty:", err);
+      setMessage(err.message || "An error occurred while processing warranty");
+      setMessageType("error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   // Enhanced Render Summary Cards
   const renderSummaryCards = () => (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -214,26 +900,12 @@ function Admin_Manage_Man_Powers() {
     </div>
   );
 
-
-  const handleViewDocument = (documentType) => {
-    if (!selectedman_power) return;
-    
-    let documentUrl = '';
-    if (documentType === 'national_id_card' && selectedman_power.national_id_card) {
-      documentUrl = selectedman_power.national_id_card;
-    }
-    
-    if (documentUrl) {
-      window.open(documentUrl, '_blank');
-    }
-  };
-
-  const renderman_powerDetailsModal = () =>
-    selectedman_power && (
+  const renderWarrantyDetailsModal = () =>
+    selectedWarranty && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-lg p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-red-800">man_power Details</h2>
+            <h2 className="text-xl font-bold text-red-800">Warranty Details</h2>
             <button
               onClick={() => setIsViewModalOpen(false)}
               className="text-gray-600 hover:text-gray-900"
@@ -241,132 +913,183 @@ function Admin_Manage_Man_Powers() {
               <FontAwesomeIcon icon={faTimes} />
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="font-semibold text-red-800">Full Name</p>
-              <p className="font-medium text-gray-800">
-                {selectedman_power.first_name} {selectedman_power.last_name}
-              </p>
-            </div>
-            <div>
-              <p className="font-semibold text-red-800">Gender</p>
-              <p className="capitalize text-gray-800">{selectedman_power.gender}</p>
-            </div>
-            <div>
-              <p className="font-semibold text-red-800">Phone Number</p>
-              <p className="text-gray-800">{selectedman_power.phone_number}</p>
-            </div>
-            <div>
-              <p className="font-semibold text-red-800">Email</p>
-              <p className="text-gray-800">{selectedman_power.email}</p>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="font-semibold text-red-800">Warranty Code</p>
+                <p className="font-mono text-gray-800">
+                  {selectedWarranty.warranty_code}
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-red-800">Device</p>
+                <p className="text-gray-800">{selectedWarranty.device}</p>
+              </div>
+              <div>
+                <p className="font-semibold text-red-800">Client Name</p>
+                <p className="text-gray-800">
+                  {selectedWarranty.client
+                    ? `${selectedWarranty.client.first_name || ""} ${
+                        selectedWarranty.client.last_name || ""
+                      }`.trim()
+                    : "No client data"}
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-red-800">Phone Number</p>
+                <p className="text-gray-800">
+                  {selectedWarranty.client?.phone_number || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-red-800">Email</p>
+                <p className="text-gray-800">
+                  {selectedWarranty.client?.email || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-red-800">Serial Number</p>
+                <p className="font-mono text-gray-800">
+                  {selectedWarranty.serial_number}
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-red-800">Purchase Date</p>
+                <p className="text-gray-800">
+                  {new Date(
+                    selectedWarranty.purchase_date
+                  ).toLocaleDateString()}
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-red-800">Warranty Period</p>
+                <p className="text-gray-800">
+                  {selectedWarranty.warranty_period}
+                </p>
+              </div>
             </div>
 
-            <div>
-              <p className="font-semibold text-red-800">Status</p>
-              <p className="uppercase text-gray-800">{selectedman_power.status}</p>
-            </div>
-            <div>
-              <p className="font-semibold text-red-800">Resident</p>
-              <p className="uppercase text-gray-800">{selectedman_power.residence}</p>
-            </div>
-            <div>
-              <p className="font-semibold text-red-800">Availability Status</p>
-              <p className="uppercase text-gray-800">{selectedman_power.availability_status}</p>
-            </div>
-          </div>
-          
-          {/* Document Viewer Buttons */}
-          <div className="mt-6 border-t border-gray-200 pt-4">
-            <h3 className="font-semibold text-red-800 mb-3">man_power Documents</h3>
-            <div className="flex space-x-4">
+            <div className="mt-6 border-t border-gray-200 pt-4">
               <button
-                onClick={() => handleViewDocument('national_id_card')}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center"
-                disabled={!selectedman_power.national_id_card}
+                onClick={() => {
+                  setIsCertificateModalOpen(true);
+                  setIsViewModalOpen(false);
+                }}
+                className="w-full px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center justify-center"
               >
-                <FontAwesomeIcon icon={faIdCard} className="mr-2" />
-                View National ID
+                <FontAwesomeIcon icon={faCertificate} className="mr-2" />
+                View Certificate
               </button>
-
             </div>
           </div>
         </div>
       </div>
     );
 
-  const renderman_powersTable = () => (
+  const renderWarrantiesTable = () => (
     <div className="bg-gray-900 shadow-md rounded-lg overflow-x-auto border border-gray-800">
-      <table className="w-full" id="man_power-table">
+      <table className="w-full" id="warranty-table">
         <thead className="bg-gray-800">
           <tr>
-            <th className="p-3 text-left text-gray-300">Name</th>
-            <th className="p-3 text-left text-gray-300">Phone</th>
+            <th className="p-3 text-left text-gray-300">Warranty Code</th>
+            <th className="p-3 text-left text-gray-300">Device</th>
+            <th className="p-3 text-left text-gray-300">Client</th>
+            <th className="p-3 text-left text-gray-300">Purchase Date</th>
+            <th className="p-3 text-left text-gray-300">Warranty Period</th>
             <th className="p-3 text-left text-gray-300">Status</th>
-            <th className="p-3 text-left text-gray-300">Availability</th>
             <th className="p-3 text-left text-gray-300">Actions</th>
           </tr>
         </thead>
         <tbody>
-          {currentman_powers.map((man_power) => (
-            <tr
-              key={man_power.id}
-              className="border-b border-gray-700 hover:bg-gray-800 transition duration-200"
-            >
-              <td className="p-3 text-gray-300">
-                {man_power.first_name} {man_power.last_name}
-              </td>
-              <td className="p-3 text-gray-300">{man_power.phone_number}</td>
-              <td className="p-3">
-                <span
-                  className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                    man_power.status === "approved"
-                      ? "bg-green-900 text-green-400"
-                      : "bg-red-900 text-red-400"
-                  }`}
+          {currentWarranties.map((warranty) => {
+            const expiryDate = new Date(
+              new Date(warranty.purchase_date).getTime() +
+                parseInt(warranty.warranty_period) * 30 * 24 * 60 * 60 * 1000
+            );
+            const isActive = expiryDate > new Date();
+            const clientName = warranty.client
+              ? `${warranty.client.first_name || ""} ${
+                  warranty.client.last_name || ""
+                }`.trim()
+              : "No Client";
+            const clientPhone = warranty.client?.phone_number || "N/A";
+            const clientEmail = warranty.client?.email || "N/A";
+
+            return (
+              <tr
+                key={warranty.id}
+                className="border-b border-gray-700 hover:bg-gray-800 transition duration-200"
+              >
+                <td className="p-3 text-gray-300 font-mono">
+                  {warranty.warranty_code}
+                </td>
+                <td className="p-3 text-gray-300">{warranty.device}</td>
+                <td
+                  className="p-3 text-gray-300"
+                  title={`Phone: ${clientPhone}\nEmail: ${clientEmail}`}
                 >
-                  {man_power.status.toUpperCase()}
-                </span>
-              </td>
-              <td className="p-3">
-                <span
-                  className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                    man_power.availability_status === "active"
-                      ? "bg-green-900 text-green-400"
-                      : "bg-red-900 text-red-400"
-                  }`}
-                >
-                  {man_power.availability_status.toUpperCase()}
-                </span>
-              </td>
-              <td className="p-3 flex space-x-2">
-                <button
-                  onClick={() => {
-                    setSelectedman_power(man_power);
-                    setIsViewModalOpen(true);
-                  }}
-                  className="text-blue-500 hover:text-blue-700"
-                >
-                  <FontAwesomeIcon icon={faEye} />
-                </button>
-                <button
-                  onClick={() => handleEditman_power(man_power)}
-                  className="text-green-500 hover:text-green-700"
-                >
-                  <FontAwesomeIcon icon={faEdit} />
-                </button>
-                <button
-                  onClick={() => handleDelete(man_power.id)}
-                  className="text-red-500 hover:text-red-700"
-                >
-                  <FontAwesomeIcon icon={faTrash} />
-                </button>
-              </td>
-            </tr>
-          ))}
+                  {clientName}
+                </td>
+                <td className="p-3 text-gray-300">
+                  {new Date(warranty.purchase_date).toLocaleDateString()}
+                </td>
+                <td className="p-3 text-gray-300">
+                  {warranty.warranty_period}
+                </td>
+                <td className="p-3">
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                      isActive
+                        ? "bg-green-900 text-green-400"
+                        : "bg-red-900 text-red-400"
+                    }`}
+                  >
+                    {isActive ? "ACTIVE" : "EXPIRED"}
+                  </span>
+                </td>
+                <td className="p-3 flex space-x-2">
+                  <button
+                    onClick={() => {
+                      setSelectedWarranty(warranty);
+                      setIsViewModalOpen(true);
+                    }}
+                    className="text-blue-500 hover:text-blue-700"
+                    title="View Details"
+                  >
+                    <FontAwesomeIcon icon={faEye} />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSelectedWarranty(warranty);
+                      setIsCertificateModalOpen(true);
+                    }}
+                    className="text-green-500 hover:text-green-700"
+                    title="View Certificate"
+                  >
+                    <FontAwesomeIcon icon={faCertificate} />
+                  </button>
+                  <button
+                    onClick={() => handleEditWarranty(warranty)}
+                    className="text-yellow-500 hover:text-yellow-700"
+                    title="Edit"
+                  >
+                    <FontAwesomeIcon icon={faEdit} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(warranty.id)}
+                    className="text-red-500 hover:text-red-700"
+                    title="Delete"
+                  >
+                    <FontAwesomeIcon icon={faTrash} />
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
-      {/* Pagination */}
+      {/* Pagination remains the same */}
       <div className="flex justify-between items-center p-4 bg-gray-800">
         <div className="flex items-center space-x-2">
           <span className="text-gray-300">Items per page:</span>
@@ -391,13 +1114,21 @@ function Admin_Manage_Man_Powers() {
             <FontAwesomeIcon icon={faChevronLeft} />
           </button>
           <span className="text-gray-300">
-            Page {currentPage} of {totalPages}
+            Page {currentPage} of{" "}
+            {Math.ceil(filteredData.length / warrantiesPerPage)}
           </span>
           <button
             onClick={() =>
-              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              setCurrentPage((prev) =>
+                Math.min(
+                  Math.ceil(filteredData.length / warrantiesPerPage),
+                  prev + 1
+                )
+              )
             }
-            disabled={currentPage === totalPages}
+            disabled={
+              currentPage === Math.ceil(filteredData.length / warrantiesPerPage)
+            }
             className="text-gray-300 disabled:opacity-50"
           >
             <FontAwesomeIcon icon={faChevronRight} />
@@ -407,436 +1138,41 @@ function Admin_Manage_Man_Powers() {
     </div>
   );
 
-  const renderCharts = () => {
-    const COLORS = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#FDCB6E", "#6C5CE7"];
-
-    const statusData = Object.entries(
-      man_powersData.reduce((acc, man_power) => {
-        acc[man_power.status] = (acc[man_power.status] || 0) + 1;
-        return acc;
-      }, {})
-    ).map(([name, value]) => ({ name, value }));
-
-
-    return (
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-gray-900 p-6 rounded-lg border border-gray-800">
-          <h3 className="text-lg font-semibold mb-4 text-gray-300">
-            man_power Status Distribution
-          </h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={statusData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
-                label={({ name, percent }) =>
-                  `${name} ${(percent * 100).toFixed(0)}%`
-                }
-              >
-                {statusData.map((entry, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={COLORS[index % COLORS.length]}
-                  />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "#1f2937",
-                  borderColor: "#374151",
-                  color: "#f9fafb",
-                }}
-              />
-              <Legend
-                layout="horizontal"
-                verticalAlign="bottom"
-                align="center"
-                wrapperStyle={{ color: "#f9fafb" }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-
-      </div>
-    );
-  };
-
-  const renderman_powerCard = (man_power) => (
-    <div
-      key={man_power.id}
-      className="bg-gray-800 rounded-lg shadow-lg p-6 border border-gray-700 hover:border-red-500 transition duration-300"
-    >
-      <div className="flex justify-between items-center mb-4">
-        <div className="flex items-center">
-          <FontAwesomeIcon
-            icon={
-              man_power.availability_status === "active"
-                ? faCheckCircle
-                : faTimesCircle
-            }
-            className={`mr-2 ${
-              man_power.availability_status === "active"
-                ? "text-green-500"
-                : "text-red-500"
-            }`}
-          />
-          <span
-            className={`font-semibold ${
-              man_power.availability_status === "active"
-                ? "text-green-500"
-                : "text-red-500"
-            }`}
-          >
-            {man_power.availability_status.toUpperCase()}
-          </span>
-        </div>
-        <span
-          className={`px-3 py-1 rounded-full text-sm ${
-            man_power.status === "approved"
-              ? "bg-green-600 text-white"
-              : "bg-red-600 text-white"
-          }`}
-        >
-          {man_power.status.toUpperCase()}
-        </span>
-      </div>
-      <div className="text-center mb-4">
-        <div className="w-24 h-24 mx-auto rounded-full bg-gray-700 flex items-center justify-center text-gray-300 text-4xl mb-3">
-          {man_power.first_name[0]}
-          {man_power.last_name[0]}
-        </div>
-        <h3 className="text-xl font-bold text-white">
-          {man_power.first_name} {man_power.last_name}
-        </h3>
-        <p className="text-gray-400">{man_power.user.phone_number}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2 text-sm">
-
-        <div className="bg-gray-700 p-2 rounded text-center">
-          <span className="block text-gray-400">Gender</span>
-          <span className="font-semibold text-white capitalize">
-            {man_power.gender}
-          </span>
-        </div>
-      </div>
-      <div className="mt-4 flex justify-between">
-        <button
-          onClick={() => {
-            setCurrentman_power(man_power);
-            setIsModalOpen(true);
-          }}
-          className="w-1/2 mr-2 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-        >
-          <FontAwesomeIcon icon={faEdit} className="mr-2" />
-          Edit
-        </button>
-        <button
-          onClick={() => handleDelete(man_power.id)}
-          className="w-1/2 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-        >
-          <FontAwesomeIcon icon={faTrash} className="mr-2" />
-          Delete
-        </button>
-      </div>
-    </div>
-  );
-
-  // Comprehensive Filter Modal
-  const renderFilterModal = () => (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center ${
-        isFilterModalOpen ? "visible" : "invisible"
-      }`}
-    >
-      <div
-        className={`fixed inset-0 bg-black opacity-50 ${
-          isFilterModalOpen ? "block" : "hidden"
-        }`}
-        onClick={() => setIsFilterModalOpen(false)}
-      ></div>
-      <div className="bg-gray-900 rounded-lg shadow-xl p-6 z-50 w-[500px] border border-gray-800">
-        <h2 className="text-xl font-bold mb-4 text-red-500">
-          Advanced Filters
-        </h2>
-        <div className="space-y-4">
-          {/* Existing Filters */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-gray-300 mb-2">Status</label>
-              <select
-                value={filters.status}
-                onChange={(e) =>
-                  setFilters({ ...filters, status: e.target.value })
-                }
-                className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-              >
-                <option value="">All Statuses</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-gray-300 mb-2">Availability</label>
-              <select
-                value={filters.availability}
-                onChange={(e) =>
-                  setFilters({ ...filters, availability: e.target.value })
-                }
-                className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-              >
-                <option value="">All Availabilities</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
-          </div>
-
-
-
-          {/* Additional Filters */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-gray-300 mb-2">Gender</label>
-              <select
-                value={filters.gender}
-                onChange={(e) =>
-                  setFilters({ ...filters, gender: e.target.value })
-                }
-                className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-              >
-                <option value="">All Genders</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div>
-              
-            </div>
-          </div>
-
-        </div>
-
-        <div className="flex justify-end space-x-2 mt-6">
-          <button
-            onClick={() => {
-              // Reset all filters
-              setFilters({
-                status: "",
-                availability: "",
-                gender: "",
-                ageRange: { min: "", max: "" },
-                experience: { min: "", max: "" },
-                sortBy: "",
-                sortOrder: "asc",
-              });
-              setIsFilterModalOpen(false);
-            }}
-            className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
-          >
-            Reset
-          </button>
-          <button
-            onClick={() => setIsFilterModalOpen(false)}
-            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-          >
-            Apply
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
-  // Pre-fill Form on Edit
-  const handleEditman_power = (man_power) => {
-    setCurrentman_power(man_power);
+  const handleEditWarranty = (warranty) => {
+    setCurrentWarranty(warranty);
     setIsModalOpen(true);
 
-    // Timeout to ensure modal is open before populating
     setTimeout(() => {
       const form = document.querySelector("form");
       if (form) {
-        form.elements.first_name.value = man_power.first_name;
-        form.elements.last_name.value = man_power.last_name;
-        form.elements.gender.value = man_power.gender;
-        form.elements.phone_number.value = man_power.phone_number;
-        form.elements.email.value = man_power.email;
-        form.elements.national_id_number.value = man_power.national_id_number;
-        form.elements.residence.value = man_power.residence;
-        form.elements.status.value = man_power.status;
-        form.elements.availability_status.value = man_power.availability_status;
+        form.elements.device.value = warranty.device;
+        form.elements.client_id.value = warranty.client.id;
+        form.elements.warranty_period.value = warranty.warranty_period;
+        form.elements.purchase_date.value = warranty.purchase_date;
+        form.elements.serial_number.value = warranty.serial_number;
       }
     }, 100);
   };
 
-  // Comprehensive Filtering and Sorting Logic
-  const filteredAndSortedman_powers = useMemo(() => {
-    let result = man_powersData.filter((man_power) => {
-      const nameMatch = [man_power.first_name, man_power.last_name]
-        .join(" ")
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
-
-      const statusMatch = !filters.status || man_power.status === filters.status;
-      const availabilityMatch =
-        !filters.availability ||
-        man_power.availability_status === filters.availability;
-      const genderMatch = !filters.gender || man_power.gender === filters.gender;
-
-      // Age and Experience Filters (assuming you have these fields)
-      const ageMatch =
-        (!filters.ageRange.min || man_power.age >= filters.ageRange.min) &&
-        (!filters.ageRange.max || man_power.age <= filters.ageRange.max);
-
-      const experienceMatch =
-        (!filters.experience.min ||
-          man_power.years_of_experience >= filters.experience.min) &&
-        (!filters.experience.max ||
-          man_power.years_of_experience <= filters.experience.max);
-
-      return (
-        nameMatch &&
-        statusMatch &&
-        availabilityMatch &&
-        genderMatch &&
-        ageMatch &&
-        experienceMatch
-      );
-    });
-
-    // Sorting
-    if (filters.sortBy) {
-      result.sort((a, b) => {
-        const sortValue = filters.sortBy;
-        const sortMultiplier = filters.sortOrder === "asc" ? 1 : -1;
-
-        if (sortValue === "name") {
-          return (
-            sortMultiplier *
-            (a.first_name + a.last_name).localeCompare(
-              b.first_name + b.last_name
-            )
-          );
-        }
-        if (sortValue === "status") {
-          return sortMultiplier * a.status.localeCompare(b.status);
-        }
-        // Add more sorting conditions as needed
-        return 0;
-      });
-    }
-
-    return result;
-  }, [man_powersData, searchQuery, filters]);
-
   const handleDelete = async (id) => {
-    if (!window.confirm("Do you want to delete this man_power?")) return;
+    if (!window.confirm("Do you want to delete this warranty?")) return;
+
     try {
-      await axios.delete(`${BASE_URL}delete/${id}/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      await handleFetch();
-      setMessage("man_power deleted successfully");
+      const response = await WarrantyService.deleteWarranty(id);
+      if (response.error) throw new Error(response.error);
+
+      setWarrantiesData((prev) => prev.filter((w) => w.id !== id));
+      setMessage("Warranty deleted successfully");
       setMessageType("success");
       setCurrentPage(1);
     } catch (err) {
-      setMessage(err.response?.data.message || "An error occurred");
+      console.error("Error deleting warranty:", err);
+      setMessage(err.message || "Failed to delete warranty");
       setMessageType("error");
     }
   };
 
-  const handleDownload = {
-    PDF: () => {
-      const doc = new jsPDF();
-      doc.autoTable({ html: "#man_power-table" });
-      doc.save("man_powers.pdf");
-    },
-    Excel: () => {
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(
-        workbook,
-        XLSX.utils.json_to_sheet(man_powersData),
-        "man_powers"
-      );
-      XLSX.writeFile(workbook, "man_powers.xlsx");
-    },
-    CSV: () => {
-      const csvContent =
-        "data:text/csv;charset=utf-8," +
-        Object.keys(man_powersData[0]).join(",") +
-        "\n" +
-        man_powersData.map((row) => Object.values(row).join(",")).join("\n");
-      const link = document.createElement("a");
-      link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", "man_powers.csv");
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    },
-  };
-
-  const handleman_powerSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setMessage("");
-
-    try {
-        const formData = new FormData();
-        const form = e.target;
-        
-        const fields = [
-            "first_name", "last_name", "gender", "phone_number", "email", 
-            "national_id_number", "residence", "status", "availability_status"
-        ];
-
-        // Directly use the form's current values
-        fields.forEach((field) => {
-            formData.append(field, form.elements[field].value);
-        });
-
-
-        const nationalIdFile = form.elements.nationalIdUpload.files[0];
-
-
-        if (nationalIdFile) {
-            formData.append("national_id_card", nationalIdFile);
-        }
-
-
-        const token = localStorage.getItem("token");
-        const url = currentman_power 
-            ? `${BASE_URL}update/${currentman_power.id}/` 
-            : `${BASE_URL}create/`;
-
-        const response = await axios({
-            method: currentman_power ? "put" : "post",
-            url,
-            data: formData,
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "multipart/form-data",
-            },
-        });
-
-        setMessage(currentman_power ? "man_power updated successfully" : "man_power added successfully");
-        setMessageType("success");
-
-        await handleFetch();
-        setIsModalOpen(false);
-    } catch (err) {
-        console.error("Error submitting man_power:", err);
-        setMessage(err.response?.data.message || "An error occurred");
-        setMessageType("error");
-    } finally {
-        setIsSubmitting(false);
-    }
-};
-
+  
 
   const renderDownloadDropdown = () => (
     <div className="relative">
@@ -845,13 +1181,13 @@ function Admin_Manage_Man_Powers() {
         className="bg-gray-800 text-gray-300 px-4 py-2 rounded flex items-center"
       >
         <FontAwesomeIcon icon={faDownload} className="mr-2" />
-        Download
+        Export
       </button>
       {downloadMenuVisible && (
         <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-lg z-50">
           <button
             onClick={() => {
-              handleDownload.PDF();
+              // Handle PDF export
               setDownloadMenuVisible(false);
             }}
             className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
@@ -860,7 +1196,7 @@ function Admin_Manage_Man_Powers() {
           </button>
           <button
             onClick={() => {
-              handleDownload.Excel();
+              // Handle Excel export
               setDownloadMenuVisible(false);
             }}
             className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
@@ -869,7 +1205,7 @@ function Admin_Manage_Man_Powers() {
           </button>
           <button
             onClick={() => {
-              handleDownload.CSV();
+              // Handle CSV export
               setDownloadMenuVisible(false);
             }}
             className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
@@ -881,246 +1217,383 @@ function Admin_Manage_Man_Powers() {
     </div>
   );
 
-  return (
-    <div className="container mx-auto p-4 bg-gray-950 min-h-screen text-gray-300">
-      {renderSummaryCards()}
-
-      <div className="bg-gray-900 shadow-md rounded-lg p-6 mb-6">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-red-500">
-            man_powers Management
-          </h2>
-          <div className="flex space-x-4">
-            {renderDownloadDropdown()}
-            <button
-              onClick={() => setIsFilterModalOpen(true)}
-              className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition flex items-center"
-            >
-              <FontAwesomeIcon icon={faFilter} className="mr-2" />
-              Filters
-            </button>
-            <button
-              onClick={() => {
-                setCurrentman_power(null);
-                setIsModalOpen(true);
-              }}
-              className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition"
-            >
-              Add man_power
-            </button>
-          </div>
-        </div>
-
-        {renderman_powersTable()}
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <FontAwesomeIcon
+          icon={faSpinner}
+          className="animate-spin text-4xl text-blue-500"
+        />
+        <span className="ml-2 text-lg">Loading warranties...</span>
       </div>
+    );
+  }
 
-      {renderCharts()}
-      {renderFilterModal()} 
+  return (
+    <ErrorBoundary>
+      <div className="container mx-auto p-4 bg-gray-950 min-h-screen text-gray-300">
+        {renderSummaryCards()}
 
-      {/* Modals */}
-      {isViewModalOpen && renderman_powerDetailsModal()}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center px-4 py-8">
-          <div className="bg-gray-900 rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 border border-gray-800 relative">
-            <div className="sticky top-0 bg-gray-900 z-10 flex justify-between items-center mb-6 pb-2 border-b border-gray-800">
-              <h2 className="text-xl font-bold text-red-500">
-                {currentman_power ? "Update man_power" : "Add New man_power"}
-              </h2>
+        <div className="bg-gray-900 shadow-md rounded-lg p-6 mb-6">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold text-red-500">
+              Warranty Management
+            </h2>
+            <div className="flex space-x-4">
+              {renderDownloadDropdown()}
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-white"
+                onClick={() => setIsFilterModalOpen(true)}
+                className="bg-blue-600 text-white px-4 py-2 rounded flex items-center hover:bg-blue-700"
               >
-                <FontAwesomeIcon icon={faTimes} />
+                <FontAwesomeIcon icon={faFilter} className="mr-2" />
+                Filter
+              </button>
+              <button
+                onClick={() => {
+                  setCurrentWarranty(null);
+                  setIsModalOpen(true);
+                }}
+                className="bg-green-600 text-white px-4 py-2 rounded flex items-center hover:bg-green-700"
+              >
+                <FontAwesomeIcon icon={faPlus} className="mr-2" />
+                Add Warranty
               </button>
             </div>
+          </div>
 
-            {/* Form Fields */}
-            <form
-              className="grid md:grid-cols-2 gap-6"
-              onSubmit={handleman_powerSubmit}
+          {/* Search Bar */}
+          <div className="mb-4">
+            <div className="relative">
+              <FontAwesomeIcon
+                icon={faSearch}
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+              />
+              <input
+                type="text"
+                placeholder="Search warranties by client name or device..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+
+          {/* Message Display */}
+          {message && (
+            <div
+              className={`mb-4 p-4 rounded-lg ${
+                messageType === "success"
+                  ? "bg-green-900 text-green-300 border border-green-700"
+                  : "bg-red-900 text-red-300 border border-red-700"
+              }`}
             >
-              {/* First Column */}
-              <div className="space-y-4">
-                {/* First Name */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">First Name</label>
-                  <input
-                    type="text"
-                    name="first_name"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter first name"
-                  />
-                </div>
+              <div className="flex items-center">
+                <FontAwesomeIcon
+                  icon={
+                    messageType === "success" ? faCheckCircle : faTimesCircle
+                  }
+                  className="mr-2"
+                />
+                {message}
+              </div>
+            </div>
+          )}
 
-                {/* Last Name */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Last Name</label>
-                  <input
-                    type="text"
-                    name="last_name"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter last name"
-                  />
-                </div>
+          {/* Warranties Table */}
+          {renderWarrantiesTable()}
+        </div>
 
-                {/* Gender */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Gender</label>
-                  <select
-                    name="gender"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                {/* Phone Number */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    Phone Number
-                  </label>
-                  <input
-                    type="text"
-                    name="phone_number"
-                    maxLength={10}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter phone number"
-                  />
-                </div>
-
-                {/* Email */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter email address"
-                  />
-                </div>
+        {/* Add/Edit Warranty Modal */}
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+            <div className="bg-gray-900 rounded-lg w-full max-w-md p-6 border border-gray-700">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-red-500">
+                  {currentWarranty ? "Edit Warranty" : "Add New Warranty"}
+                </h2>
+                <button
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setCurrentWarranty(null);
+                    setNumberOfCopies(1);
+                  }}
+                  className="text-gray-400 hover:text-gray-200"
+                >
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
               </div>
 
-              {/* Second Column */}
-              <div className="space-y-4">
-                {/* National ID Number */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    National ID Number
+              <form onSubmit={handleWarrantySubmit} className="space-y-4">
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Device *
                   </label>
                   <input
                     type="text"
-                    name="national_id_number"
-                    maxLength={16}
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter national ID number"
+                    name="device"
+                    required
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter device name"
                   />
                 </div>
 
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Client *
+                  </label>
+                  <select
+                    name="client_id"
+                    required
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select a client</option>
+                    {clientsData.map((client) => (
+                      <option key={client.id} value={client.id}>
+                        {client.first_name} {client.last_name} -{" "}
+                        {client.phone_number}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                {/* Residence */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Residence</label>
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Warranty Period *
+                  </label>
+                  <select
+                    name="warranty_period"
+                    required
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select warranty period</option>
+                    <option value="6 months">6 months</option>
+                    <option value="12 months">12 months</option>
+                    <option value="18 months">18 months</option>
+                    <option value="24 months">24 months</option>
+                    <option value="36 months">36 months</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Purchase Date *
+                  </label>
+                  <input
+                    type="date"
+                    name="purchase_date"
+                    required
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Serial Number
+                  </label>
                   <input
                     type="text"
-                    name="residence"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                    placeholder="Enter residence"
+                    name="serial_number"
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    placeholder="Leave blank to auto-generate"
                   />
                 </div>
 
-                {/* Status */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Status</label>
-                  <select
-                    name="status"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="approved">Approved</option>
-                    <option value="rejected">Rejected</option>
-                  </select>
-                </div>
-
-
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">Availability Status</label>
-                  <select
-                    name="availability_status"
-                    className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">In Active</option>
-            
-                  </select>
-                </div>
-              </div>
-
-              {/* File Uploads (Span Both Columns) */}
-              <div className="md:col-span-2 space-y-4">
-                {/* National ID Card Upload */}
-                <div className="mb-4">
-                  <label className="block text-gray-300 mb-2">
-                    National ID Card
-                  </label>
-                  <div className="flex items-center">
-                    <input
-                      type="file"
-                      name="nationalIdUpload"
-                      className="hidden"
-                      id="national-id-upload"
-                    />
-                    <label
-                      htmlFor="national-id-upload"
-                      className="w-full p-2 bg-gray-800 border border-gray-700 rounded text-gray-300 flex items-center cursor-pointer"
-                    >
-                      <FontAwesomeIcon icon={faUpload} className="mr-2" />
-                      Upload National ID
+                {!currentWarranty && (
+                  <div>
+                    <label className="block text-gray-300 text-sm font-medium mb-1">
+                      Number of Copies
                     </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={numberOfCopies}
+                      onChange={(e) =>
+                        setNumberOfCopies(parseInt(e.target.value) || 1)
+                      }
+                      className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    />
                   </div>
-                </div>
+                )}
 
-
-
-                {/* Action Buttons */}
-                <div className="flex justify-end space-x-2 mt-6">
+                <div className="flex space-x-3 pt-4">
                   <button
                     type="button"
-                    className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-600"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setCurrentWarranty(null);
+                      setNumberOfCopies(1);
+                    }}
+                    className="flex-1 px-4 py-2 bg-gray-700 text-gray-300 rounded hover:bg-gray-600"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className={`px-4 py-2 text-white rounded ${
-                      isSubmitting
-                        ? "bg-gray-500 cursor-not-allowed"
-                        : "bg-red-600 hover:bg-red-700"
-                    }`}
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>
                         <FontAwesomeIcon
                           icon={faSpinner}
-                          spin
-                          className="mr-2"
+                          className="animate-spin mr-2"
                         />
-                        {currentman_power ? "Updating..." : "Adding..."}
+                        Processing...
                       </>
-                    ) : currentman_power ? (
+                    ) : currentWarranty ? (
                       "Update"
                     ) : (
-                      "Add"
+                      "Create"
                     )}
                   </button>
                 </div>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+
+        {/* View Warranty Details Modal */}
+        {isViewModalOpen && renderWarrantyDetailsModal()}
+
+        {/* Warranty Certificate Modal */}
+        {isCertificateModalOpen && selectedWarranty && (
+          <WarrantyCertificate
+            ref={certificateRef}
+            warrantyData={selectedWarranty}
+            onClose={() => {
+              setIsCertificateModalOpen(false);
+              setSelectedWarranty(null);
+            }}
+          />
+        )}
+
+        {/* Filter Modal */}
+        {isFilterModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+            <div className="bg-gray-900 rounded-lg w-full max-w-md p-6 border border-gray-700">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-red-500">
+                  Filter Warranties
+                </h2>
+                <button
+                  onClick={() => setIsFilterModalOpen(false)}
+                  className="text-gray-400 hover:text-gray-200"
+                >
+                  <FontAwesomeIcon icon={faTimes} />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Client
+                  </label>
+                  <select
+                    value={filters.client}
+                    onChange={(e) =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        client: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                  >
+                    <option value="">All Clients</option>
+                    {clientsData.map((client) => (
+                      <option key={client.id} value={client.id}>
+                        {client.first_name} {client.last_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Warranty Period
+                  </label>
+                  <select
+                    value={filters.warrantyPeriod}
+                    onChange={(e) =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        warrantyPeriod: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                  >
+                    <option value="">All Periods</option>
+                    <option value="6 months">6 months</option>
+                    <option value="12 months">12 months</option>
+                    <option value="24 months">24 months</option>
+                    <option value="36 months">36 months</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                    Date Range
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="date"
+                      value={filters.dateRange.start}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          dateRange: {
+                            ...prev.dateRange,
+                            start: e.target.value,
+                          },
+                        }))
+                      }
+                      className="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                    />
+                    <input
+                      type="date"
+                      value={filters.dateRange.end}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          dateRange: { ...prev.dateRange, end: e.target.value },
+                        }))
+                      }
+                      className="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex space-x-3 pt-4">
+                  <button
+                    onClick={() => {
+                      setFilters({
+                        client: "",
+                        device: "",
+                        warrantyPeriod: "",
+                        dateRange: { start: "", end: "" },
+                        sortBy: "",
+                        sortOrder: "desc",
+                      });
+                      setIsFilterModalOpen(false);
+                    }}
+                    className="flex-1 px-4 py-2 bg-gray-700 text-gray-300 rounded hover:bg-gray-600"
+                  >
+                    Clear Filters
+                  </button>
+                  <button
+                    onClick={() => setIsFilterModalOpen(false)}
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                  >
+                    Apply Filters
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </ErrorBoundary>
   );
 }
-export default Admin_Manage_Man_Powers;
+
+export default WarrantyManagement;

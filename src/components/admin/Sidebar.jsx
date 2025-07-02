@@ -40,12 +40,11 @@ function Sidebar() {
   const Sidebar_Links = [
     { id: 1, name: "Dashboard", path: "/admin", icon: <MdDashboard className="text-xl text-orange-400" /> },
     { id: 2, name: "Users", path: "/admin/users", icon: <MdPeople className="text-xl text-orange-400" /> },
-    { id: 3, name: "Specializations", path: "/admin/vehicles", icon: <FaBalanceScale className="text-xl text-orange-400" /> },
-    { id: 3, name: "Clients", path: "/admin/clients", icon: <MdPeople className="text-xl text-orange-400" /> },
-    { id: 4, name: "Legal Professional", path: "/admin/drivers", icon: <BsFillPersonLinesFill className="text-xl text-orange-400" /> },
-    { id: 5, name: "Cases", path: "/admin/cases", icon: <RiFileList3Fill className="text-xl text-orange-400" /> },
-    { id: 6, name: "Feedbacks", path: "/admin/feedbacks", icon: <MdFeedback className="text-xl text-orange-400" /> },
-    { id: 7, name: "Profile", path: `/admin/profile/${userId}`, icon: <FaUserCircle className="text-xl text-orange-400" /> },
+    // { id: 3, name: "Devices", path: "/admin/devices", icon: <FaBalanceScale className="text-xl text-orange-400" /> },
+    { id: 2, name: "Warrants", path: "/admin/warrants", icon: <MdPeople className="text-xl text-orange-400" /> },
+    { id: 3, name: "Claims", path: "/admin/claims", icon: <BsFillPersonLinesFill className="text-xl text-orange-400" /> },
+    { id: 4, name: "Feedbacks", path: "/admin/feedbacks", icon: <MdFeedback className="text-xl text-orange-400" /> },
+    { id: 5, name: "Profile", path: `/admin/profile/${userId}`, icon: <FaUserCircle className="text-xl text-orange-400" /> },
   ];
 
   // Check if the current path matches the link path

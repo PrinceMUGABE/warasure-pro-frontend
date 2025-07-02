@@ -116,8 +116,8 @@ const WarrantyLogin = () => {
 
         if (user.role.trim().toLowerCase() === "admin") {
           navigate("/admin");
-        } else if (user.role.trim().toLowerCase() === "customer") {
-          const isClient = await checkClientRegistration(response.data.token.access);
+        } else if (user.role.trim().toLowerCase() === "client") {
+          navigate("/customer")
         }  else {
           setError(t("unauthorizedAccess"));
         }
