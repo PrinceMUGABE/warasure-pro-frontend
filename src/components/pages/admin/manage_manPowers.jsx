@@ -253,11 +253,11 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-4 text-red-100 bg-red-900 rounded-lg">
+        <div className="p-4 text-blue-100 bg-red-900 rounded-lg">
           <h3 className="font-semibold">Something went wrong</h3>
           <button
             onClick={() => window.location.reload()}
-            className="mt-2 px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+            className="mt-2 px-4 py-2 bg-red-600 text-blue-700 rounded-md hover:bg-red-700"
           >
             Refresh Page
           </button>
@@ -280,24 +280,24 @@ const WarrantyCertificateGenerator = React.forwardRef(
     return (
       <div
         ref={ref}
-        className={`bg-white p-8 border-4 border-red-600 rounded-lg shadow-2xl ${
+        className={`bg-white p-8 border-4 border-blue-600 rounded-xl shadow-2xl ${
           isVisible ? "" : "absolute -top-[9999px] left-0"
         }`}
         style={{ width: "800px", minHeight: "600px" }}
       >
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-red-800 mb-2">
+          <h1 className="text-4xl font-bold text-blue-800 mb-2">
             WARRANTY CERTIFICATE
           </h1>
           <p className="text-lg text-gray-600">Official Product Warranty</p>
-          <div className="w-full h-1 bg-gradient-to-r from-red-400 to-red-600 rounded"></div>
+          <div className="w-full h-1 bg-gradient-to-r from-blue-400 to-blue-600 rounded"></div>
         </div>
 
         {/* Certificate Number */}
         <div className="text-center mb-6">
           <p className="text-sm text-gray-500">Certificate No:</p>
-          <p className="text-xl font-bold text-red-800">
+          <p className="text-xl font-bold text-blue-800">
             {warrantyData.warranty_code}
           </p>
         </div>
@@ -373,21 +373,21 @@ const WarrantyCertificateGenerator = React.forwardRef(
 
         {/* Warranty Terms */}
         <div className="bg-red-50 p-6 rounded-lg mb-8">
-          <h3 className="text-lg font-semibold text-red-800 mb-4">
+          <h3 className="text-lg font-semibold text-blue-800 mb-4">
             Warranty Coverage
           </h3>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="font-medium text-red-700">Valid Until:</p>
-              <p className="text-red-800 font-semibold">{expiryDate}</p>
+              <p className="font-medium text-blue-700">Valid Until:</p>
+              <p className="text-blue-800 font-semibold">{expiryDate}</p>
             </div>
             <div>
-              <p className="font-medium text-red-700">Coverage Type:</p>
-              <p className="text-red-800">Manufacturing Defects</p>
+              <p className="font-medium text-blue-700">Coverage Type:</p>
+              <p className="text-blue-800">Manufacturing Defects</p>
             </div>
           </div>
           <div className="mt-4">
-            <p className="text-xs text-red-600">
+            <p className="text-xs text-blue-600">
               This warranty covers manufacturing defects and hardware
               malfunctions under normal usage conditions. Physical damage, water
               damage, and misuse are not covered under this warranty.
@@ -405,7 +405,7 @@ const WarrantyCertificateGenerator = React.forwardRef(
             For warranty claims, please contact our customer service with this
             certificate number.
           </p>
-          <div className="mt-4 text-red-800 font-medium">
+          <div className="mt-4 text-blue-800 font-medium">
             Authenticated Digital Warranty
           </div>
         </div>
@@ -418,7 +418,7 @@ const WarrantyCertificateGenerator = React.forwardRef(
 const WarrantyCertificate = React.forwardRef(
   ({ warrantyData, onClose }, ref) => {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-white bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-4xl p-8 max-h-[90vh] overflow-y-auto">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-800">
@@ -452,7 +452,7 @@ const WarrantyCertificate = React.forwardRef(
                 link.href = canvas.toDataURL();
                 link.click();
               }}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
+              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-gray-700 flex items-center"
             >
               <FontAwesomeIcon icon={faDownload} className="mr-2" />
               Download Certificate (PNG)
@@ -553,7 +553,7 @@ function WarrantyManagement() {
         title: "Expired Warranties",
         value: expiredWarranties,
         icon: faTimesCircle,
-        color: "bg-red-500",
+        color: "bg-gray-500",
       },
       {
         title: "Unique Clients",
@@ -882,30 +882,30 @@ const handleWarrantySubmit = async (e) => {
   };
   // Enhanced Render Summary Cards
   const renderSummaryCards = () => (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-      {summaryData.map((card, index) => (
-        <div
-          key={index}
-          className={`${card.color} text-white rounded-lg p-4 shadow-md border border-gray-800 flex items-center hover:scale-105 transition duration-300`}
-        >
-          <div className="mr-4">
-            <FontAwesomeIcon icon={card.icon} className="text-3xl" />
-          </div>
-          <div>
-            <p className="text-sm font-medium opacity-75">{card.title}</p>
-            <p className="text-2xl font-bold">{card.value}</p>
-          </div>
-        </div>
-      ))}
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+  {summaryData.map((card, index) => (
+    <div
+      key={index}
+      className={`${card.color.replace('bg-', 'bg-blue-')} text-white rounded-xl p-4 shadow-lg border border-blue-700 flex items-center hover:scale-105 transition duration-300`}
+    >
+      <div className="mr-4">
+        <FontAwesomeIcon icon={card.icon} className="text-3xl" />
+      </div>
+      <div>
+        <p className="text-sm font-medium opacity-75">{card.title}</p>
+        <p className="text-2xl font-bold">{card.value}</p>
+      </div>
     </div>
+  ))}
+</div>
   );
 
   const renderWarrantyDetailsModal = () =>
     selectedWarranty && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-white bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-lg p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-red-800">Warranty Details</h2>
+            <h2 className="text-xl font-bold text-blue-800">Warranty Details</h2>
             <button
               onClick={() => setIsViewModalOpen(false)}
               className="text-gray-600 hover:text-gray-900"
@@ -916,17 +916,17 @@ const handleWarrantySubmit = async (e) => {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="font-semibold text-red-800">Warranty Code</p>
+                <p className="font-semibold text-blue-800">Warranty Code</p>
                 <p className="font-mono text-gray-800">
                   {selectedWarranty.warranty_code}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-red-800">Device</p>
+                <p className="font-semibold text-blue-800">Device</p>
                 <p className="text-gray-800">{selectedWarranty.device}</p>
               </div>
               <div>
-                <p className="font-semibold text-red-800">Client Name</p>
+                <p className="font-semibold text-blue-800">Client Name</p>
                 <p className="text-gray-800">
                   {selectedWarranty.client
                     ? `${selectedWarranty.client.first_name || ""} ${
@@ -936,25 +936,25 @@ const handleWarrantySubmit = async (e) => {
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-red-800">Phone Number</p>
+                <p className="font-semibold text-blue-800">Phone Number</p>
                 <p className="text-gray-800">
                   {selectedWarranty.client?.phone_number || "N/A"}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-red-800">Email</p>
+                <p className="font-semibold text-blue-800">Email</p>
                 <p className="text-gray-800">
                   {selectedWarranty.client?.email || "N/A"}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-red-800">Serial Number</p>
+                <p className="font-semibold text-blue-800">Serial Number</p>
                 <p className="font-mono text-gray-800">
                   {selectedWarranty.serial_number}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-red-800">Purchase Date</p>
+                <p className="font-semibold text-blue-800">Purchase Date</p>
                 <p className="text-gray-800">
                   {new Date(
                     selectedWarranty.purchase_date
@@ -962,7 +962,7 @@ const handleWarrantySubmit = async (e) => {
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-red-800">Warranty Period</p>
+                <p className="font-semibold text-blue-800">Warranty Period</p>
                 <p className="text-gray-800">
                   {selectedWarranty.warranty_period}
                 </p>
@@ -975,7 +975,7 @@ const handleWarrantySubmit = async (e) => {
                   setIsCertificateModalOpen(true);
                   setIsViewModalOpen(false);
                 }}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center justify-center"
+                className="w-full px-4 py-2 bg-blue-600 text-blue-700 rounded hover:bg-blue-700 flex items-center justify-center"
               >
                 <FontAwesomeIcon icon={faCertificate} className="mr-2" />
                 View Certificate
@@ -987,17 +987,17 @@ const handleWarrantySubmit = async (e) => {
     );
 
   const renderWarrantiesTable = () => (
-    <div className="bg-gray-900 shadow-md rounded-lg overflow-x-auto border border-gray-800">
+    <div className="bg-blue-800 shadow-xl rounded-xl overflow-x-auto border border-blue-700">
       <table className="w-full" id="warranty-table">
-        <thead className="bg-gray-800">
-          <tr>
-            <th className="p-3 text-left text-gray-300">Warranty Code</th>
-            <th className="p-3 text-left text-gray-300">Device</th>
-            <th className="p-3 text-left text-gray-300">Client</th>
-            <th className="p-3 text-left text-gray-300">Purchase Date</th>
-            <th className="p-3 text-left text-gray-300">Warranty Period</th>
-            <th className="p-3 text-left text-gray-300">Status</th>
-            <th className="p-3 text-left text-gray-300">Actions</th>
+        <thead className="bg-blue-900">
+  <tr>
+    <th className="p-4 text-left text-blue-200">Warranty Code</th>
+            <th className="p-3 text-left text-black">Device</th>
+            <th className="p-3 text-left text-black">Client</th>
+            <th className="p-3 text-left text-black">Purchase Date</th>
+            <th className="p-3 text-left text-black">Warranty Period</th>
+            <th className="p-3 text-left text-black">Status</th>
+            <th className="p-3 text-left text-black">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -1017,35 +1017,33 @@ const handleWarrantySubmit = async (e) => {
 
             return (
               <tr
-                key={warranty.id}
-                className="border-b border-gray-700 hover:bg-gray-800 transition duration-200"
-              >
-                <td className="p-3 text-gray-300 font-mono">
-                  {warranty.warranty_code}
-                </td>
-                <td className="p-3 text-gray-300">{warranty.device}</td>
+  key={warranty.id}
+  className="border-b border-blue-700 hover:bg-blue-900 transition duration-200"
+>
+  <td className="p-4 text-blue-100 font-mono">{warranty.warranty_code}</td>
+                <td className="p-3 text-black">{warranty.device}</td>
                 <td
-                  className="p-3 text-gray-300"
+                  className="p-3 text-black"
                   title={`Phone: ${clientPhone}\nEmail: ${clientEmail}`}
                 >
                   {clientName}
                 </td>
-                <td className="p-3 text-gray-300">
+                <td className="p-3 text-black">
                   {new Date(warranty.purchase_date).toLocaleDateString()}
                 </td>
-                <td className="p-3 text-gray-300">
+                <td className="p-3 text-black">
                   {warranty.warranty_period}
                 </td>
                 <td className="p-3">
                   <span
-                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      isActive
-                        ? "bg-green-900 text-green-400"
-                        : "bg-red-900 text-red-400"
-                    }`}
-                  >
-                    {isActive ? "ACTIVE" : "EXPIRED"}
-                  </span>
+  className={`px-3 py-1 rounded-full text-xs font-semibold ${
+    isActive
+      ? "bg-green-600 text-white"
+      : "bg-red-600 text-white"
+  }`}
+>
+  {isActive ? "ACTIVE" : "EXPIRED"}
+</span>
                 </td>
                 <td className="p-3 flex space-x-2">
                   <button
@@ -1053,7 +1051,7 @@ const handleWarrantySubmit = async (e) => {
                       setSelectedWarranty(warranty);
                       setIsViewModalOpen(true);
                     }}
-                    className="text-blue-500 hover:text-blue-700"
+                    className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700"
                     title="View Details"
                   >
                     <FontAwesomeIcon icon={faEye} />
@@ -1070,14 +1068,14 @@ const handleWarrantySubmit = async (e) => {
                   </button>
                   <button
                     onClick={() => handleEditWarranty(warranty)}
-                    className="text-yellow-500 hover:text-yellow-700"
+                    className="px-6 py-3 bg-blue-800 text-white rounded-xl hover:bg-blue-900 border border-blue-700"
                     title="Edit"
                   >
                     <FontAwesomeIcon icon={faEdit} />
                   </button>
                   <button
                     onClick={() => handleDelete(warranty.id)}
-                    className="text-red-500 hover:text-red-700"
+                    className="px-6 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700"
                     title="Delete"
                   >
                     <FontAwesomeIcon icon={faTrash} />
@@ -1090,13 +1088,13 @@ const handleWarrantySubmit = async (e) => {
       </table>
 
       {/* Pagination remains the same */}
-      <div className="flex justify-between items-center p-4 bg-gray-800">
+      <div className="flex justify-between items-center p-4 bg-blue-900 rounded-b-xl">
         <div className="flex items-center space-x-2">
-          <span className="text-gray-300">Items per page:</span>
+          <span className="text-black">Items per page:</span>
           <select
             value={itemsPerPage}
             onChange={(e) => setItemsPerPage(Number(e.target.value))}
-            className="bg-gray-900 text-gray-300 border border-gray-700 rounded px-2 py-1"
+            className="bg-white text-black border border-gray-700 rounded px-2 py-1"
           >
             {[5, 10, 15, 20, 25].map((num) => (
               <option key={num} value={num}>
@@ -1109,11 +1107,11 @@ const handleWarrantySubmit = async (e) => {
           <button
             onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
             disabled={currentPage === 1}
-            className="text-gray-300 disabled:opacity-50"
+            className="text-black disabled:opacity-50"
           >
             <FontAwesomeIcon icon={faChevronLeft} />
           </button>
-          <span className="text-gray-300">
+          <span className="text-black">
             Page {currentPage} of{" "}
             {Math.ceil(filteredData.length / warrantiesPerPage)}
           </span>
@@ -1129,7 +1127,7 @@ const handleWarrantySubmit = async (e) => {
             disabled={
               currentPage === Math.ceil(filteredData.length / warrantiesPerPage)
             }
-            className="text-gray-300 disabled:opacity-50"
+            className="text-black disabled:opacity-50"
           >
             <FontAwesomeIcon icon={faChevronRight} />
           </button>
@@ -1178,19 +1176,19 @@ const handleWarrantySubmit = async (e) => {
     <div className="relative">
       <button
         onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
-        className="bg-gray-800 text-gray-300 px-4 py-2 rounded flex items-center"
+        className="bg-white text-black px-4 py-2 rounded flex items-center"
       >
         <FontAwesomeIcon icon={faDownload} className="mr-2" />
         Export
       </button>
       {downloadMenuVisible && (
-        <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-lg z-50">
+        <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-700 rounded-lg shadow-lg z-50">
           <button
             onClick={() => {
               // Handle PDF export
               setDownloadMenuVisible(false);
             }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+            className="w-full text-left px-4 py-2 hover:bg-white text-black flex items-center"
           >
             <FontAwesomeIcon icon={faFile} className="mr-2" /> PDF
           </button>
@@ -1199,7 +1197,7 @@ const handleWarrantySubmit = async (e) => {
               // Handle Excel export
               setDownloadMenuVisible(false);
             }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+            className="w-full text-left px-4 py-2 hover:bg-white text-black flex items-center"
           >
             <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> Excel
           </button>
@@ -1208,7 +1206,7 @@ const handleWarrantySubmit = async (e) => {
               // Handle CSV export
               setDownloadMenuVisible(false);
             }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+            className="w-full text-left px-4 py-2 hover:bg-white text-black flex items-center"
           >
             <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> CSV
           </button>
@@ -1231,19 +1229,19 @@ const handleWarrantySubmit = async (e) => {
 
   return (
     <ErrorBoundary>
-      <div className="container mx-auto p-4 bg-gray-950 min-h-screen text-gray-300">
+      <div className="container mx-auto p-6 bg-blue-900 min-h-screen text-white">
         {renderSummaryCards()}
 
-        <div className="bg-gray-900 shadow-md rounded-lg p-6 mb-6">
+        <div className="bg-blue-800 shadow-xl rounded-xl p-6 mb-8 border border-blue-700">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-red-500">
+            <h2 className="text-xl font-semibold text-blue-700">
               Warranty Management
             </h2>
             <div className="flex space-x-4">
               {renderDownloadDropdown()}
               <button
                 onClick={() => setIsFilterModalOpen(true)}
-                className="bg-blue-600 text-white px-4 py-2 rounded flex items-center hover:bg-blue-700"
+                className="bg-blue-600 text-white px-4 py-2 rounded flex items-center hover:bg-gray-700"
               >
                 <FontAwesomeIcon icon={faFilter} className="mr-2" />
                 Filter
@@ -1253,7 +1251,7 @@ const handleWarrantySubmit = async (e) => {
                   setCurrentWarranty(null);
                   setIsModalOpen(true);
                 }}
-                className="bg-green-600 text-white px-4 py-2 rounded flex items-center hover:bg-green-700"
+                className="bg-green-600 text-white px-4 py-2 rounded flex items-center hover:bg-gray-700"
               >
                 <FontAwesomeIcon icon={faPlus} className="mr-2" />
                 Add Warranty
@@ -1269,12 +1267,10 @@ const handleWarrantySubmit = async (e) => {
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
               />
               <input
-                type="text"
-                placeholder="Search warranties by client name or device..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
+  type="text"
+  placeholder="Search warranties..."
+  className="w-full pl-10 pr-4 py-3 bg-blue-900 border border-blue-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+/>
             </div>
           </div>
 
@@ -1283,8 +1279,8 @@ const handleWarrantySubmit = async (e) => {
             <div
               className={`mb-4 p-4 rounded-lg ${
                 messageType === "success"
-                  ? "bg-green-900 text-green-300 border border-green-700"
-                  : "bg-red-900 text-red-300 border border-red-700"
+                  ? "mb-4 p-4 rounded-xl bg-green-800 text-green-100 border border-green-700"
+                  : "mb-4 p-4 rounded-xl bg-red-800 text-red-100 border border-red-700"
               }`}
             >
               <div className="flex items-center">
@@ -1305,10 +1301,10 @@ const handleWarrantySubmit = async (e) => {
 
         {/* Add/Edit Warranty Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-gray-900 rounded-lg w-full max-w-md p-6 border border-gray-700">
+          <div className="bg-blue-800 rounded-xl w-full max-w-2xl p-6 border border-blue-700">
+            <div className="bg-white rounded-lg w-full max-w-md p-6 border border-gray-700">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold text-red-500">
+                <h2 className="text-xl font-bold text-blue-700">
                   {currentWarranty ? "Edit Warranty" : "Add New Warranty"}
                 </h2>
                 <button
@@ -1325,26 +1321,26 @@ const handleWarrantySubmit = async (e) => {
 
               <form onSubmit={handleWarrantySubmit} className="space-y-4">
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Device *
                   </label>
                   <input
                     type="text"
                     name="device"
                     required
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black focus:ring-2 focus:ring-blue-500"
                     placeholder="Enter device name"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Client *
                   </label>
                   <select
                     name="client_id"
                     required
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Select a client</option>
                     {clientsData.map((client) => (
@@ -1357,13 +1353,13 @@ const handleWarrantySubmit = async (e) => {
                 </div>
 
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Warranty Period *
                   </label>
                   <select
                     name="warranty_period"
                     required
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Select warranty period</option>
                     <option value="6 months">6 months</option>
@@ -1375,32 +1371,32 @@ const handleWarrantySubmit = async (e) => {
                 </div>
 
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Purchase Date *
                   </label>
                   <input
                     type="date"
                     name="purchase_date"
                     required
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Serial Number
                   </label>
                   <input
                     type="text"
                     name="serial_number"
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black focus:ring-2 focus:ring-blue-500"
                     placeholder="Leave blank to auto-generate"
                   />
                 </div>
 
-                {!currentWarranty && (
+                {/* {!currentWarranty && (
                   <div>
-                    <label className="block text-gray-300 text-sm font-medium mb-1">
+                    <label className="block text-black text-sm font-medium mb-1">
                       Number of Copies
                     </label>
                     <input
@@ -1411,10 +1407,10 @@ const handleWarrantySubmit = async (e) => {
                       onChange={(e) =>
                         setNumberOfCopies(parseInt(e.target.value) || 1)
                       }
-                      className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300 focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
-                )}
+                )} */}
 
                 <div className="flex space-x-3 pt-4">
                   <button
@@ -1424,14 +1420,14 @@ const handleWarrantySubmit = async (e) => {
                       setCurrentWarranty(null);
                       setNumberOfCopies(1);
                     }}
-                    className="flex-1 px-4 py-2 bg-gray-700 text-gray-300 rounded hover:bg-gray-600"
+                    className="flex-1 px-4 py-2 bg-gray-700 text-black rounded hover:bg-gray-600"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center"
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-gray-700 disabled:opacity-50 flex items-center justify-center"
                   >
                     {isSubmitting ? (
                       <>
@@ -1470,10 +1466,10 @@ const handleWarrantySubmit = async (e) => {
 
         {/* Filter Modal */}
         {isFilterModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="bg-gray-900 rounded-lg w-full max-w-md p-6 border border-gray-700">
+          <div className="bg-blue-800 rounded-xl w-full max-w-2xl p-6 border border-blue-700">
+            <div className="bg-white rounded-lg w-full max-w-md p-6 border border-gray-700">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold text-red-500">
+                <h2 className="text-xl font-bold text-blue-500">
                   Filter Warranties
                 </h2>
                 <button
@@ -1486,7 +1482,7 @@ const handleWarrantySubmit = async (e) => {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Client
                   </label>
                   <select
@@ -1497,7 +1493,7 @@ const handleWarrantySubmit = async (e) => {
                         client: e.target.value,
                       }))
                     }
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                    className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black"
                   >
                     <option value="">All Clients</option>
                     {clientsData.map((client) => (
@@ -1509,7 +1505,7 @@ const handleWarrantySubmit = async (e) => {
                 </div>
 
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Warranty Period
                   </label>
                   <select
@@ -1520,7 +1516,7 @@ const handleWarrantySubmit = async (e) => {
                         warrantyPeriod: e.target.value,
                       }))
                     }
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                    className="w-full px-3 py-2 bg-white border border-gray-700 rounded text-black"
                   >
                     <option value="">All Periods</option>
                     <option value="6 months">6 months</option>
@@ -1531,7 +1527,7 @@ const handleWarrantySubmit = async (e) => {
                 </div>
 
                 <div>
-                  <label className="block text-gray-300 text-sm font-medium mb-1">
+                  <label className="block text-black text-sm font-medium mb-1">
                     Date Range
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1547,7 +1543,7 @@ const handleWarrantySubmit = async (e) => {
                           },
                         }))
                       }
-                      className="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                      className="px-3 py-2 bg-white border border-gray-700 rounded text-black"
                     />
                     <input
                       type="date"
@@ -1558,7 +1554,7 @@ const handleWarrantySubmit = async (e) => {
                           dateRange: { ...prev.dateRange, end: e.target.value },
                         }))
                       }
-                      className="px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                      className="px-3 py-2 bg-white border border-gray-700 rounded text-black"
                     />
                   </div>
                 </div>
@@ -1576,13 +1572,13 @@ const handleWarrantySubmit = async (e) => {
                       });
                       setIsFilterModalOpen(false);
                     }}
-                    className="flex-1 px-4 py-2 bg-gray-700 text-gray-300 rounded hover:bg-gray-600"
+                    className="flex-1 px-4 py-2 bg-gray-700 text-black rounded hover:bg-gray-600"
                   >
                     Clear Filters
                   </button>
                   <button
                     onClick={() => setIsFilterModalOpen(false)}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                    className="flex-1 px-4 py-2 bg-blue-600 text-blue-700 rounded hover:bg-blue-700"
                   >
                     Apply Filters
                   </button>

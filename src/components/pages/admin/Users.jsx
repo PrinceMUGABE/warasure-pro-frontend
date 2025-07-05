@@ -179,6 +179,12 @@ const WarrantyUsers = () => {
     }
   };
 
+  // Handle export (placeholder function)
+  const handleExport = (format) => {
+    console.log(`Exporting as ${format}`);
+    // Add your export logic here
+  };
+
   // Calculate statistics
   const stats = useMemo(() => {
     const total = users.length;
@@ -238,115 +244,116 @@ const WarrantyUsers = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-screen">
+      <div className="flex justify-center items-center h-screen bg-blue-900">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-50 min-h-screen p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="bg-blue-900 min-h-screen">
+      {/* Mobile top padding to account for hamburger menu */}
+      <div className="p-4 md:p-6 pt-16 md:pt-6">
         {/* Success/Error Messages */}
         {success && (
-          <div className="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
+          <div className="mb-4 p-4 bg-green-800 text-green-100 border border-green-700 rounded-lg">
             {success}
           </div>
         )}
         {error && (
-          <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+          <div className="mb-4 p-4 bg-red-800 text-red-100 border border-red-700 rounded-lg">
             {error}
           </div>
         )}
 
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">{t("warrantyUsersManagement")}</h1>
-          <p className="text-gray-600 mt-2">{t("manageAllWarrantyUsers")}</p>
+        <div className="mb-6 md:mb-8">
+          <h1 className="text-2xl md:text-3xl font-bold text-white">{t("warrantyUsersManagement")}</h1>
+          <p className="text-blue-200 mt-2 text-sm md:text-base">{t("manageAllWarrantyUsers")}</p>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
+          <div className="bg-blue-800 p-4 md:p-6 rounded-xl shadow border border-blue-700">
             <div className="flex items-center">
-              <div className="p-3 rounded-full bg-blue-50 text-blue-600 mr-4">
-                <Users size={24} />
+              <div className="p-2 md:p-3 rounded-full bg-blue-700 text-blue-200 mr-3 md:mr-4">
+                <Users size={20} className="md:w-6 md:h-6" />
               </div>
               <div>
-                <p className="text-gray-500 text-sm">{t("totalUsers")}</p>
-                <p className="text-2xl font-bold">{stats.total}</p>
+                <p className="text-blue-300 text-xs md:text-sm">{t("totalUsers")}</p>
+                <p className="text-xl md:text-2xl font-bold text-white">{stats.total}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+          <div className="bg-blue-800 p-4 md:p-6 rounded-xl shadow border border-blue-700">
             <div className="flex items-center">
-              <div className="p-3 rounded-full bg-green-50 text-green-600 mr-4">
-                <User size={24} />
+              <div className="p-2 md:p-3 rounded-full bg-green-700 text-green-200 mr-3 md:mr-4">
+                <User size={20} className="md:w-6 md:h-6" />
               </div>
               <div>
-                <p className="text-gray-500 text-sm">{t("activeUsers")}</p>
-                <p className="text-2xl font-bold">{stats.active}</p>
+                <p className="text-blue-300 text-xs md:text-sm">{t("activeUsers")}</p>
+                <p className="text-xl md:text-2xl font-bold text-white">{stats.active}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+          <div className="bg-blue-800 p-4 md:p-6 rounded-xl shadow border border-blue-700">
             <div className="flex items-center">
-              <div className="p-3 rounded-full bg-orange-50 text-orange-600 mr-4">
-                <ShieldCheck size={24} />
+              <div className="p-2 md:p-3 rounded-full bg-indigo-700 text-indigo-200 mr-3 md:mr-4">
+                <ShieldCheck size={20} className="md:w-6 md:h-6" />
               </div>
               <div>
-                <p className="text-gray-500 text-sm">{t("admins")}</p>
-                <p className="text-2xl font-bold">{stats.admins}</p>
+                <p className="text-blue-300 text-xs md:text-sm">{t("admins")}</p>
+                <p className="text-xl md:text-2xl font-bold text-white">{stats.admins}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
+          <div className="bg-blue-800 p-4 md:p-6 rounded-xl shadow border border-blue-700">
             <div className="flex items-center">
-              <div className="p-3 rounded-full bg-purple-50 text-purple-600 mr-4">
-                <Users size={24} />
+              <div className="p-2 md:p-3 rounded-full bg-purple-700 text-purple-200 mr-3 md:mr-4">
+                <Users size={20} className="md:w-6 md:h-6" />
               </div>
               <div>
-                <p className="text-gray-500 text-sm">{t("clients")}</p>
-                <p className="text-2xl font-bold">{stats.clients}</p>
+                <p className="text-blue-300 text-xs md:text-sm">{t("clients")}</p>
+                <p className="text-xl md:text-2xl font-bold text-white">{stats.clients}</p>
               </div>
             </div>
           </div>
         </div>
 
         {/* Action Bar */}
-        <div className="bg-white p-6 rounded-lg shadow border border-gray-200 mb-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="bg-blue-800 p-4 md:p-6 rounded-xl shadow border border-blue-700 mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="relative flex-grow max-w-md">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="text-gray-400" size={18} />
+                <Search className="text-blue-400" size={18} />
               </div>
               <input
                 type="text"
                 placeholder={t("searchUsers")}
-                className="pl-10 w-full text-gray-700 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="pl-10 w-full text-white p-2 bg-blue-900 border border-blue-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm md:text-base"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
             
-            <div className="flex items-center space-x-3">
+            <div className="flex flex-wrap items-center gap-2 md:gap-3">
               <div className="relative">
                 <button 
-                  className="flex items-center space-x-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
+                  className="flex items-center space-x-2 px-3 md:px-4 py-2 bg-blue-700 text-blue-200 rounded-lg hover:bg-blue-600 text-sm md:text-base"
                   onClick={() => document.getElementById('filterDropdown').classList.toggle('hidden')}
                 >
-                  <Filter size={18} />
+                  <Filter size={16} className="md:w-5 md:h-5" />
                   <span>{t("filters")}</span>
                 </button>
                 
-                <div id="filterDropdown" className="hidden absolute right-0 mt-2 w-64 bg-white rounded-md shadow-lg z-10 border border-gray-200 p-4">
+                <div id="filterDropdown" className="hidden absolute right-0 mt-2 w-64 bg-blue-800 rounded-lg shadow-lg z-10 border border-blue-700 p-4">
                   <div className="mb-4">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("role")}</label>
+                    <label className="block text-sm font-medium text-blue-300 mb-1">{t("role")}</label>
                     <select
-                      className="w-full p-2 text-gray-700 border border-gray-300 rounded-md"
+                      className="w-full p-2 text-white bg-blue-900 border border-blue-700 rounded-lg text-sm"
                       value={filters.role}
                       onChange={(e) => setFilters({...filters, role: e.target.value})}
                     >
@@ -357,9 +364,9 @@ const WarrantyUsers = () => {
                   </div>
                   
                   <div className="mb-4">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("status")}</label>
+                    <label className="block text-sm font-medium text-blue-300 mb-1">{t("status")}</label>
                     <select
-                      className="w-full p-2 text-gray-700 border border-gray-300 rounded-md"
+                      className="w-full p-2 text-white bg-blue-900 border border-blue-700 rounded-lg text-sm"
                       value={filters.status}
                       onChange={(e) => setFilters({...filters, status: e.target.value})}
                     >
@@ -372,19 +379,19 @@ const WarrantyUsers = () => {
                   
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">{t("from")}</label>
+                      <label className="block text-sm font-medium text-blue-300 mb-1">{t("from")}</label>
                       <input
                         type="date"
-                        className="w-full p-2 border text-gray-700 border-gray-300 rounded-md"
+                        className="w-full p-2 border text-white bg-blue-900 border-blue-700 rounded-lg text-sm"
                         value={filters.dateFrom}
                         onChange={(e) => setFilters({...filters, dateFrom: e.target.value})}
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">{t("to")}</label>
+                      <label className="block text-sm font-medium text-blue-300 mb-1">{t("to")}</label>
                       <input
                         type="date"
-                        className="w-full p-2 text-gray-700 border border-gray-300 rounded-md"
+                        className="w-full p-2 text-white bg-blue-900 border border-blue-700 rounded-lg text-sm"
                         value={filters.dateTo}
                         onChange={(e) => setFilters({...filters, dateTo: e.target.value})}
                       />
@@ -392,7 +399,7 @@ const WarrantyUsers = () => {
                   </div>
                   
                   <button
-                    className="mt-4 w-full py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                    className="mt-4 w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
                     onClick={() => document.getElementById('filterDropdown').classList.add('hidden')}
                   >
                     {t("apply")}
@@ -402,28 +409,28 @@ const WarrantyUsers = () => {
               
               <div className="relative">
                 <button 
-                  className="flex items-center space-x-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
+                  className="flex items-center space-x-2 px-3 md:px-4 py-2 bg-blue-700 text-blue-200 rounded-lg hover:bg-blue-600 text-sm md:text-base"
                   onClick={() => document.getElementById('exportDropdown').classList.toggle('hidden')}
                 >
-                  <Download size={18} />
+                  <Download size={16} className="md:w-5 md:h-5" />
                   <span>{t("export")}</span>
                 </button>
                 
-                <div id="exportDropdown" className="hidden absolute right-0 mt-2 w-40 bg-white rounded-md shadow-lg z-10 border border-gray-200">
+                <div id="exportDropdown" className="hidden absolute right-0 mt-2 w-40 bg-blue-800 rounded-lg shadow-lg z-10 border border-blue-700">
                   <button 
-                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    className="block w-full text-left px-4 py-2 text-sm text-blue-200 hover:bg-blue-700"
                     onClick={() => { handleExport("pdf"); document.getElementById('exportDropdown').classList.add('hidden'); }}
                   >
                     PDF
                   </button>
                   <button 
-                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    className="block w-full text-left px-4 py-2 text-sm text-blue-200 hover:bg-blue-700"
                     onClick={() => { handleExport("excel"); document.getElementById('exportDropdown').classList.add('hidden'); }}
                   >
                     Excel
                   </button>
                   <button 
-                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    className="block w-full text-left px-4 py-2 text-sm text-blue-200 hover:bg-blue-700"
                     onClick={() => { handleExport("csv"); document.getElementById('exportDropdown').classList.add('hidden'); }}
                   >
                     CSV
@@ -433,9 +440,9 @@ const WarrantyUsers = () => {
               
               <Link
                 to="/admin/users/create"
-                className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                className="flex items-center space-x-2 px-3 md:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm md:text-base"
               >
-                <Plus size={18} />
+                <Plus size={16} className="md:w-5 md:h-5" />
                 <span>{t("addUser")}</span>
               </Link>
             </div>
@@ -445,10 +452,10 @@ const WarrantyUsers = () => {
           {(filters.role || filters.status || filters.dateFrom || filters.dateTo) && (
             <div className="flex flex-wrap gap-2 mt-4">
               {filters.role && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-700 text-blue-200">
                   {t("role")}: {t(filters.role)}
                   <button 
-                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-200 hover:bg-blue-300"
+                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 hover:bg-blue-500"
                     onClick={() => setFilters({...filters, role: ""})}
                   >
                     ×
@@ -456,10 +463,10 @@ const WarrantyUsers = () => {
                 </span>
               )}
               {filters.status && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-700 text-green-200">
                   {t("status")}: {t(filters.status)}
                   <button 
-                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-200 hover:bg-green-300"
+                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-600 hover:bg-green-500"
                     onClick={() => setFilters({...filters, status: ""})}
                   >
                     ×
@@ -467,10 +474,10 @@ const WarrantyUsers = () => {
                 </span>
               )}
               {filters.dateFrom && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-700 text-purple-200">
                   {t("from")}: {new Date(filters.dateFrom).toLocaleDateString()}
                   <button 
-                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-purple-200 hover:bg-purple-300"
+                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-purple-600 hover:bg-purple-500"
                     onClick={() => setFilters({...filters, dateFrom: ""})}
                   >
                     ×
@@ -478,10 +485,10 @@ const WarrantyUsers = () => {
                 </span>
               )}
               {filters.dateTo && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-indigo-700 text-indigo-200">
                   {t("to")}: {new Date(filters.dateTo).toLocaleDateString()}
                   <button 
-                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-orange-200 hover:bg-orange-300"
+                    className="ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-indigo-600 hover:bg-indigo-500"
                     onClick={() => setFilters({...filters, dateTo: ""})}
                   >
                     ×
@@ -489,7 +496,7 @@ const WarrantyUsers = () => {
                 </span>
               )}
               <button 
-                className="text-sm text-blue-600 hover:text-blue-800"
+                className="text-sm text-blue-300 hover:text-white"
                 onClick={() => setFilters({ role: "", status: "", dateFrom: "", dateTo: "" })}
               >
                 {t("clearAll")}
@@ -499,14 +506,14 @@ const WarrantyUsers = () => {
         </div>
 
         {/* Users Table */}
-        <div className="bg-white shadow rounded-lg border border-gray-200 overflow-hidden">
+        <div className="bg-blue-800 shadow rounded-xl border border-blue-700 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-blue-700">
+              <thead className="bg-blue-900">
                 <tr>
                   <th 
                     scope="col" 
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                    className="px-4 md:px-6 py-3 text-left text-xs font-medium text-blue-300 uppercase tracking-wider cursor-pointer"
                     onClick={() => requestSort("name")}
                   >
                     <div className="flex items-center">
@@ -518,12 +525,12 @@ const WarrantyUsers = () => {
                       )}
                     </div>
                   </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-4 md:px-6 py-3 text-left text-xs font-medium text-blue-300 uppercase tracking-wider">
                     {t("contact")}
                   </th>
                   <th 
                     scope="col" 
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                    className="px-4 md:px-6 py-3 text-left text-xs font-medium text-blue-300 uppercase tracking-wider cursor-pointer"
                     onClick={() => requestSort("role")}
                   >
                     <div className="flex items-center">
@@ -537,7 +544,7 @@ const WarrantyUsers = () => {
                   </th>
                   <th 
                     scope="col" 
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                    className="px-4 md:px-6 py-3 text-left text-xs font-medium text-blue-300 uppercase tracking-wider cursor-pointer"
                     onClick={() => requestSort("status")}
                   >
                     <div className="flex items-center">
@@ -551,7 +558,7 @@ const WarrantyUsers = () => {
                   </th>
                   <th 
                     scope="col" 
-                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer"
+                    className="px-4 md:px-6 py-3 text-left text-xs font-medium text-blue-300 uppercase tracking-wider cursor-pointer"
                     onClick={() => requestSort("created_at")}
                   >
                     <div className="flex items-center">
@@ -563,29 +570,29 @@ const WarrantyUsers = () => {
                       )}
                     </div>
                   </th>
-                  <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-4 md:px-6 py-3 text-right text-xs font-medium text-blue-300 uppercase tracking-wider">
                     {t("actions")}
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-blue-800 divide-y divide-blue-700">
                 {currentUsers.length > 0 ? (
                   currentUsers.map((user) => (
-                    <tr key={user.id} className="hover:bg-gray-50">
+                    <tr key={user.id} className="hover:bg-blue-700/50">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
-                            <User className="text-gray-500" size={20} />
+                          <div className="flex-shrink-0 h-10 w-10 rounded-full bg-blue-700 flex items-center justify-center">
+                            <User className="text-blue-300" size={20} />
                           </div>
                           <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                            <div className="text-sm text-gray-500">{user.email}</div>
+                            <div className="text-sm font-medium text-white">{user.name}</div>
+                            <div className="text-sm text-blue-300">{user.email}</div>
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{user.phone}</div>
-                        <div className="text-sm text-gray-500">{user.email}</div>
+                        <div className="text-sm text-white">{user.phone}</div>
+                        <div className="text-sm text-blue-300">{user.email}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getRoleBadge(user.role).bg} ${getRoleBadge(user.role).text}`}>
@@ -598,21 +605,21 @@ const WarrantyUsers = () => {
                           {t(user.status)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-blue-300">
                         {new Date(user.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div className="flex justify-end space-x-2">
                           <Link
                             to={`/admin/users/edit/${user.id}`}
-                            className="text-blue-600 hover:text-blue-900"
+                            className="text-blue-400 hover:text-blue-300"
                             title={t("edit")}
                           >
                             <Edit size={18} />
                           </Link>
                           <button
                             onClick={() => handleDelete(user.id)}
-                            className="text-red-600 hover:text-red-900"
+                            className="text-red-400 hover:text-red-300"
                             title={t("delete")}
                           >
                             <Trash2 size={18} />
@@ -623,7 +630,7 @@ const WarrantyUsers = () => {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="6" className="px-6 py-4 text-center text-sm text-gray-500">
+                    <td colSpan="6" className="px-6 py-4 text-center text-sm text-blue-300">
                       {t("noUsersFound")}
                     </td>
                   </tr>
@@ -634,13 +641,13 @@ const WarrantyUsers = () => {
 
           {/* Pagination */}
           {filteredUsers.length > usersPerPage && (
-            <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+            <div className="bg-blue-900 px-4 py-3 flex items-center justify-between border-t border-blue-700 sm:px-6">
               <div className="flex-1 flex justify-between sm:hidden">
                 <button
                   onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
-                  className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
-                    currentPage === 1 ? 'bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'
+                  className={`relative inline-flex items-center px-4 py-2 border border-blue-700 text-sm font-medium rounded-lg ${
+                    currentPage === 1 ? 'bg-blue-800 text-blue-500' : 'bg-blue-800 text-blue-300 hover:bg-blue-700'
                   }`}
                 >
                   {t("previous")}
@@ -648,8 +655,8 @@ const WarrantyUsers = () => {
                 <button
                   onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(filteredUsers.length / usersPerPage)))}
                   disabled={currentPage === Math.ceil(filteredUsers.length / usersPerPage)}
-                  className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
-                    currentPage === Math.ceil(filteredUsers.length / usersPerPage) ? 'bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'
+                  className={`ml-3 relative inline-flex items-center px-4 py-2 border border-blue-700 text-sm font-medium rounded-lg ${
+                    currentPage === Math.ceil(filteredUsers.length / usersPerPage) ? 'bg-blue-800 text-blue-500' : 'bg-blue-800 text-blue-300 hover:bg-blue-700'
                   }`}
                 >
                   {t("next")}
@@ -657,10 +664,10 @@ const WarrantyUsers = () => {
               </div>
               <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm text-gray-700">
-                    {t("showing")} <span className="font-medium">{(currentPage - 1) * usersPerPage + 1}</span> {t("to")} <span className="font-medium">
+                  <p className="text-sm text-blue-300">
+                    {t("showing")} <span className="font-medium text-white">{(currentPage - 1) * usersPerPage + 1}</span> {t("to")} <span className="font-medium text-white">
                       {Math.min(currentPage * usersPerPage, filteredUsers.length)}
-                    </span> {t("of")} <span className="font-medium">{filteredUsers.length}</span> {t("results")}
+                    </span> {t("of")} <span className="font-medium text-white">{filteredUsers.length}</span> {t("results")}
                   </p>
                 </div>
                 <div>
@@ -668,8 +675,8 @@ const WarrantyUsers = () => {
                     <button
                       onClick={() => setCurrentPage(1)}
                       disabled={currentPage === 1}
-                      className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium ${
-                        currentPage === 1 ? 'text-gray-300' : 'text-gray-500 hover:bg-gray-50'
+                      className={`relative inline-flex items-center px-2 py-2 rounded-l-lg border border-blue-700 bg-blue-800 text-sm font-medium ${
+                        currentPage === 1 ? 'text-blue-500' : 'text-blue-300 hover:bg-blue-700'
                       }`}
                     >
                       <span className="sr-only">{t("first")}</span>
@@ -679,8 +686,8 @@ const WarrantyUsers = () => {
                     <button
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className={`relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium ${
-                        currentPage === 1 ? 'text-gray-300' : 'text-gray-500 hover:bg-gray-50'
+                      className={`relative inline-flex items-center px-2 py-2 border border-blue-700 bg-blue-800 text-sm font-medium ${
+                        currentPage === 1 ? 'text-blue-500' : 'text-blue-300 hover:bg-blue-700'
                       }`}
                     >
                       <span className="sr-only">{t("previous")}</span>
@@ -706,8 +713,8 @@ const WarrantyUsers = () => {
                           onClick={() => setCurrentPage(pageNum)}
                           className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
                             currentPage === pageNum 
-                              ? 'z-10 bg-blue-50 border-blue-500 text-blue-600' 
-                              : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                              ? 'z-10 bg-blue-600 border-blue-500 text-white' 
+                              : 'bg-blue-800 border-blue-700 text-blue-300 hover:bg-blue-700'
                           }`}
                         >
                           {pageNum}
@@ -718,8 +725,8 @@ const WarrantyUsers = () => {
                     <button
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(filteredUsers.length / usersPerPage)))}
                       disabled={currentPage === Math.ceil(filteredUsers.length / usersPerPage)}
-                      className={`relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium ${
-                        currentPage === Math.ceil(filteredUsers.length / usersPerPage) ? 'text-gray-300' : 'text-gray-500 hover:bg-gray-50'
+                      className={`relative inline-flex items-center px-2 py-2 border border-blue-700 bg-blue-800 text-sm font-medium ${
+                        currentPage === Math.ceil(filteredUsers.length / usersPerPage) ? 'text-blue-500' : 'text-blue-300 hover:bg-blue-700'
                       }`}
                     >
                       <span className="sr-only">{t("next")}</span>
@@ -728,8 +735,8 @@ const WarrantyUsers = () => {
                     <button
                       onClick={() => setCurrentPage(Math.ceil(filteredUsers.length / usersPerPage))}
                       disabled={currentPage === Math.ceil(filteredUsers.length / usersPerPage)}
-                      className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium ${
-                        currentPage === Math.ceil(filteredUsers.length / usersPerPage) ? 'text-gray-300' : 'text-gray-500 hover:bg-gray-50'
+                      className={`relative inline-flex items-center px-2 py-2 rounded-r-lg border border-blue-700 bg-blue-800 text-sm font-medium ${
+                        currentPage === Math.ceil(filteredUsers.length / usersPerPage) ? 'text-blue-500' : 'text-blue-300 hover:bg-blue-700'
                       }`}
                     >
                       <span className="sr-only">{t("last")}</span>
@@ -746,8 +753,8 @@ const WarrantyUsers = () => {
         {/* Analytics Section */}
         {users.length > 0 && (
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">{t("userRolesDistribution")}</h3>
+            <div className="bg-blue-800 p-6 rounded-xl shadow border border-blue-700">
+              <h3 className="text-lg font-medium text-white mb-4">{t("userRolesDistribution")}</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <RechartsPieChart>
@@ -772,17 +779,17 @@ const WarrantyUsers = () => {
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow border border-gray-200">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">{t("userGrowth")}</h3>
+            <div className="bg-blue-800 p-6 rounded-xl shadow border border-blue-700">
+              <h3 className="text-lg font-medium text-white mb-4">{t("userGrowth")}</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <RechartsLineChart
                     data={chartData.lineData}
                     margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis dataKey="date" stroke="#6B7280" />
-                    <YAxis stroke="#6B7280" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1E3A8A" />
+                    <XAxis dataKey="date" stroke="#93C5FD" />
+                    <YAxis stroke="#93C5FD" />
                     <Tooltip />
                     <Legend />
                     <Line

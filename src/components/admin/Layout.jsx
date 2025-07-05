@@ -5,13 +5,12 @@ import Sidebar from './Sidebar';
 
 function Layout() {
   return (
-    <div className="flex bg-gray-800 min-h-screen overflow-x-hidden">
+    <div className="flex min-h-screen bg-blue-900">
       <Sidebar />
-      <div className="flex-1 ml-0 md:ml-56 w-full overflow-x-auto">
-        <main className="max-w-7xl mx-auto p-4 w-full">
-          <div className="min-w-[320px]"> {/* Ensure minimum width for small screens */}
-            <Outlet />
-          </div>
+      {/* Main content area with proper margins for sidebar */}
+      <div className="flex-1 md:ml-64 min-h-screen">
+        <main className="w-full min-h-screen">
+          <Outlet />
         </main>
       </div>
     </div>

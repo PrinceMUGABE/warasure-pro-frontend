@@ -36,7 +36,6 @@ import Admin_Manage_Relocations from "./components/pages/admin/manage_relocation
 import Customer_Manage_Relocations from "./components/pages/customer/my_relocations.jsx";
 import Admin_Create_Relocation from "./components/pages/admin/create_relocation.jsx";
 import Admin_Manage_Feedbacks from "./components/pages/admin/manage_feedbacks.jsx";
-import Customer_Manage_Feedbacks from "./components/pages/customer/manage_feedbacks.jsx";
 import Driver_Layout from "./components/driver/Layout.jsx";
 import Driver_Home from "./components/pages/driver/Home.jsx";
 import Driver_VehiclesDisplay from "./components/pages/driver/vehicles.jsx";
@@ -54,6 +53,7 @@ import ClientChatPage from "./components/pages/customer/case_chat_page.jsx";
 import LaywerChatPage from "./components/pages/driver/case_chat_page.jsx";
 import ClaimManagement from "./components/pages/admin/AdminManageClients.jsx";
 import My_Claims from "./components/pages/customer/My_Claims.jsx";
+import FeedbackManagement from "./components/pages/customer/manageFeedbacks.jsx";
 
 
 
@@ -115,7 +115,7 @@ const App = () => {
           <Route path="/customer" element={<Customer_Layout />}>
             <Route index element={<Customer_Access_Lawyers />} />
             <Route path="/customer/cases" element={<My_Claims />} />
-            <Route path="/customer/feedbacks" element={<Customer_Manage_Feedbacks />} />
+            <Route path="/customer/feedbacks" element={<FeedbackManagement />} />
 
             <Route path="/customer/profile" element={<UserProfile />} />
         

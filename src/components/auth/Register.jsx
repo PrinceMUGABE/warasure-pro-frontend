@@ -32,18 +32,15 @@ const WarrantyRegister = () => {
 
   // Enhanced Rwanda phone validation and formatting
   const validateAndFormatPhone = (phone) => {
-    // Remove any spaces or special characters
     const cleanPhone = phone.replace(/\D/g, '');
     
-    // Check if it's 9 digits starting with 78, 79, 72, or 73
     if (/^(78|79|72|73)\d{7}$/.test(cleanPhone)) {
       return {
         isValid: true,
-        formattedPhone: '0' + cleanPhone // Add 0 prefix to make it 10 digits
+        formattedPhone: '0' + cleanPhone
       };
     }
     
-    // Check if it's already 10 digits starting with 078, 079, 072, or 073
     if (/^0(78|79|72|73)\d{7}$/.test(cleanPhone)) {
       return {
         isValid: true,
@@ -57,18 +54,15 @@ const WarrantyRegister = () => {
     };
   };
 
-  // Rwanda phone validation for display
   const validatePhone = (phone) => {
     const result = validateAndFormatPhone(phone);
     return result.isValid;
   };
 
-  // Password validation
   const validatePassword = (password) => {
     return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(password);
   };
 
-  // Form validation per page
   const validateCurrentPage = () => {
     const newErrors = {};
 
@@ -129,9 +123,7 @@ const WarrantyRegister = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     
-    // Special handling for phone number
     if (name === 'phone') {
-      // Only allow digits and limit to 10 characters
       const cleanValue = value.replace(/\D/g, '').slice(0, 10);
       setFormData({ ...formData, [name]: cleanValue });
     } else {
@@ -148,11 +140,10 @@ const WarrantyRegister = () => {
 
     setLoading(true);
     try {
-      // Format phone number before sending to backend
       const phoneResult = validateAndFormatPhone(formData.phone);
       const submissionData = {
         ...formData,
-        phone: phoneResult.formattedPhone, // Send the properly formatted 10-digit number
+        phone: phoneResult.formattedPhone,
         role: "client"
       };
 
@@ -175,7 +166,6 @@ const WarrantyRegister = () => {
     }
   };
 
-  // Progress steps
   const steps = [
     { number: 1, label: t("personalInfo") },
     { number: 2, label: t("contactInfo") },
@@ -184,23 +174,23 @@ const WarrantyRegister = () => {
 
   return (
     <section className="bg-blue-900 min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden"> {/* Increased max-width */}
         {/* Header */}
-        <div className="p-6 bg-blue-800 text-white">
-          <h1 className="text-2xl font-bold">{t("warrasureProRegistration")}</h1>
-          <p className="text-blue-100 text-sm">{t("createAccountPrompt")}</p>
+        <div className="p-8 bg-blue-800 text-white"> {/* Increased padding */}
+          <h1 className="text-3xl font-bold">{t("warrasureProRegistration")}</h1> {/* Larger text */}
+          <p className="text-blue-100 text-lg">{t("createAccountPrompt")}</p> {/* Larger text */}
         </div>
 
         {/* Progress Steps */}
-        <div className="px-6 py-4 bg-blue-50 border-b border-blue-200">
+        <div className="px-8 py-6 bg-blue-50 border-b border-blue-200"> {/* Increased padding */}
           <div className="flex justify-between items-center">
             {steps.map((step) => (
               <div key={step.number} className="flex flex-col items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center 
-                  ${currentPage >= step.number ? 'bg-blue-600 text-white' : 'bg-white border border-blue-300 text-blue-400'}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-lg 
+                  ${currentPage >= step.number ? 'bg-blue-600 text-white' : 'bg-white border-2 border-blue-300 text-blue-400'}`}> {/* Larger circles */}
                   {step.number}
                 </div>
-                <span className={`text-xs mt-1 ${currentPage >= step.number ? 'text-blue-800 font-medium' : 'text-blue-400'}`}>
+                <span className={`text-sm mt-2 ${currentPage >= step.number ? 'text-blue-800 font-medium' : 'text-blue-400'}`}> {/* Larger text */}
                   {step.label}
                 </span>
               </div>
@@ -208,239 +198,239 @@ const WarrantyRegister = () => {
           </div>
         </div>
 
-        <form className="p-6" onSubmit={handleSubmit}>
+        <form className="p-8" onSubmit={handleSubmit}> {/* Increased padding */}
           {errors.form && (
-            <div className="mb-4 p-3 rounded bg-red-100 text-red-700 text-sm">
+            <div className="mb-6 p-4 rounded-lg bg-red-100 text-red-700 text-base"> {/* Larger error message */}
               {errors.form}
             </div>
           )}
 
           {message && (
-            <div className="mb-4 p-3 rounded bg-green-100 text-green-700 text-sm">
+            <div className="mb-6 p-4 rounded-lg bg-green-100 text-green-700 text-base"> {/* Larger success message */}
               {message}
             </div>
           )}
 
           {/* Page 1: Personal Information */}
           {currentPage === 1 && (
-            <div className="space-y-4">
+            <div className="space-y-6"> {/* Increased spacing */}
               <div>
-                <label className="block text-gray-700 text-sm font-medium mb-1">
+                <label className="block text-gray-700 text-lg font-medium mb-2"> {/* Larger text */}
                   {t("firstName")} *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <User className="h-6 w-6 text-gray-500" /> {/* Larger icon */}
                   </div>
                   <input
                     type="text"
                     name="first_name"
                     value={formData.first_name}
                     onChange={handleChange}
-                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-4 pl-12 text-lg text-gray-700 bg-gray-50 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" /* Larger input */
                     placeholder={t("enterFirstName")}
                   />
                 </div>
-                {errors.first_name && <p className="mt-1 text-red-500 text-xs">{errors.first_name}</p>}
+                {errors.first_name && <p className="mt-2 text-red-500 text-sm">{errors.first_name}</p>} {/* Larger error text */}
               </div>
 
               <div>
-                <label className="block text-gray-700 text-sm font-medium mb-1">
+                <label className="block text-gray-700 text-lg font-medium mb-2">
                   {t("middleName")}
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <User className="h-6 w-6 text-gray-500" />
                   </div>
                   <input
                     type="text"
                     name="middle_name"
                     value={formData.middle_name}
                     onChange={handleChange}
-                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-4 pl-12 text-lg text-gray-700 bg-gray-50 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder={t("enterMiddleName")}
                   />
                 </div>
-                {errors.middle_name && <p className="mt-1 text-red-500 text-xs">{errors.middle_name}</p>}
+                {errors.middle_name && <p className="mt-2 text-red-500 text-sm">{errors.middle_name}</p>}
               </div>
 
               <div>
-                <label className="block text-gray-700 text-sm font-medium mb-1">
+                <label className="block text-gray-700 text-lg font-medium mb-2">
                   {t("lastName")} *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <User className="h-6 w-6 text-gray-500" />
                   </div>
                   <input
                     type="text"
                     name="last_name"
                     value={formData.last_name}
                     onChange={handleChange}
-                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-4 pl-12 text-lg text-gray-700 bg-gray-50 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder={t("enterLastName")}
                   />
                 </div>
-                {errors.last_name && <p className="mt-1 text-red-500 text-xs">{errors.last_name}</p>}
+                {errors.last_name && <p className="mt-2 text-red-500 text-sm">{errors.last_name}</p>}
               </div>
             </div>
           )}
 
           {/* Page 2: Contact Information */}
           {currentPage === 2 && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div>
-                <label className="block text-gray-700 text-sm font-medium mb-1">
+                <label className="block text-gray-700 text-lg font-medium mb-2">
                   {t("rwandaPhoneNumber")} *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span className="text-gray-500">+250</span>
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <span className="text-gray-600 text-lg">+250</span> {/* Larger text */}
                   </div>
                   <input
                     type="tel"
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    className="w-full p-3 pl-16 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-4 pl-20 text-lg text-gray-700 bg-gray-50 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" /* Larger input */
                     placeholder="78XXXXXXX or 078XXXXXXX"
                     maxLength={10}
                   />
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                    <Phone className="h-5 w-5 text-gray-400" />
+                  <div className="absolute inset-y-0 right-0 pr-4 flex items-center">
+                    <Phone className="h-6 w-6 text-gray-500" /> {/* Larger icon */}
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-sm text-gray-500 mt-2"> {/* Larger helper text */}
                   Enter 9 digits (78XXXXXXX) or 10 digits (078XXXXXXX). Accepts: 78, 79, 72, 73
                 </p>
-                {errors.phone && <p className="mt-1 text-red-500 text-xs">{errors.phone}</p>}
+                {errors.phone && <p className="mt-2 text-red-500 text-sm">{errors.phone}</p>}
               </div>
 
               <div>
-                <label className="block text-gray-700 text-sm font-medium mb-1">
+                <label className="block text-gray-700 text-lg font-medium mb-2">
                   {t("email")} *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="h-5 w-5 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Mail className="h-6 w-6 text-gray-500" /> {/* Larger icon */}
                   </div>
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full p-3 pl-10 text-gray-700 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-4 pl-12 text-lg text-gray-700 bg-gray-50 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder={t("enterEmail")}
                   />
                 </div>
-                {errors.email && <p className="mt-1 text-red-500 text-xs">{errors.email}</p>}
+                {errors.email && <p className="mt-2 text-red-500 text-sm">{errors.email}</p>}
               </div>
             </div>
           )}
 
           {/* Page 3: Security Information */}
           {currentPage === 3 && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div>
-                <label className="block text-gray-700 text-sm font-medium mb-1">
+                <label className="block text-gray-700 text-lg font-medium mb-2">
                   {t("password")} *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Lock className="h-6 w-6 text-gray-500" /> {/* Larger icon */}
                   </div>
                   <input
                     type={showPassword ? "text" : "password"}
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    className="w-full p-3 pl-10 text-gray-700 pr-10 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-4 pl-12 text-lg text-gray-700 pr-12 bg-gray-50 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder={t("enterPassword")}
                   />
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-5 w-5 text-gray-400" />
+                      <EyeOff className="h-6 w-6 text-gray-500" />
                     ) : (
-                      <Eye className="h-5 w-5 text-gray-400" />
+                      <Eye className="h-6 w-6 text-gray-500" />
                     )}
                   </button>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-sm text-gray-500 mt-2">
                   {t("passwordRequirements")}
                 </p>
-                {errors.password && <p className="mt-1 text-red-500 text-xs">{errors.password}</p>}
+                {errors.password && <p className="mt-2 text-red-500 text-sm">{errors.password}</p>}
               </div>
 
               <div>
-                <label className="block text-gray-700 text-sm font-medium mb-1">
+                <label className="block text-gray-700 text-lg font-medium mb-2">
                   {t("confirmPassword")} *
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Lock className="h-6 w-6 text-gray-500" /> {/* Larger icon */}
                   </div>
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="w-full p-3 pl-10 text-gray-700 pr-10 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-4 pl-12 text-lg text-gray-700 pr-12 bg-gray-50 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder={t("confirmPassword")}
                   />
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   >
                     {showConfirmPassword ? (
-                      <EyeOff className="h-5 w-5 text-gray-400" />
+                      <EyeOff className="h-6 w-6 text-gray-500" />
                     ) : (
-                      <Eye className="h-5 w-5 text-gray-400" />
+                      <Eye className="h-6 w-6 text-gray-500" />
                     )}
                   </button>
                 </div>
-                {errors.confirmPassword && <p className="mt-1 text-red-500 text-xs">{errors.confirmPassword}</p>}
+                {errors.confirmPassword && <p className="mt-2 text-red-500 text-sm">{errors.confirmPassword}</p>}
               </div>
             </div>
           )}
 
           {/* Navigation Buttons */}
-          <div className="mt-8 flex justify-between">
+          <div className="mt-10 flex justify-between"> {/* Increased margin-top */}
             {currentPage > 1 ? (
               <button
                 type="button"
                 onClick={handlePrevPage}
-                className="flex items-center px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                className="flex items-center px-6 py-3 border-2 border-gray-300 rounded-lg text-lg text-gray-700 bg-white hover:bg-gray-50" /* Larger button */
               >
-                <ChevronLeft className="h-5 w-5 mr-1" />
+                <ChevronLeft className="h-6 w-6 mr-2" /> {/* Larger icon */}
                 {t("previous")}
               </button>
             ) : (
-              <div></div> // Empty div for spacing
+              <div></div>
             )}
 
             {currentPage < 3 ? (
               <button
                 type="button"
                 onClick={handleNextPage}
-                className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                className="flex items-center px-6 py-3 bg-blue-600 text-white text-lg rounded-lg hover:bg-blue-700" /* Larger button */
               >
                 {t("next")}
-                <ChevronRight className="h-5 w-5 ml-1" />
+                <ChevronRight className="h-6 w-6 ml-2" /> {/* Larger icon */}
               </button>
             ) : (
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50 flex items-center justify-center"
+                className="px-6 py-3 bg-orange-600 text-white text-lg rounded-lg hover:bg-orange-700 disabled:opacity-50 flex items-center justify-center" /* Larger button */
               >
                 {loading ? (
                   <>
-                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg className="animate-spin -ml-1 mr-3 h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
@@ -454,8 +444,8 @@ const WarrantyRegister = () => {
           </div>
 
           {/* Footer Links */}
-          <div className="mt-6 pt-4 border-t border-gray-200 text-center">
-            <p className="text-sm text-gray-600">
+          <div className="mt-8 pt-6 border-t-2 border-gray-200 text-center"> {/* Increased padding and border */}
+            <p className="text-base text-gray-600"> {/* Larger text */}
               {t("alreadyHaveAccount")}{" "}
               <Link to="/login" className="text-blue-600 hover:text-blue-500 font-medium">
                 {t("signInHere")}

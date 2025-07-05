@@ -38,13 +38,12 @@ function Sidebar() {
 
   // Updated sidebar links with more appropriate legal-themed icons
   const Sidebar_Links = [
-    { id: 1, name: "Dashboard", path: "/admin", icon: <MdDashboard className="text-xl text-orange-400" /> },
-    { id: 2, name: "Users", path: "/admin/users", icon: <MdPeople className="text-xl text-orange-400" /> },
-    // { id: 3, name: "Devices", path: "/admin/devices", icon: <FaBalanceScale className="text-xl text-orange-400" /> },
-    { id: 2, name: "Warrants", path: "/admin/warrants", icon: <MdPeople className="text-xl text-orange-400" /> },
-    { id: 3, name: "Claims", path: "/admin/claims", icon: <BsFillPersonLinesFill className="text-xl text-orange-400" /> },
-    { id: 4, name: "Feedbacks", path: "/admin/feedbacks", icon: <MdFeedback className="text-xl text-orange-400" /> },
-    { id: 5, name: "Profile", path: `/admin/profile/${userId}`, icon: <FaUserCircle className="text-xl text-orange-400" /> },
+    { id: 1, name: "Dashboard", path: "/admin", icon: <MdDashboard className="text-xl text-blue-400" /> },
+    { id: 2, name: "Users", path: "/admin/users", icon: <MdPeople className="text-xl text-blue-400" /> },
+    { id: 3, name: "Warrants", path: "/admin/warrants", icon: <GiHandcuffs className="text-xl text-blue-400" /> },
+    { id: 4, name: "Claims", path: "/admin/claims", icon: <RiFileList3Fill className="text-xl text-blue-400" /> },
+    { id: 5, name: "Feedbacks", path: "/admin/feedbacks", icon: <MdFeedback className="text-xl text-blue-400" /> },
+    { id: 6, name: "Profile", path: `/admin/profile/${userId}`, icon: <FaUserCircle className="text-xl text-blue-400" /> },
   ];
 
   // Check if the current path matches the link path
@@ -58,33 +57,33 @@ function Sidebar() {
       {/* Mobile Hamburger Button */}
       <button
         onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-        className="md:hidden fixed top-4 left-4 z-50 text-white bg-gray-800 p-2 rounded-md shadow-lg hover:bg-gray-700 transition-colors"
+        className="md:hidden fixed top-4 left-4 z-50 text-white bg-blue-600 p-2 rounded-lg shadow-lg hover:bg-blue-700 transition-colors"
         aria-label="Toggle menu"
       >
         <Menu className="h-6 w-6" />
       </button>
 
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex md:flex-col w-64 fixed left-0 top-0 h-screen bg-gradient-to-b from-gray-800 to-gray-900 shadow-xl py-6 z-40">
+      <div className="hidden md:flex md:flex-col w-64 fixed left-0 top-0 h-screen bg-gradient-to-b from-blue-900 to-blue-800 shadow-xl py-6 z-40">
         <div className="flex justify-center items-center mb-8 px-6">
-          <img src={Logo} alt="Logo" className="h-12 w-auto" />
+          <img src={Logo} alt="Logo" className="h-12 w-auto rounded-lg" />
         </div>
 
-        <div className="flex flex-col space-y-1 px-4 flex-grow">
+        <div className="flex flex-col space-y-2 px-4 flex-grow">
           {Sidebar_Links.map((link) => (
             <Link
               key={link.id}
               to={link.path}
               className={`flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 ${
                 isActiveLink(link.path)
-                  ? "bg-gray-700 text-white font-medium shadow-md"
-                  : "text-gray-300 hover:text-white hover:bg-gray-700/50"
+                  ? "bg-blue-700/80 text-white font-medium shadow-md"
+                  : "text-blue-100 hover:text-white hover:bg-blue-700/50"
               }`}
             >
               <span>{link.icon}</span>
-              <span>{link.name}</span>
+              <span className="text-sm font-medium">{link.name}</span>
               {isActiveLink(link.path) && (
-                <span className="ml-auto w-1.5 h-6 rounded-full bg-orange-400"></span>
+                <span className="ml-auto w-1.5 h-6 rounded-full bg-blue-300"></span>
               )}
             </Link>
           ))}
@@ -93,25 +92,25 @@ function Sidebar() {
         <div className="px-4 mt-auto mb-6">
           <button
             onClick={handleLogout}
-            className="text-gray-300 hover:text-white flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-700/50 transition-all duration-200 w-full text-left group"
+            className="text-blue-100 hover:text-white flex items-center space-x-3 p-3 rounded-lg hover:bg-blue-700/50 transition-all duration-200 w-full text-left group"
           >
-            <FaSignOutAlt className="text-xl text-orange-400" />
-            <span>Logout</span>
+            <FaSignOutAlt className="text-xl text-blue-300" />
+            <span className="text-sm font-medium">Logout</span>
           </button>
         </div>
       </div>
 
       {/* Mobile Sidebar */}
       <div
-        className={`fixed top-0 left-0 h-full w-72 bg-gradient-to-b from-gray-800 to-gray-900 transform transition-all duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 left-0 h-full w-72 bg-gradient-to-b from-blue-900 to-blue-800 transform transition-all duration-300 ease-in-out z-50 ${
           isMobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
         } md:hidden`}
       >
-        <div className="flex justify-between items-center p-4 border-b border-gray-700">
-          <img src={Logo} alt="Logo" className="h-12 w-auto" />
+        <div className="flex justify-between items-center p-4 border-b border-blue-700">
+          <img src={Logo} alt="Logo" className="h-12 w-auto rounded-lg" />
           <button
             onClick={() => setIsMobileSidebarOpen(false)}
-            className="text-gray-300 hover:text-white focus:outline-none hover:bg-gray-700/50 p-1 rounded-full"
+            className="text-blue-100 hover:text-white focus:outline-none hover:bg-blue-700/50 p-2 rounded-lg"
             aria-label="Close menu"
           >
             <X className="h-6 w-6" />
@@ -119,37 +118,37 @@ function Sidebar() {
         </div>
         
         <div className="flex flex-col h-[calc(100%-76px)]">
-          <div className="flex flex-col space-y-1 p-4 flex-grow overflow-y-auto">
+          <div className="flex flex-col space-y-2 p-4 flex-grow overflow-y-auto">
             {Sidebar_Links.map((link) => (
               <Link
                 key={link.id}
                 to={link.path}
                 className={`flex items-center space-x-3 p-3 rounded-lg transition-all duration-200 ${
                   isActiveLink(link.path)
-                    ? "bg-gray-700 text-white font-medium shadow-md"
-                    : "text-gray-300 hover:text-white hover:bg-gray-700/50"
+                    ? "bg-blue-700/80 text-white font-medium shadow-md"
+                    : "text-blue-100 hover:text-white hover:bg-blue-700/50"
                 }`}
                 onClick={() => setIsMobileSidebarOpen(false)}
               >
                 <span>{link.icon}</span>
-                <span>{link.name}</span>
+                <span className="text-sm font-medium">{link.name}</span>
                 {isActiveLink(link.path) && (
-                  <span className="ml-auto w-1.5 h-6 rounded-full bg-orange-400"></span>
+                  <span className="ml-auto w-1.5 h-6 rounded-full bg-blue-300"></span>
                 )}
               </Link>
             ))}
           </div>
           
-          <div className="p-4 mt-auto border-t border-gray-700">
+          <div className="p-4 mt-auto border-t border-blue-700">
             <button
               onClick={() => {
                 handleLogout();
                 setIsMobileSidebarOpen(false);
               }}
-              className="text-gray-300 hover:text-white flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-700/50 transition-all duration-200 w-full text-left group"
+              className="text-blue-100 hover:text-white flex items-center space-x-3 p-3 rounded-lg hover:bg-blue-700/50 transition-all duration-200 w-full text-left group"
             >
-              <FaSignOutAlt className="text-xl text-orange-400" />
-              <span>Logout</span>
+              <FaSignOutAlt className="text-xl text-blue-300" />
+              <span className="text-sm font-medium">Logout</span>
             </button>
           </div>
         </div>

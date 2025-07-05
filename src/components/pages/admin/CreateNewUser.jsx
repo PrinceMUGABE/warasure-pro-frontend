@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { 
   ArrowLeft, User, Mail, Phone, ShieldCheck,
-  Save, X, Plus
+  Save, X, Plus, ChevronDown
 } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 
@@ -117,62 +117,100 @@ const CreateUser = () => {
   // Role badge styling
   const getRoleBadge = (role) => {
     const roles = {
-      admin: { bg: "bg-blue-100", text: "text-blue-800", icon: <ShieldCheck size={16} /> },
-      client: { bg: "bg-green-100", text: "text-green-800", icon: <User size={16} /> }
+      admin: { 
+        bg: "bg-blue-100", 
+        text: "text-blue-800", 
+        icon: <ShieldCheck size={16} className="text-blue-600" /> 
+      },
+      client: { 
+        bg: "bg-green-100", 
+        text: "text-green-800", 
+        icon: <User size={16} className="text-green-600" /> 
+      }
     };
-    return roles[role] || { bg: "bg-gray-100", text: "text-gray-800", icon: <User size={16} /> };
+    return roles[role] || { 
+      bg: "bg-gray-100", 
+      text: "text-gray-800", 
+      icon: <User size={16} className="text-gray-600" /> 
+    };
   };
 
   // Status badge styling
   const getStatusBadge = (status) => {
     const statuses = {
-      active: { bg: "bg-green-100", text: "text-green-800" },
-      inactive: { bg: "bg-gray-100", text: "text-gray-800" }
+      active: { 
+        bg: "bg-green-100", 
+        text: "text-green-800",
+        icon: <div className="w-2 h-2 rounded-full bg-green-500 mr-2"></div>
+      },
+      inactive: { 
+        bg: "bg-gray-100", 
+        text: "text-gray-800",
+        icon: <div className="w-2 h-2 rounded-full bg-gray-500 mr-2"></div>
+      }
     };
-    return statuses[status] || { bg: "bg-gray-100", text: "text-gray-800" };
+    return statuses[status] || { 
+      bg: "bg-gray-100", 
+      text: "text-gray-800",
+      icon: <div className="w-2 h-2 rounded-full bg-gray-500 mr-2"></div>
+    };
   };
 
   return (
-    <div className="bg-gray-50 min-h-screen p-6">
+    <div className="bg-blue-50 min-h-screen p-6">
       <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-8 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">{t('createUser')}</h1>
-            <p className="text-gray-600 mt-2">{t('addNewUserToSystem')}</p>
-          </div>
+        {/* Header with back button */}
+        <div className="mb-8">
           <Link
             to="/admin/users"
-            className="flex items-center text-blue-600 hover:text-blue-800"
+            className="inline-flex items-center text-blue-600 hover:text-blue-800 mb-6"
           >
-            <ArrowLeft className="mr-1" size={18} />
+            <ArrowLeft className="mr-2" size={18} />
             {t('backToUsers')}
           </Link>
+          
+          <div className="bg-white rounded-xl shadow-md p-6">
+            <h1 className="text-2xl font-bold text-gray-800">{t('createUser')}</h1>
+            <p className="text-gray-600 mt-1">{t('addNewUserToSystem')}</p>
+          </div>
         </div>
 
         {/* Messages */}
         {successMessage && (
-          <div className="mb-6 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
-            {successMessage}
+          <div className="mb-6 p-4 bg-green-100 border-l-4 border-green-500 text-green-700 rounded-lg">
+            <div className="flex items-center">
+              <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <span>{successMessage}</span>
+            </div>
           </div>
         )}
+        
         {errors.form && (
-          <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
-            {errors.form}
+          <div className="mb-6 p-4 bg-red-100 border-l-4 border-red-500 text-red-700 rounded-lg">
+            <div className="flex items-center">
+              <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+              <span>{errors.form}</span>
+            </div>
           </div>
         )}
 
         {/* Form */}
-        <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-          <div className="p-6 border-b border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-800">{t('userInformation')}</h2>
+        <div className="bg-white rounded-xl shadow-md overflow-hidden">
+          <div className="p-6 bg-blue-800 text-white">
+            <h2 className="text-xl font-semibold">{t('userInformation')}</h2>
+            <p className="text-blue-100 opacity-90 mt-1">{t('fillAllRequiredFields')}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* First Name */}
               <div>
-                <label htmlFor="first_name" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('firstName')} *
+                <label htmlFor="first_name" className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('firstName')} <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -184,14 +222,18 @@ const CreateUser = () => {
                     type="text"
                     value={formData.first_name}
                     onChange={handleChange}
-                    className={`pl-10 w-full text-gray-700 p-2 border ${errors.first_name ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                    className={`pl-10 w-full text-gray-700 p-3 border ${errors.first_name ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                    placeholder="John"
                   />
                 </div>
-                {errors.first_name && <p className="text-red-500 text-sm mt-1">{errors.first_name}</p>}
+                {errors.first_name && (
+                  <p className="mt-2 text-sm text-red-600">{errors.first_name}</p>
+                )}
               </div>
 
+              {/* Middle Name */}
               <div>
-                <label htmlFor="middle_name" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="middle_name" className="block text-sm font-medium text-gray-700 mb-2">
                   {t('middleName')}
                 </label>
                 <input
@@ -200,13 +242,15 @@ const CreateUser = () => {
                   type="text"
                   value={formData.middle_name}
                   onChange={handleChange}
-                  className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="(Optional)"
                 />
               </div>
 
+              {/* Last Name */}
               <div>
-                <label htmlFor="last_name" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('lastName')} *
+                <label htmlFor="last_name" className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('lastName')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="last_name"
@@ -214,16 +258,20 @@ const CreateUser = () => {
                   type="text"
                   value={formData.last_name}
                   onChange={handleChange}
-                  className={`w-full p-2 text-gray-700 border ${errors.last_name ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                  className={`w-full p-3 text-gray-700 border ${errors.last_name ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                  placeholder="Doe"
                 />
-                {errors.last_name && <p className="text-red-500 text-sm mt-1">{errors.last_name}</p>}
+                {errors.last_name && (
+                  <p className="mt-2 text-sm text-red-600">{errors.last_name}</p>
+                )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Email */}
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('email')} *
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('email')} <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -235,15 +283,19 @@ const CreateUser = () => {
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className={`pl-10 w-full text-gray-700 p-2 border ${errors.email ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                    className={`pl-10 w-full text-gray-700 p-3 border ${errors.email ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                    placeholder="user@example.com"
                   />
                 </div>
-                {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
+                {errors.email && (
+                  <p className="mt-2 text-sm text-red-600">{errors.email}</p>
+                )}
               </div>
 
+              {/* Phone Number */}
               <div>
-                <label htmlFor="phone_number" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('phoneNumber')} *
+                <label htmlFor="phone_number" className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('phoneNumber')} <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -255,65 +307,83 @@ const CreateUser = () => {
                     type="text"
                     value={formData.phone_number}
                     onChange={handleChange}
-                    className={`pl-10 w-full text-gray-700 p-2 border ${errors.phone_number ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                    className={`pl-10 w-full text-gray-700 p-3 border ${errors.phone_number ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
                     placeholder="0781234567"
                   />
                 </div>
-                {errors.phone_number && <p className="text-red-500 text-sm mt-1">{errors.phone_number}</p>}
+                {errors.phone_number && (
+                  <p className="mt-2 text-sm text-red-600">{errors.phone_number}</p>
+                )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Role */}
               <div>
-                <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('role')} *
+                <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('role')} <span className="text-red-500">*</span>
                 </label>
-                <select
-                  id="role"
-                  name="role"
-                  value={formData.role}
-                  onChange={handleChange}
-                  className={`w-full p-2 text-gray-700 border ${errors.role ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500`}
-                >
-                  <option value="admin">{t('admin')}</option>
-                  <option value="client">{t('client')}</option>
-                </select>
-                <div className="mt-2">
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getRoleBadge(formData.role).bg} ${getRoleBadge(formData.role).text}`}>
+                <div className="relative">
+                  <select
+                    id="role"
+                    name="role"
+                    value={formData.role}
+                    onChange={handleChange}
+                    className={`appearance-none w-full p-3 text-gray-700 border ${errors.role ? 'border-red-500' : 'border-gray-300'} rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10`}
+                  >
+                    <option value="admin">{t('admin')}</option>
+                    <option value="client">{t('client')}</option>
+                  </select>
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                    <ChevronDown className="text-gray-400" size={18} />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${getRoleBadge(formData.role).bg} ${getRoleBadge(formData.role).text}`}>
                     {getRoleBadge(formData.role).icon}
-                    <span className="ml-1">{t(formData.role)}</span>
+                    <span className="ml-1.5">{t(formData.role)}</span>
                   </span>
                 </div>
-                {errors.role && <p className="text-red-500 text-sm mt-1">{errors.role}</p>}
+                {errors.role && (
+                  <p className="mt-2 text-sm text-red-600">{errors.role}</p>
+                )}
               </div>
 
+              {/* Status */}
               <div>
-                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('status')} *
+                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('status')} <span className="text-red-500">*</span>
                 </label>
-                <select
-                  id="status"
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className="w-full p-2 text-gray-700 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="active">{t('active')}</option>
-                  <option value="inactive">{t('inactive')}</option>
-                </select>
-                <div className="mt-2">
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(formData.status).bg} ${getStatusBadge(formData.status).text}`}>
-                    {t(formData.status)}
+                <div className="relative">
+                  <select
+                    id="status"
+                    name="status"
+                    value={formData.status}
+                    onChange={handleChange}
+                    className="appearance-none w-full p-3 text-gray-700 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10"
+                  >
+                    <option value="active">{t('active')}</option>
+                    <option value="inactive">{t('inactive')}</option>
+                  </select>
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                    <ChevronDown className="text-gray-400" size={18} />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${getStatusBadge(formData.status).bg} ${getStatusBadge(formData.status).text}`}>
+                    {getStatusBadge(formData.status).icon}
+                    <span className="ml-1.5">{t(formData.status)}</span>
                   </span>
                 </div>
               </div>
             </div>
 
+            {/* Form Actions */}
             <div className="flex justify-end space-x-4 pt-6 border-t border-gray-200">
               <button
                 type="button"
                 onClick={() => navigate("/admin/users")}
-                className="flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="flex items-center px-5 py-2.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
               >
                 <X className="mr-2" size={16} />
                 {t('cancel')}
@@ -321,7 +391,7 @@ const CreateUser = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                className="flex items-center px-5 py-2.5 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
               >
                 {loading ? (
                   <>

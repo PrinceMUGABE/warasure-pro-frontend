@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { User, Phone, Mail, Clock, Edit, Save, X, ArrowLeft } from 'lucide-react';
+import { User, Phone, Mail, Clock, Edit, Save, X, ArrowLeft, ShieldCheck } from 'lucide-react';
 import profileImage from '../../../assets/pictures/driving2.jpg';
 
 function AdminProfile() {
@@ -10,6 +10,9 @@ function AdminProfile() {
   const [userData, setUserData] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
+    first_name: '',
+    middle_name: '',
+    last_name: '',
     phone_number: '',
     email: '',
     role: ''
@@ -41,12 +44,12 @@ function AdminProfile() {
         console.log("User data retrieved from API:", data);
         
         // Update userData and formData with fresh data
-        setUserData({
-          ...data,
-          phone: data.phone_number // Ensure compatibility with your component
-        });
+        setUserData(data);
         
         setFormData({
+          first_name: data.first_name,
+          middle_name: data.middle_name || '',
+          last_name: data.last_name,
           phone_number: data.phone_number,
           email: data.email,
           role: data.role
@@ -71,7 +74,10 @@ function AdminProfile() {
     if (storedUser && storedUser.id.toString() === id) {
       setUserData(storedUser);
       setFormData({
-        phone_number: storedUser.phone,
+        first_name: storedUser.first_name,
+        middle_name: storedUser.middle_name || '',
+        last_name: storedUser.last_name,
+        phone_number: storedUser.phone || storedUser.phone_number,
         email: storedUser.email,
         role: storedUser.role
       });
@@ -81,12 +87,6 @@ function AdminProfile() {
     // Fetch the most up-to-date user data from the server
     fetchUserData();
   }, [id]);
-
-  useEffect(() => {
-    if (userData) {
-      console.log("User data set in state:", userData);
-    }
-  }, [userData]);
 
   const handleEditClick = () => {
     setIsEditing(!isEditing);
@@ -110,11 +110,31 @@ function AdminProfile() {
     return emailRegex.test(email);
   };
 
+  const validateName = (name) => {
+    const nameRegex = /^[a-zA-Z]+$/;
+    return nameRegex.test(name);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     
-    // Validate phone and email
+    // Validate required fields
+    if (!formData.first_name || !formData.last_name) {
+      setError("First name and last name are required.");
+      return;
+    }
+
+    if (!validateName(formData.first_name) || !validateName(formData.last_name)) {
+      setError("Names should contain only letters.");
+      return;
+    }
+
+    if (formData.middle_name && !validateName(formData.middle_name)) {
+      setError("Middle name should contain only letters if provided.");
+      return;
+    }
+  
     if (!validatePhone(formData.phone_number)) {
       setError("Phone number must be 10 digits and start with 078, 072, 079, or 073.");
       return;
@@ -137,6 +157,9 @@ function AdminProfile() {
   
     const updatedUser = {
       ...userData,
+      first_name: formData.first_name,
+      middle_name: formData.middle_name || null, // Send null if empty
+      last_name: formData.last_name,
       phone_number: formData.phone_number,
       email: formData.email,
       role: formData.role,
@@ -159,6 +182,9 @@ function AdminProfile() {
         const currentUserData = JSON.parse(localStorage.getItem('userData'));
         const updatedUserData = {
           ...currentUserData,
+          first_name: updatedData.first_name,
+          middle_name: updatedData.middle_name,
+          last_name: updatedData.last_name,
           phone: updatedData.phone_number,
           phone_number: updatedData.phone_number,
           email: updatedData.email
@@ -185,10 +211,9 @@ function AdminProfile() {
 
   if (!userData) {
     return (
-      <section className="bg-gray-800 min-h-screen flex items-center justify-center">
-        <div className="absolute inset-0 bg-cover bg-center opacity-20" style={{ backgroundImage: `url(${profileImage})` }}></div>
-        <div className="text-white text-xl flex items-center z-10">
-          <svg className="animate-spin h-8 w-8 mr-3 text-orange-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <section className="bg-blue-900 min-h-screen flex items-center justify-center">
+        <div className="text-white text-xl flex items-center">
+          <svg className="animate-spin h-8 w-8 mr-3 text-blue-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
           </svg>
@@ -199,186 +224,223 @@ function AdminProfile() {
   }
 
   return (
-    <section className="bg-gray-800 min-h-screen flex items-center justify-center px-4 py-16">
-      {/* Background overlay with image */}
-      {/* <div className="absolute inset-0 bg-cover bg-center opacity-20" style={{ backgroundImage: `url(${profileImage})` }}></div> */}
-
-      <div className="container mx-auto max-w-2xl z-10">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-white mb-2">
+    <section className="bg-blue-900 min-h-screen flex items-center justify-center p-6">
+      <div className="w-full max-w-4xl">
+        {/* Header with logo */}
+        <div className="text-center mb-10">
+          <div className="flex justify-center mb-6">
+            <ShieldCheck className="h-16 w-16 text-blue-400" />
+          </div>
+          <h1 className="text-4xl font-bold text-white mb-3">
             Admin Profile
-          </h2>
-          <p className="text-gray-300 max-w-md mx-auto">
+          </h1>
+          <p className="text-blue-200 text-lg">
             View and manage your account information
           </p>
         </div>
 
-        <div className="bg-gray-900 rounded-lg shadow-xl overflow-hidden">
-          <div className="p-6 bg-orange-600 text-white">
-            <h3 className="text-xl font-semibold flex items-center gap-2">
-              <User className="h-5 w-5" />
+        {/* Profile Card */}
+        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
+          <div className="p-8 bg-blue-800 text-white">
+            <h2 className="text-2xl font-semibold flex items-center gap-3">
+              <User className="h-6 w-6" />
               Profile Information
-            </h3>
-            <p className="text-gray-100 mt-1">
+            </h2>
+            <p className="text-blue-100 mt-1">
               {isEditing ? "Edit your profile details below" : "Your personal account details"}
             </p>
           </div>
 
           {error && (
-            <div className="mx-6 mt-6 p-3 rounded bg-orange-900 text-orange-100">
+            <div className="mx-8 mt-6 p-4 rounded-lg bg-red-100 border-l-4 border-red-500 text-red-700">
               {error}
             </div>
           )}
 
-          <div className="p-6">
+          <div className="p-8">
             {!isEditing ? (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 gap-4">
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg flex items-start">
-                    <div className="p-2 bg-gray-700 rounded-full mr-4">
-                      <Phone className="h-5 w-5 text-orange-500" />
+              <div className="space-y-8">
+                <div className="grid grid-cols-1 gap-6">
+                  <div className="p-6 bg-blue-50 border border-blue-100 rounded-xl">
+                    <h4 className="text-blue-800 text-sm font-medium mb-2">Full Name</h4>
+                    <p className="text-blue-900 text-xl font-medium">
+                      {`${userData.first_name} ${userData.middle_name ? userData.middle_name + ' ' : ''}${userData.last_name}`}
+                    </p>
+                  </div>
+
+                  <div className="p-6 bg-blue-50 border border-blue-100 rounded-xl flex items-start">
+                    <div className="p-3 bg-blue-100 rounded-full mr-5 text-blue-600">
+                      <Phone className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-gray-400 text-sm block">Phone Number</span>
-                      <span className="text-white text-lg">{userData.phone || userData.phone_number}</span>
+                      <span className="text-blue-700 text-sm font-medium block">Phone Number</span>
+                      <span className="text-blue-900 text-xl">{userData.phone || userData.phone_number}</span>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg flex items-start">
-                    <div className="p-2 bg-gray-700 rounded-full mr-4">
-                      <Mail className="h-5 w-5 text-orange-500" />
+                  <div className="p-6 bg-blue-50 border border-blue-100 rounded-xl flex items-start">
+                    <div className="p-3 bg-blue-100 rounded-full mr-5 text-blue-600">
+                      <Mail className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-gray-400 text-sm block">Email Address</span>
-                      <span className="text-white text-lg">{userData.email}</span>
+                      <span className="text-blue-700 text-sm font-medium block">Email Address</span>
+                      <span className="text-blue-900 text-xl">{userData.email}</span>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg flex items-start">
-                    <div className="p-2 bg-gray-700 rounded-full mr-4">
-                      <User className="h-5 w-5 text-orange-500" />
+                  <div className="p-6 bg-blue-50 border border-blue-100 rounded-xl flex items-start">
+                    <div className="p-3 bg-blue-100 rounded-full mr-5 text-blue-600">
+                      <User className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-gray-400 text-sm block">Role</span>
-                      <span className="text-white text-lg capitalize">{userData.role}</span>
+                      <span className="text-blue-700 text-sm font-medium block">Role</span>
+                      <span className="text-blue-900 text-xl capitalize">{userData.role}</span>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg flex items-start">
-                    <div className="p-2 bg-gray-700 rounded-full mr-4">
-                      <Clock className="h-5 w-5 text-orange-500" />
+                  <div className="p-6 bg-blue-50 border border-blue-100 rounded-xl flex items-start">
+                    <div className="p-3 bg-blue-100 rounded-full mr-5 text-blue-600">
+                      <Clock className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-gray-400 text-sm block">Member Since</span>
-                      <span className="text-white text-lg">
+                      <span className="text-blue-700 text-sm font-medium block">Member Since</span>
+                      <span className="text-blue-900 text-xl">
                         {new Date(userData.created_at).toLocaleDateString()} at {new Date(userData.created_at).toLocaleTimeString()}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex justify-center mt-8">
+                <div className="flex justify-center">
                   <button
                     onClick={handleEditClick}
-                    className="px-6 py-3 text-white bg-orange-600 hover:bg-orange-700 rounded-md transition duration-200 ease-in-out flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50"
+                    className="px-8 py-4 text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md transition duration-200 ease-in-out flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-lg"
                   >
-                    <Edit className="h-5 w-5" />
+                    <Edit className="h-6 w-6" />
                     Edit Profile
                   </button>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-8">
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                      <label className="block text-blue-800 text-sm font-medium mb-3">
+                        First Name *
+                      </label>
+                      <input
+                        type="text"
+                        name="first_name"
+                        value={formData.first_name}
+                        onChange={handleChange}
+                        className="w-full p-4 text-lg bg-blue-50 border border-blue-200 rounded-xl text-blue-900 placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-blue-800 text-sm font-medium mb-3">
+                        Middle Name
+                      </label>
+                      <input
+                        type="text"
+                        name="middle_name"
+                        value={formData.middle_name}
+                        onChange={handleChange}
+                        className="w-full p-4 text-lg bg-blue-50 border border-blue-200 rounded-xl text-blue-900 placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-blue-800 text-sm font-medium mb-3">
+                        Last Name *
+                      </label>
+                      <input
+                        type="text"
+                        name="last_name"
+                        value={formData.last_name}
+                        onChange={handleChange}
+                        className="w-full p-4 text-lg bg-blue-50 border border-blue-200 rounded-xl text-blue-900 placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label 
-                      className="block text-gray-300 text-sm font-medium mb-2" 
-                      htmlFor="phone_number"
-                    >
-                      Phone Number
+                    <label className="block text-blue-800 text-sm font-medium mb-3">
+                      Phone Number *
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Phone className="h-5 w-5 text-gray-400" />
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-blue-500">
+                        <Phone className="h-6 w-6" />
                       </div>
                       <input
                         type="text"
-                        id="phone_number"
                         name="phone_number"
                         value={formData.phone_number}
                         onChange={handleChange}
                         placeholder="e.g., 0781234567"
-                        className="w-full p-3 pl-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
+                        className="w-full p-4 pl-12 text-lg bg-blue-50 border border-blue-200 rounded-xl text-blue-900 placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         required
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label 
-                      className="block text-gray-300 text-sm font-medium mb-2" 
-                      htmlFor="email"
-                    >
-                      Email Address
+                    <label className="block text-blue-800 text-sm font-medium mb-3">
+                      Email Address *
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Mail className="h-5 w-5 text-gray-400" />
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-blue-500">
+                        <Mail className="h-6 w-6" />
                       </div>
                       <input
                         type="email"
-                        id="email"
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="e.g., example@gmail.com"
-                        className="w-full p-3 pl-10 bg-gray-800 border border-gray-700 rounded-md text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-600"
+                        className="w-full p-4 pl-12 text-lg bg-blue-50 border border-blue-200 rounded-xl text-blue-900 placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         required
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label 
-                      className="block text-gray-300 text-sm font-medium mb-2" 
-                      htmlFor="role"
-                    >
+                    <label className="block text-blue-800 text-sm font-medium mb-3">
                       Role
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <User className="h-5 w-5 text-gray-400" />
+                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-blue-500">
+                        <User className="h-6 w-6" />
                       </div>
                       <input
                         type="text"
-                        id="role"
                         name="role"
                         value={formData.role}
                         readOnly
-                        className="w-full p-3 pl-10 bg-gray-800 border border-gray-700 rounded-md text-gray-400 cursor-not-allowed"
-                        required
+                        className="w-full p-4 pl-12 text-lg bg-blue-100 border border-blue-200 rounded-xl text-blue-600 cursor-not-allowed"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="flex justify-center gap-4 pt-6">
+                <div className="flex justify-center gap-6 pt-8">
                   <button
                     type="button"
                     onClick={handleEditClick}
-                    className="px-6 py-3 text-white bg-gray-700 hover:bg-gray-600 rounded-md transition duration-200 flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-50"
+                    className="px-8 py-4 text-blue-800 bg-blue-100 hover:bg-blue-200 rounded-xl shadow-md transition duration-200 flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2 text-lg"
                   >
-                    <X className="h-5 w-5" />
+                    <X className="h-6 w-6" />
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="px-6 py-3 text-white bg-orange-600 hover:bg-orange-700 rounded-md transition duration-200 flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 disabled:opacity-50"
+                    className="px-8 py-4 text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md transition duration-200 flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-lg disabled:opacity-50"
                   >
                     {isLoading ? (
                       <>
-                        <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <svg className="animate-spin h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
@@ -386,7 +448,7 @@ function AdminProfile() {
                       </>
                     ) : (
                       <>
-                        <Save className="h-5 w-5" />
+                        <Save className="h-6 w-6" />
                         Save Changes
                       </>
                     )}
@@ -395,12 +457,12 @@ function AdminProfile() {
               </form>
             )}
 
-            <div className="mt-8 text-center">
+            <div className="mt-10 text-center">
               <Link
                 to="/admin"
-                className="text-gray-400 hover:text-white flex items-center justify-center gap-1"
+                className="text-blue-600 hover:text-blue-800 flex items-center justify-center gap-2 text-lg"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-5 w-5" />
                 Back to dashboard
               </Link>
             </div>

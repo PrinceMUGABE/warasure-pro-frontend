@@ -5,18 +5,14 @@ import {
   FaSignOutAlt, 
   FaComments,
   FaBalanceScale,
-  FaUsers,
-  FaBook,
-  FaFileAlt,
   FaGlobe
 } from "react-icons/fa";
 import { MdDashboard } from "react-icons/md";
-import { X, Menu, LogOut, ChevronDown, Bell } from "lucide-react";
+import { X, Menu, LogOut, ChevronDown, ChevronUp } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import Logo from "../../assets/pictures/logo.jpg";
 import { useTranslation } from "react-i18next";
 
-// Language options (same as in Navbar component)
 const Languages = [
   { id: 1, name: "English", code: "en" },
   { id: 2, name: "Kinyarwanda", code: "rw" },
@@ -26,7 +22,6 @@ const Languages = [
 const Customer_Header = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const navigate = useNavigate();
@@ -34,13 +29,11 @@ const Customer_Header = () => {
   
   const { t, i18n } = useTranslation();
   const [currentLanguage, setCurrentLanguage] = useState(() => {
-    // Get language from local storage or use default
     const savedLang = localStorage.getItem('i18nextLng');
     const langObj = Languages.find(lang => lang.code === savedLang);
     return langObj ? langObj.name : "English";
   });
 
-  // Retrieve user data from local storage
   const userData = JSON.parse(localStorage.getItem("userData")) || {};
   const userId = userData.id || "";
   const userName = userData.phone || "User";
@@ -55,10 +48,6 @@ const Customer_Header = () => {
   const toggleDropdown = (e) => {
     e.stopPropagation();
     setDropdownOpen(!dropdownOpen);
-  };
-
-  const toggleNotifications = () => {
-    setNotificationsOpen(!notificationsOpen);
   };
   
   const toggleLanguageDropdown = (e) => {
@@ -79,7 +68,6 @@ const Customer_Header = () => {
     navigate("/login");
   };
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = () => {
       if (languageDropdownOpen) {
@@ -97,69 +85,71 @@ const Customer_Header = () => {
   }, [languageDropdownOpen, dropdownOpen]);
 
   const Navbar_Links = [
-    { id: 1, name: "Warranty", path: "/customer", icon: <FaBalanceScale className="text-xl" /> },
-    { id: 2, name: "Claims", path: "/customer/cases", icon: <FaBalanceScale className="text-xl" /> },
-    { id: 3, name: "Feedbacks", path: "/customer/feedbacks", icon: <FaComments className="text-xl" /> },
-    { id: 4, name: "Profile", path: `/customer/profile`, icon: <FaUserCircle className="text-xl" /> },
+    { id: 1, name: "Warranty", path: "/customer", icon: <FaBalanceScale className="text-xl text-blue-400" /> },
+    { id: 2, name: "Claims", path: "/customer/cases", icon: <FaBalanceScale className="text-xl text-blue-400" /> },
+    { id: 3, name: "Feedbacks", path: "/customer/feedbacks", icon: <FaComments className="text-xl text-blue-400" /> },
+    { id: 4, name: "Profile", path: `/customer/profile`, icon: <FaUserCircle className="text-xl text-blue-400" /> },
   ];
 
-  // Links for desktop navigation (excluding Profile)
   const Desktop_Nav_Links = Navbar_Links.filter(link => link.name !== "Profile");
 
-  // Check if a link is active
   const isActive = (path) => {
     return location.pathname === path;
   };
 
   return (
-    <nav className="bg-gradient-to-r from-gray-900 to-gray-800 shadow-xl">
-      <div className="max-w-7xl mx-auto px-4">
+    <nav className="bg-gradient-to-r from-blue-900 to-blue-800 shadow-lg">
+      <div className="max-w-7xl mx-auto px-6">
         <div className="flex justify-between items-center h-20">
           {/* Logo and Brand */}
           <div className="flex items-center">
-            <Link to="/customer/cases" className="flex items-center">
-              <img src={Logo} alt="Logo" className="h-12 w-auto mr-2" />
-              <span className="text-white font-bold text-xl hidden sm:block">Junction Solutions</span>
+            <Link to="/customer" className="flex items-center">
+              <img src={Logo} alt="Logo" className="h-12 w-auto mr-3 rounded-lg" />
+              <span className="text-white font-bold text-xl hidden sm:block">Warrasure Pro</span>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center justify-between space-x-1">
+          <div className="hidden md:flex items-center space-x-2">
             {Desktop_Nav_Links.map((link) => (
               <Link
                 key={link.id}
                 to={link.path}
-                className={`text-white flex items-center space-x-2 px-4 py-3 rounded-md transition-all duration-200 ${
+                className={`flex items-center space-x-2 px-5 py-3 rounded-lg transition-all duration-200 ${
                   isActive(link.path)
-                    ? "bg-orange-600 hover:bg-orange-700 text-white font-medium"
-                    : "hover:bg-gray-700 hover:text-orange-400"
+                    ? "bg-blue-700 text-white font-medium shadow-md"
+                    : "text-blue-100 hover:text-white hover:bg-blue-700/50"
                 }`}
               >
-                <span className="text-lg">{link.icon}</span>
-                <span>{t(`${link.name}`)}</span>
+                <span>{link.icon}</span>
+                <span className="text-sm font-medium">{t(`${link.name}`)}</span>
               </Link>
             ))}
           </div>
 
-          {/* User Menu, Language & Notifications (Desktop) */}
+          {/* User Menu & Language (Desktop) */}
           <div className="hidden md:flex items-center space-x-4">
             {/* Language Selector */}
             <div className="relative">
               <button
-                className="text-white hover:text-orange-400 flex items-center space-x-2 rounded-md px-3 py-2 hover:bg-gray-700 transition-colors"
+                className="text-blue-100 hover:text-white flex items-center space-x-2 rounded-lg px-4 py-2 hover:bg-blue-700/50 transition-colors"
                 onClick={toggleLanguageDropdown}
               >
                 <FaGlobe className="text-lg" />
-                <span>{currentLanguage}</span>
-                <ChevronDown className="h-4 w-4" />
+                <span className="text-sm font-medium">{currentLanguage}</span>
+                {languageDropdownOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
               </button>
               
               {languageDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-40 bg-white rounded-md shadow-lg z-50">
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl z-50 border border-blue-200">
                   {Languages.map((lang) => (
                     <button
                       key={lang.id}
-                      className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100"
+                      className={`block w-full text-left px-4 py-2.5 text-sm ${
+                        currentLanguage === lang.name 
+                          ? "bg-blue-100 text-blue-800 font-medium" 
+                          : "text-gray-700 hover:bg-blue-50"
+                      }`}
                       onClick={(e) => changeLanguage(lang.name, lang.code, e)}
                     >
                       {lang.name}
@@ -173,32 +163,32 @@ const Customer_Header = () => {
             <div className="relative">
               <button 
                 onClick={(e) => toggleDropdown(e)}
-                className="flex items-center text-white space-x-2 rounded-md px-3 py-2 hover:bg-gray-700 transition-colors"
+                className="flex items-center space-x-2 text-blue-100 hover:text-white rounded-lg px-4 py-2 hover:bg-blue-700/50 transition-colors"
               >
                 <FaUserCircle className="text-xl" />
-                <span className="font-medium">{userName}</span>
-                <ChevronDown className="h-4 w-4" />
+                <span className="text-sm font-medium">{userName}</span>
+                {dropdownOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
               </button>
               
               {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50">
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl z-50 border border-blue-200">
                   <Link 
                     to={`/customer/profile`}
-                    className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 rounded-t-md"
+                    className="block px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 rounded-t-lg"
                     onClick={() => setDropdownOpen(false)}
                   >
                     <div className="flex items-center">
-                      <FaUserCircle className="mr-2" />
-                      {t("My Profile")}
+                      <FaUserCircle className="mr-3 text-blue-500" />
+                      <span>{t("My Profile")}</span>
                     </div>
                   </Link>
-                  <div className="border-t border-gray-100"></div>
+                  <div className="border-t border-blue-100"></div>
                   <button
                     onClick={handleLogout}
-                    className="block w-full text-left px-4 py-3 text-sm text-orange-600 hover:bg-gray-100 rounded-b-md"
+                    className="block w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 rounded-b-lg"
                   >
                     <div className="flex items-center">
-                      <LogOut className="h-4 w-4 mr-2" />
+                      <LogOut className="h-4 w-4 mr-3" />
                       {t("Logout")}
                     </div>
                   </button>
@@ -211,7 +201,7 @@ const Customer_Header = () => {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="text-white hover:text-orange-400 focus:outline-none p-2 rounded-md"
+              className="text-blue-100 hover:text-white focus:outline-none p-2 rounded-lg hover:bg-blue-700/50"
             >
               <Menu className="h-6 w-6" />
             </button>
@@ -221,49 +211,49 @@ const Customer_Header = () => {
 
       {/* Mobile Navigation */}
       <div
-        className={`fixed top-0 right-0 h-full w-72 bg-gradient-to-b from-gray-900 to-gray-800 transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 h-full w-80 bg-gradient-to-b from-blue-900 to-blue-800 transform transition-transform duration-300 ease-in-out z-50 shadow-2xl ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="flex justify-between items-center p-4 border-b border-gray-700">
+        <div className="flex justify-between items-center p-6 border-b border-blue-700">
           <div className="flex items-center">
-            <img src={Logo} alt="Logo" className="h-10 w-auto mr-2" />
-            <h2 className="text-white text-lg font-semibold">Junction Solutions</h2>
+            <img src={Logo} alt="Logo" className="h-10 w-auto mr-3 rounded-lg" />
+            <h2 className="text-white text-lg font-semibold">Warrasure Pro</h2>
           </div>
           <button
             onClick={() => setIsOpen(false)}
-            className="text-white hover:text-orange-400 focus:outline-none p-2 rounded-full hover:bg-gray-700"
+            className="text-blue-100 hover:text-white focus:outline-none p-2 rounded-lg hover:bg-blue-700/50"
           >
             <X className="h-6 w-6" />
           </button>
         </div>
         
         {/* User Info in Mobile Menu */}
-        <div className="p-4 border-b border-gray-700">
-          <div className="flex items-center space-x-3">
-            <div className="bg-gray-700 rounded-full p-2">
-              <FaUserCircle className="text-white text-2xl" />
+        <div className="p-6 border-b border-blue-700">
+          <div className="flex items-center space-x-4">
+            <div className="bg-blue-700 rounded-full p-3">
+              <FaUserCircle className="text-blue-200 text-2xl" />
             </div>
             <div>
               <p className="text-white font-medium">{userName}</p>
-              <p className="text-gray-400 text-sm">{phone}</p>
+              <p className="text-blue-300 text-sm">{phone}</p>
             </div>
           </div>
         </div>
         
-        <div className="flex flex-col p-4">
+        <div className="flex flex-col p-6 overflow-y-auto h-[calc(100%-180px)]">
           {/* Language Selector in Mobile Menu */}
-          <div className="mb-4 border-b border-gray-700 pb-4">
-            <p className="text-gray-400 mb-2 text-sm">{t("Select Language")}</p>
-            <div className="flex flex-wrap gap-2">
+          <div className="mb-6 border-b border-blue-700 pb-6">
+            <p className="text-blue-300 mb-3 text-sm font-medium">{t("Select Language")}</p>
+            <div className="flex flex-wrap gap-3">
               {Languages.map((lang) => (
                 <button
                   key={lang.id}
                   onClick={() => changeLanguage(lang.name, lang.code)}
-                  className={`px-3 py-1 rounded-md text-sm transition-colors ${
+                  className={`px-4 py-2 rounded-lg text-sm transition-colors ${
                     currentLanguage === lang.name
-                      ? "bg-orange-600 text-white"
-                      : "bg-gray-700 text-white hover:bg-gray-600"
+                      ? "bg-blue-600 text-white"
+                      : "bg-blue-800 text-blue-200 hover:bg-blue-700"
                   }`}
                 >
                   {lang.name}
@@ -276,29 +266,29 @@ const Customer_Header = () => {
             <Link
               key={link.id}
               to={link.path}
-              className={`text-white flex items-center space-x-3 p-3 rounded-md transition-colors duration-200 mb-2 ${
+              className={`flex items-center space-x-4 p-4 rounded-lg mb-3 transition-colors ${
                 isActive(link.path)
-                  ? "bg-orange-600 hover:bg-orange-700"
-                  : "hover:bg-gray-700"
+                  ? "bg-blue-700 text-white"
+                  : "text-blue-200 hover:text-white hover:bg-blue-700/50"
               }`}
               onClick={() => setIsOpen(false)}
             >
-              <span className="text-lg">{link.icon}</span>
-              <span>{t(`${link.name}`)}</span>
+              <span>{link.icon}</span>
+              <span className="text-sm font-medium">{t(`${link.name}`)}</span>
             </Link>
           ))}
           
-          <div className="border-t border-gray-700 my-4"></div>
+          <div className="border-t border-blue-700 my-6"></div>
           
           <button
             onClick={() => {
               handleLogout();
               setIsOpen(false);
             }}
-            className="text-white hover:text-orange-400 flex items-center space-x-3 p-3 rounded-md hover:bg-gray-700 transition-colors duration-200"
+            className="flex items-center space-x-4 p-4 text-blue-200 hover:text-white rounded-lg hover:bg-blue-700/50 transition-colors"
           >
             <LogOut className="h-5 w-5" />
-            <span>{t("Logout")}</span>
+            <span className="text-sm font-medium">{t("Logout")}</span>
           </button>
         </div>
       </div>
@@ -306,13 +296,12 @@ const Customer_Header = () => {
       {/* Overlay for mobile menu */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-40 md:hidden"
           onClick={() => setIsOpen(false)}
         ></div>
       )}
     </nav>
   );
 };
-
 
 export default Customer_Header;
