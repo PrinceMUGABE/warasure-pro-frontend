@@ -101,7 +101,7 @@ const ClaimService = {
       });
 
       const data = await ClaimService.handleResponse(response);
-      console.log("Fetched claims data:", data); // Log full response
+      console.log("Fetched claims data:", data);
 
       // Return the claims array from the response
       return {
@@ -263,7 +263,6 @@ const WarrantyService = {
   handleResponse: async (response) => {
     if (response.status === 401) {
       console.error("Authentication failed - token may be expired");
-      // Optionally redirect to login or refresh token
       localStorage.removeItem("token");
       throw new Error("Authentication failed");
     }
@@ -334,6 +333,7 @@ function My_Claims() {
   const { t } = useTranslation();
   const [claimsData, setClaimsData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [claimsPerPage, setClaimsPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
@@ -348,8 +348,7 @@ function My_Claims() {
   const [admins, setAdmins] = useState([]);
   const [statistics, setStatistics] = useState(null);
   const [userRole, setUserRole] = useState("client");
-  const [warrantiesData, setWarrantiesData] = useState();
-
+  const [warrantiesData, setWarrantiesData] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -362,12 +361,82 @@ function My_Claims() {
     sortOrder: "desc",
   });
 
-   const calculateStatistics = (claims) => {
+  // Add useEffect to load data
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        
+        // Get user info from localStorage or token
+        const token = localStorage.getItem("token");
+        if (!token) {
+          throw new Error("No authentication token found");
+        }
+
+        // Decode token to get user info (if needed)
+        // You might need to implement getUserInfo or get it from token
+        const userInfo = JSON.parse(localStorage.getItem("user") || "{}");
+        setCurrentUser(userInfo);
+        setUserRole(userInfo.role || "client");
+
+        // Load claims based on user role
+        let claimsResponse;
+        if (userRole === "admin") {
+          claimsResponse = await ClaimService.getAllClaims();
+        } else {
+          claimsResponse = await ClaimService.getClientClaims();
+        }
+
+        // Handle different response formats
+        if (claimsResponse.claims) {
+          setClaimsData(claimsResponse.claims);
+        } else if (Array.isArray(claimsResponse)) {
+          setClaimsData(claimsResponse);
+        } else {
+          setClaimsData([]);
+        }
+
+        // Load warranties if user is client
+        if (userRole === "client") {
+          try {
+            const warrantiesResponse = await WarrantyService.getAllWarranties();
+            setWarrantiesData(warrantiesResponse.warranties || warrantiesResponse || []);
+          } catch (warrantyError) {
+            console.error("Error loading warranties:", warrantyError);
+            // Don't fail the whole component if warranties fail
+          }
+        }
+
+        // Load admins if user is admin
+        if (userRole === "admin") {
+          try {
+            const adminsResponse = await ClaimService.getAdmins();
+            setAdmins(adminsResponse.admins || adminsResponse || []);
+          } catch (adminError) {
+            console.error("Error loading admins:", adminError);
+          }
+        }
+
+      } catch (error) {
+        console.error("Error loading data:", error);
+        setError(error.message);
+        setClaimsData([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadData();
+  }, [userRole]); // Add userRole as dependency
+
+  const calculateStatistics = (claims) => {
     const statusCounts = {
       pending: 0,
       under_review: 0,
       resolved: 0,
       rejected: 0,
+      approved: 0,
     };
 
     const priorityCounts = {
@@ -422,7 +491,7 @@ function My_Claims() {
     }
   };
 
-    const summaryData = React.useMemo(() => {
+  const summaryData = React.useMemo(() => {
     const stats = calculateStatistics(claimsData);
 
     return [
@@ -456,6 +525,12 @@ function My_Claims() {
         icon: faBan,
         color: "bg-red-100 text-red-800",
       },
+      {
+        title: t("approved"),
+        value: stats.status_breakdown.approved || 0,
+        icon: faCheck,
+        color: "bg-gray-100 text-white",
+      },
       ...(userRole === "admin"
         ? [
             {
@@ -474,8 +549,7 @@ function My_Claims() {
     ];
   }, [claimsData, userRole, t, currentUser?.id]);
 
-
-    const filteredData = claimsData.filter((claim) => {
+  const filteredData = claimsData.filter((claim) => {
     const clientMatch = claim.claimant
       ? `${claim.claimant.first_name} ${claim.claimant.last_name}`
           .toLowerCase()
@@ -483,12 +557,12 @@ function My_Claims() {
       : false;
 
     const titleMatch = claim.title
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+      ? claim.title.toLowerCase().includes(searchQuery.toLowerCase())
+      : false;
 
     const claimNumberMatch = claim.claim_number
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+      ? claim.claim_number.toLowerCase().includes(searchQuery.toLowerCase())
+      : false;
 
     return clientMatch || titleMatch || claimNumberMatch;
   });
@@ -538,10 +612,10 @@ function My_Claims() {
             <div className="p-5">
               <div className="flex justify-between items-start mb-3">
                 <h3 className="text-lg font-semibold text-gray-800">
-                  {claim.title}
+                  {claim.title || "Untitled Claim"}
                 </h3>
                 <span className="text-sm font-mono text-blue-600 bg-blue-50 px-2 py-1 rounded">
-                  {claim.claim_number}
+                  {claim.claim_number || "N/A"}
                 </span>
               </div>
 
@@ -558,22 +632,22 @@ function My_Claims() {
                     claim.status
                   )}`}
                 >
-                  {t(claim.status.replace("_", " "))}
+                  {t(claim.status?.replace("_", " ") || "unknown")}
                 </span>
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-semibold ${getPriorityColor(
                     claim.priority
                   )}`}
                 >
-                  {t(claim.priority)}
+                  {t(claim.priority || "unknown")}
                 </span>
                 <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">
-                  {t(claim.claim_type.replace("_", " "))}
+                  {t(claim.claim_type?.replace("_", " ") || "unknown")}
                 </span>
               </div>
 
               <p className="text-xs text-gray-500 mb-4">
-                {new Date(claim.created_at).toLocaleDateString()}
+                {claim.created_at ? new Date(claim.created_at).toLocaleDateString() : "N/A"}
               </p>
 
               <div className="flex justify-between items-center">
@@ -719,7 +793,78 @@ function My_Claims() {
     );
   };
 
-   const renderCreateClaimButton = () => (
+
+
+  const handleEditClaim = (claim) => {
+    setCurrentClaim(claim);
+    setIsModalOpen(true);
+  };
+
+  const handleClaimSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setMessage("");
+
+    try {
+      const form = e.target;
+      const selectedWarrantyOption =
+        form.warranty_id.options[form.warranty_id.selectedIndex];
+
+      // Get the uploaded warranty image file
+      const warrantyImageFile = form.evidence_pictures.files[0];
+
+      if (!warrantyImageFile) {
+        throw new Error("Warranty image is required");
+      }
+
+      // Convert image to base64
+      const warrantyCertificate = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(warrantyImageFile);
+      });
+
+      const formValues = {
+        warranty_id: form.warranty_id.value,
+        warranty_certificate: warrantyCertificate,
+        claim_type: form.claim_type.value,
+        title: form.title.value,
+        description: form.description.value,
+        issue_date: form.issue_date.value,
+        priority: form.priority.value,
+      };
+
+      const response = await ClaimService.createClaim(formValues);
+      setClaimsData((prev) => [...prev, response]);
+      setMessage("Claim created successfully");
+      setMessageType("success");
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error("Error submitting claim:", err);
+      setMessage(err.message || "An error occurred while processing claim");
+      setMessageType("error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50">
+        <div className="flex items-center">
+          <FontAwesomeIcon
+            icon={faSpinner}
+            className="animate-spin text-4xl text-blue-600 mr-3"
+          />
+          <span className="text-xl text-gray-700">{t("loading_claims")}...</span>
+        </div>
+      </div>
+    );
+  }
+  
+  const renderCreateClaimButton = () => (
     <button
       onClick={() => {
         setCurrentClaim(null);
@@ -791,89 +936,9 @@ function My_Claims() {
     </div>
   );
 
-  const handleEditClaim = (claim) => {
-    setCurrentClaim(claim);
-    setIsModalOpen(true);
-  };
 
-  const handleClaimSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setMessage("");
 
-    try {
-      const form = e.target;
-      const selectedWarrantyOption =
-        form.warranty_id.options[form.warranty_id.selectedIndex];
-
-      // Get the uploaded warranty image file
-      const warrantyImageFile = form.evidence_pictures.files[0];
-
-      if (!warrantyImageFile) {
-        throw new Error("Warranty image is required");
-      }
-
-      // Convert image to base64
-      const warrantyCertificate = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(",")[1]);
-        reader.onerror = (error) => reject(error);
-        reader.readAsDataURL(warrantyImageFile);
-      });
-
-      const formValues = {
-        warranty_id: form.warranty_id.value,
-        warranty_certificate: warrantyCertificate, // Use the uploaded image
-        claim_type: form.claim_type.value,
-        title: form.title.value,
-        description: form.description.value,
-        issue_date: form.issue_date.value,
-        priority: form.priority.value,
-      };
-
-      // Display submitted data on console (excluding warranty certificate)
-      console.log("\n" + "=".repeat(50));
-      console.log("📋 CLAIM SUBMISSION DATA");
-      console.log("=".repeat(50));
-
-      const displayData = {
-        warranty_id: formValues.warranty_id,
-        warranty_info: {
-          selected_text: selectedWarrantyOption.text,
-          selected_value: selectedWarrantyOption.value,
-        },
-        claim_type: formValues.claim_type,
-        title: formValues.title,
-        description: formValues.description,
-        issue_date: formValues.issue_date,
-        priority: formValues.priority,
-        warranty_certificate_info: {
-          file_name: warrantyImageFile.name,
-          file_size: `${(warrantyImageFile.size / 1024).toFixed(2)} KB`,
-          file_type: warrantyImageFile.type,
-          base64_length: warrantyCertificate.length,
-        },
-        submission_timestamp: new Date().toISOString(),
-      };
-
-      console.log("Form Data:", displayData);
-      console.log("=".repeat(50) + "\n");
-
-      const response = await ClaimService.createClaim(formValues);
-      setClaimsData((prev) => [...prev, response]);
-      setMessage("Claim created successfully");
-      setMessageType("success");
-      setIsModalOpen(false);
-    } catch (err) {
-      console.error("Error submitting claim:", err);
-      setMessage(err.message || "An error occurred while processing claim");
-      setMessageType("error");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const renderFilterModal = () => (
+   const renderFilterModal = () => (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
       <div className="bg-white rounded-xl w-full max-w-md p-6">
         <div className="flex justify-between items-center mb-4">
@@ -902,6 +967,7 @@ function My_Claims() {
             >
               <option value="">{t("all_statuses")}</option>
               <option value="pending">{t("pending")}</option>
+              <option value="approved">{t("approved")}</option>
               <option value="under_review">{t("under_review")}</option>
               <option value="resolved">{t("resolved")}</option>
               <option value="rejected">{t("rejected")}</option>
@@ -977,7 +1043,7 @@ function My_Claims() {
     </div>
   );
 
-   const renderClaimDetailsModal = () =>
+  const renderClaimDetailsModal = () =>
     selectedClaim && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto shadow-xl">
@@ -1209,15 +1275,20 @@ function My_Claims() {
       </div>
     );
 
-  if (isLoading) {
+  // Show error state
+  if (error) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50">
-        <div className="flex items-center">
-          <FontAwesomeIcon
-            icon={faSpinner}
-            className="animate-spin text-4xl text-blue-600 mr-3"
-          />
-          <span className="text-xl text-gray-700">{t("loading_claims")}...</span>
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded max-w-md text-center">
+          <FontAwesomeIcon icon={faExclamationTriangle} className="text-2xl mb-2" />
+          <h3 className="font-bold">Error Loading Claims</h3>
+          <p className="text-sm">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-3 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );

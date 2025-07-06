@@ -29,6 +29,7 @@ import {
   faPrint,
 } from "@fortawesome/free-solid-svg-icons";
 import html2canvas from "html2canvas";
+import { useTranslation } from "react-i18next";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -88,12 +89,12 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="p-4 text-blue-100 bg-blue-900 rounded-lg">
-          <h3 className="font-semibold">Something went wrong</h3>
+          <h3 className="font-semibold">{this.props.t('errorBoundary.title')}</h3>
           <button
             onClick={() => window.location.reload()}
             className="mt-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
           >
-            Refresh Page
+            {this.props.t('errorBoundary.refresh')}
           </button>
         </div>
       );
@@ -103,7 +104,7 @@ class ErrorBoundary extends React.Component {
 }
 
 const WarrantyCertificateGenerator = React.forwardRef(
-  ({ warrantyData, isVisible = true }, ref) => {
+  ({ warrantyData, isVisible = true, t }, ref) => {
     const currentDate = new Date().toLocaleDateString();
     const expiryDate = new Date(
       new Date(warrantyData.purchase_date).getTime() +
@@ -121,15 +122,15 @@ const WarrantyCertificateGenerator = React.forwardRef(
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-blue-800 mb-2">
-            WARRANTY CERTIFICATE
+            {t('certificate.title')}
           </h1>
-          <p className="text-lg text-blue-600">Official Product Warranty</p>
+          <p className="text-lg text-blue-600">{t('certificate.subtitle')}</p>
           <div className="w-full h-1 bg-gradient-to-r from-blue-400 to-blue-600 rounded"></div>
         </div>
 
         {/* Certificate Number */}
         <div className="text-center mb-6">
-          <p className="text-sm text-blue-500">Certificate No:</p>
+          <p className="text-sm text-blue-500">{t('certificate.certificateNo')}</p>
           <p className="text-xl font-bold text-blue-800">
             {warrantyData.warranty_code}
           </p>
@@ -140,29 +141,29 @@ const WarrantyCertificateGenerator = React.forwardRef(
           {/* Product Information */}
           <div className="bg-blue-50 p-6 rounded-lg">
             <h3 className="text-lg font-semibold text-blue-800 mb-4">
-              Product Information
+              {t('certificate.productInfo')}
             </h3>
             <div className="space-y-3">
               <div>
-                <span className="font-medium text-blue-600">Device:</span>
+                <span className="font-medium text-blue-600">{t('certificate.device')}</span>
                 <p className="text-blue-800 font-semibold">
                   {warrantyData.device}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-blue-600">Serial Number:</span>
+                <span className="font-medium text-blue-600">{t('certificate.serialNumber')}</span>
                 <p className="text-blue-800 font-mono">
                   {warrantyData.serial_number}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-blue-600">Purchase Date:</span>
+                <span className="font-medium text-blue-600">{t('certificate.purchaseDate')}</span>
                 <p className="text-blue-800">
                   {new Date(warrantyData.purchase_date).toLocaleDateString()}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-blue-600">Warranty Period:</span>
+                <span className="font-medium text-blue-600">{t('certificate.warrantyPeriod')}</span>
                 <p className="text-blue-800 font-semibold">
                   {warrantyData.warranty_period}
                 </p>
@@ -173,31 +174,31 @@ const WarrantyCertificateGenerator = React.forwardRef(
           {/* Customer Information */}
           <div className="bg-blue-50 p-6 rounded-lg">
             <h3 className="text-lg font-semibold text-blue-800 mb-4">
-              Customer Information
+              {t('certificate.customerInfo')}
             </h3>
             <div className="space-y-3">
               <div>
-                <span className="font-medium text-blue-600">Customer Name:</span>
+                <span className="font-medium text-blue-600">{t('certificate.customerName')}</span>
                 <p className="text-blue-800 font-semibold">
                   {warrantyData.client?.first_name || warrantyData.client_name}{" "}
                   {warrantyData.client?.last_name || ""}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-blue-600">Phone Number:</span>
+                <span className="font-medium text-blue-600">{t('certificate.phoneNumber')}</span>
                 <p className="text-blue-800">
                   {warrantyData.client?.phone_number ||
                     warrantyData.client_phone}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-blue-600">Email:</span>
+                <span className="font-medium text-blue-600">{t('certificate.email')}</span>
                 <p className="text-blue-800">
                   {warrantyData.client?.email || warrantyData.client_email}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-blue-600">Issue Date:</span>
+                <span className="font-medium text-blue-600">{t('certificate.issueDate')}</span>
                 <p className="text-blue-800">{currentDate}</p>
               </div>
             </div>
@@ -207,23 +208,21 @@ const WarrantyCertificateGenerator = React.forwardRef(
         {/* Warranty Terms */}
         <div className="bg-blue-50 p-6 rounded-lg mb-8 border border-blue-200">
           <h3 className="text-lg font-semibold text-blue-800 mb-4">
-            Warranty Coverage
+            {t('certificate.warrantyCoverage')}
           </h3>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="font-medium text-blue-700">Valid Until:</p>
+              <p className="font-medium text-blue-700">{t('certificate.validUntil')}</p>
               <p className="text-blue-800 font-semibold">{expiryDate}</p>
             </div>
             <div>
-              <p className="font-medium text-blue-700">Coverage Type:</p>
-              <p className="text-blue-800">Manufacturing Defects</p>
+              <p className="font-medium text-blue-700">{t('certificate.coverageType')}</p>
+              <p className="text-blue-800">{t('certificate.manufacturingDefects')}</p>
             </div>
           </div>
           <div className="mt-4">
             <p className="text-xs text-blue-600">
-              This warranty covers manufacturing defects and hardware
-              malfunctions under normal usage conditions. Physical damage, water
-              damage, and misuse are not covered under this warranty.
+              {t('certificate.coverageDescription')}
             </p>
           </div>
         </div>
@@ -232,14 +231,13 @@ const WarrantyCertificateGenerator = React.forwardRef(
         <div className="text-center">
           <div className="w-full h-px bg-blue-300 mb-4"></div>
           <p className="text-sm text-blue-600 mb-2">
-            This is an official warranty certificate issued electronically.
+            {t('certificate.officialWarranty')}
           </p>
           <p className="text-xs text-blue-500">
-            For warranty claims, please contact our customer service with this
-            certificate number.
+            {t('certificate.contactForClaims')}
           </p>
           <div className="mt-4 text-blue-800 font-medium">
-            Authenticated Digital Warranty
+            {t('certificate.authenticated')}
           </div>
         </div>
       </div>
@@ -248,13 +246,13 @@ const WarrantyCertificateGenerator = React.forwardRef(
 );
 
 const WarrantyCertificate = React.forwardRef(
-  ({ warrantyData, onClose }, ref) => {
+  ({ warrantyData, onClose, t }, ref) => {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-4xl p-8 max-h-[90vh] overflow-y-auto">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-blue-800">
-              Warranty Certificate Preview
+              {t('certificateModal.title')}
             </h2>
             <button
               onClick={onClose}
@@ -268,6 +266,7 @@ const WarrantyCertificate = React.forwardRef(
             ref={ref}
             warrantyData={warrantyData}
             isVisible={true}
+            t={t}
           />
 
           <div className="flex justify-end mt-6 space-x-4">
@@ -275,7 +274,7 @@ const WarrantyCertificate = React.forwardRef(
               onClick={onClose}
               className="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
             >
-              Close
+              {t('common.close')}
             </button>
             <button
               onClick={async () => {
@@ -292,7 +291,7 @@ const WarrantyCertificate = React.forwardRef(
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center"
             >
               <FontAwesomeIcon icon={faDownload} className="mr-2" />
-              Download Certificate
+              {t('certificateModal.download')}
             </button>
           </div>
         </div>
@@ -302,6 +301,7 @@ const WarrantyCertificate = React.forwardRef(
 );
 
 function MyWarrants() {
+  const { t } = useTranslation();
   const [warrantiesData, setWarrantiesData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -336,7 +336,7 @@ function MyWarrants() {
         setWarrantiesData(warrantiesRes.warranties || []);
       } catch (error) {
         console.error("Error fetching data:", error);
-        setMessage("Failed to load data");
+        setMessage(t('errors.loadFailed'));
         setMessageType("error");
       } finally {
         setIsLoading(false);
@@ -344,7 +344,7 @@ function MyWarrants() {
     };
 
     fetchData();
-  }, []);
+  }, [t]);
 
   const summaryData = useMemo(() => {
     if (!warrantiesData.length) return [];
@@ -361,25 +361,25 @@ function MyWarrants() {
 
     return [
       {
-        title: "Total Warranties",
+        title: t('summary.totalWarranties'),
         value: totalWarranties,
         icon: faShield,
         color: "bg-blue-600",
       },
       {
-        title: "Active Warranties",
+        title: t('summary.activeWarranties'),
         value: activeWarranties,
         icon: faCheckCircle,
         color: "bg-green-600",
       },
       {
-        title: "Expired Warranties",
+        title: t('summary.expiredWarranties'),
         value: expiredWarranties,
         icon: faTimesCircle,
         color: "bg-red-600",
       },
     ];
-  }, [warrantiesData]);
+  }, [warrantiesData, t]);
 
   const filteredData = useMemo(() => {
     return warrantiesData.filter((warranty) => {
@@ -443,8 +443,7 @@ function MyWarrants() {
               (expiryDate - new Date(warranty.purchase_date)) *
               100
           )
-        )
-      )
+        ))
 
         return (
           <div
@@ -470,7 +469,7 @@ function MyWarrants() {
                     : "bg-gray-200 text-gray-700"
                 }`}
               >
-                {isActive ? "ACTIVE" : "EXPIRED"}
+                {isActive ? t('status.active') : t('status.expired')}
               </span>
             </div>
 
@@ -481,11 +480,11 @@ function MyWarrants() {
 
               <div className="mb-5">
                 <div className="flex justify-between text-sm text-gray-600 mb-2">
-                  <span>Warranty Progress</span>
+                  <span>{t('warrantyCard.progress')}</span>
                   <span className="font-medium">
                     {isActive
-                      ? `${daysRemaining} days remaining`
-                      : "Expired"}
+                      ? t('warrantyCard.daysRemaining', { days: daysRemaining })
+                      : t('status.expired')}
                   </span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2.5">
@@ -500,19 +499,19 @@ function MyWarrants() {
 
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Purchase Date:</span>
+                  <span className="text-gray-600">{t('warrantyCard.purchaseDate')}</span>
                   <span className="text-gray-800 font-medium">
                     {new Date(warranty.purchase_date).toLocaleDateString()}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Warranty Period:</span>
+                  <span className="text-gray-600">{t('warrantyCard.warrantyPeriod')}</span>
                   <span className="text-gray-800 font-medium">
-                    {warranty.warranty_period} months
+                    {t("months")} {warranty.warranty_period} 
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Expiry Date:</span>
+                  <span className="text-gray-600">{t('warrantyCard.expiryDate')}</span>
                   <span className="text-gray-800 font-medium">
                     {expiryDate.toLocaleDateString()}
                   </span>
@@ -529,7 +528,7 @@ function MyWarrants() {
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center text-sm"
               >
                 <FontAwesomeIcon icon={faCertificate} className="mr-2" />
-                View Certificate
+                {t('warrantyCard.viewCertificate')}
               </button>
             </div>
           </div>
@@ -544,7 +543,7 @@ function MyWarrants() {
     return (
       <div className="flex flex-col sm:flex-row justify-between items-center mt-8 space-y-4 sm:space-y-0">
         <div className="flex items-center space-x-2">
-          <span className="text-gray-600">Items per page:</span>
+          <span className="text-gray-600">{t('pagination.itemsPerPage')}</span>
           <select
             value={itemsPerPage}
             onChange={(e) => {
@@ -640,20 +639,20 @@ function MyWarrants() {
             icon={faSpinner}
             className="animate-spin text-4xl text-blue-600 mr-3"
           />
-          <span className="text-xl text-gray-700">Loading your warranties...</span>
+          <span className="text-xl text-gray-700">{t('loading')}</span>
         </div>
       </div>
     );
   }
 
   return (
-    <ErrorBoundary>
+    <ErrorBoundary t={t}>
       <div className="min-h-screen bg-gray-50">
         <div className="container mx-auto px-4 py-8">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-blue-800 mb-2">My Warranties</h1>
-            <p className="text-blue-600">View and manage all your product warranties</p>
+            <h1 className="text-3xl font-bold text-blue-800 mb-2">{t('pageTitle')}</h1>
+            <p className="text-blue-600">{t('pageSubtitle')}</p>
           </div>
 
           {renderSummaryCards()}
@@ -668,7 +667,7 @@ function MyWarrants() {
                 </div>
                 <input
                   type="text"
-                  placeholder="Search by device or client..."
+                  placeholder={t('search.placeholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -681,7 +680,7 @@ function MyWarrants() {
                   className="flex items-center px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700"
                 >
                   <FontAwesomeIcon icon={faFilter} className="mr-2" />
-                  Filters
+                  {t('filter.button')}
                 </button>
               </div>
             </div>
@@ -718,12 +717,12 @@ function MyWarrants() {
                   className="text-5xl text-gray-300 mb-4"
                 />
                 <h3 className="text-xl font-medium text-gray-700 mb-2">
-                  No warranties found
+                  {t('noResults.title')}
                 </h3>
                 <p className="text-gray-500">
                   {searchQuery
-                    ? "Try adjusting your search or filter criteria"
-                    : "You don't have any warranties registered yet"}
+                    ? t('noResults.tryAdjusting')
+                    : t('noResults.noWarranties')}
                 </p>
               </div>
             )}
@@ -739,6 +738,7 @@ function MyWarrants() {
               setIsCertificateModalOpen(false);
               setSelectedWarranty(null);
             }}
+            t={t}
           />
         )}
 
@@ -748,7 +748,7 @@ function MyWarrants() {
             <div className="bg-white rounded-xl w-full max-w-md p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-bold text-blue-800">
-                  Filter Warranties
+                  {t('filter.title')}
                 </h2>
                 <button
                   onClick={() => setIsFilterModalOpen(false)}
@@ -761,7 +761,7 @@ function MyWarrants() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-gray-700 text-sm font-medium mb-1">
-                    Warranty Status
+                    {t('filter.status')}
                   </label>
                   <select
                     value={filters.warrantyStatus}
@@ -773,15 +773,15 @@ function MyWarrants() {
                     }
                     className="w-full px-3 py-2 border border-gray-300 rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">All Statuses</option>
-                    <option value="active">Active Only</option>
-                    <option value="expired">Expired Only</option>
+                    <option value="">{t('filter.allStatuses')}</option>
+                    <option value="active">{t('filter.activeOnly')}</option>
+                    <option value="expired">{t('filter.expiredOnly')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-gray-700 text-sm font-medium mb-1">
-                    Warranty Period
+                    {t('filter.warrantyPeriod')}
                   </label>
                   <select
                     value={filters.warrantyPeriod}
@@ -793,21 +793,21 @@ function MyWarrants() {
                     }
                     className="w-full px-3 py-2 border border-gray-300 rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">All Periods</option>
-                    <option value="6">6 months</option>
-                    <option value="12">12 months</option>
-                    <option value="24">24 months</option>
-                    <option value="36">36 months</option>
+                    <option value="">{t('filter.allPeriods')}</option>
+                    <option value="6">6 {t('common.months')}</option>
+                    <option value="12">12 {t('common.months')}</option>
+                    <option value="24">24 {t('common.months')}</option>
+                    <option value="36">36 {t('common.months')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-gray-700 text-sm font-medium mb-1">
-                    Date Range
+                    {t('filter.dateRange')}
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-gray-500 mb-1">From</label>
+                      <label className="block text-xs text-gray-500 mb-1">{t('filter.from')}</label>
                       <input
                         type="date"
                         value={filters.dateRange.start}
@@ -824,7 +824,7 @@ function MyWarrants() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-500 mb-1">To</label>
+                      <label className="block text-xs text-gray-500 mb-1">{t('filter.to')}</label>
                       <input
                         type="date"
                         value={filters.dateRange.end}
@@ -854,13 +854,13 @@ function MyWarrants() {
                     }}
                     className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
                   >
-                    Reset
+                    {t('common.reset')}
                   </button>
                   <button
                     onClick={() => setIsFilterModalOpen(false)}
                     className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                   >
-                    Apply Filters
+                    {t('filter.apply')}
                   </button>
                 </div>
               </div>

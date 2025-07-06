@@ -18,6 +18,8 @@ import {
   faComment,
   faStar,
   faTimes,
+  faChevronUp,
+  faChevronDown,
 } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
 
@@ -66,6 +68,8 @@ const FeedbackManagement = () => {
   const [selectedClaim, setSelectedClaim] = useState(null);
   const [selectedFeedbackType, setSelectedFeedbackType] = useState("warranty");
   const [feedbackSubType, setFeedbackSubType] = useState("purchase");
+  const [showWarrantyDropdown, setShowWarrantyDropdown] = useState(false);
+  const [showClaimDropdown, setShowClaimDropdown] = useState(false);
 
   const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -189,70 +193,83 @@ const FeedbackManagement = () => {
     setCurrentFeedback(null);
     setSelectedWarranty(null);
     setSelectedClaim(null);
+    setShowWarrantyDropdown(false);
+    setShowClaimDropdown(false);
   };
 
- const handleSubmitFeedback = async (e) => {
-  e.preventDefault();
-  setIsLoading(true);
-  setMessage("");
+  const handleSubmitFeedback = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setMessage("");
 
-  try {
-    const token = localStorage.getItem("token");
-    const formData = new FormData(e.target);
-    
-    // Prepare base payload
-    const payload = {
-      [selectedFeedbackType === "warranty" ? "warranty" : "claim"]: 
-        selectedFeedbackType === "warranty" ? selectedWarranty : selectedClaim,
-      feedback_type: feedbackSubType, // Use the specific subtype
-      title: formData.get("title"),
-      message: formData.get("message"),
-      service_rating: formData.get("service_rating"),
-      overall_satisfaction: formData.get("overall_satisfaction"),
-      would_recommend: formData.get("would_recommend") === "on",
-      improvement_suggestions: formData.get("improvement_suggestions"),
-      visibility: formData.get("visibility"),
-    };
-
-    // Add type-specific required ratings
-    if (selectedFeedbackType === "warranty") {
-      payload.product_rating = formData.get("product_rating");
-      payload.documentation_rating = formData.get("documentation_rating");
-    } else {
-      payload.resolution_rating = formData.get("resolution_rating");
-      payload.communication_rating = formData.get("communication_rating");
-      payload.timeliness_rating = formData.get("timeliness_rating");
+    // Validate selection
+    if (
+      (selectedFeedbackType === "warranty" && !selectedWarranty) ||
+      (selectedFeedbackType === "claim" && !selectedClaim)
+    ) {
+      setMessage(t("please_select_item"));
+      setMessageType("error");
+      setIsLoading(false);
+      return;
     }
 
-    console.log("Submitting feedback payload:", payload);
+    try {
+      const token = localStorage.getItem("token");
+      const formData = new FormData(e.target);
 
-    const response = await fetch(`${API_BASE_URL}/feedback/my-feedbacks/`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
+      // Prepare base payload
+      const payload = {
+        feedback_type: feedbackSubType,
+        title: formData.get("title"),
+        message: formData.get("message"),
+        service_rating: formData.get("service_rating"),
+        overall_satisfaction: formData.get("overall_satisfaction"),
+        would_recommend: formData.get("would_recommend") === "on",
+        improvement_suggestions: formData.get("improvement_suggestions"),
+        visibility: formData.get("visibility"),
+      };
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error("Backend validation errors:", errorData);
-      throw new Error(errorData.detail || "Failed to submit feedback");
+      // Add the selected warranty or claim
+      if (selectedFeedbackType === "warranty") {
+        payload.warranty = selectedWarranty.id;
+        payload.product_rating = formData.get("product_rating");
+        payload.documentation_rating = formData.get("documentation_rating");
+      } else {
+        payload.claim = selectedClaim.id;
+        payload.resolution_rating = formData.get("resolution_rating");
+        payload.communication_rating = formData.get("communication_rating");
+        payload.timeliness_rating = formData.get("timeliness_rating");
+      }
+
+      console.log("Submitting feedback payload:", payload);
+
+      const response = await fetch(`${API_BASE_URL}/feedback/my-feedbacks/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("Backend validation errors:", errorData);
+        throw new Error(errorData.detail || t("failed_submit_feedback"));
+      }
+
+      setMessage(t("feedback_submitted_success"));
+      setMessageType("success");
+      setIsModalOpen(false);
+      fetchFeedbacks();
+    } catch (error) {
+      console.error("Error submitting feedback:", error);
+      setMessage(error.message || t("failed_submit_feedback"));
+      setMessageType("error");
+    } finally {
+      setIsLoading(false);
     }
-
-    setMessage(t("feedback_submitted_success"));
-    setMessageType("success");
-    setIsModalOpen(false);
-    fetchFeedbacks();
-  } catch (error) {
-    console.error("Error submitting feedback:", error);
-    setMessage(error.message || t("failed_submit_feedback"));
-    setMessageType("error");
-  } finally {
-    setIsLoading(false);
-  }
-};
+  };
 
   const handleDeleteFeedback = async (feedbackId) => {
     if (!window.confirm(t("confirm_delete_feedback"))) return;
@@ -310,7 +327,7 @@ const FeedbackManagement = () => {
       className="bg-white rounded-lg shadow-md p-6 mb-4"
     >
       <div className="flex justify-between items-start mb-2">
-        <h3 className="text-lg font-semibold">{feedback.title}</h3>
+        <h3 className="text-lg text-blue-700 font-semibold">{feedback.title}</h3>
         <span
           className={`px-2 py-1 rounded-full text-xs ${getSatisfactionColor(
             feedback.overall_satisfaction
@@ -355,7 +372,7 @@ const FeedbackManagement = () => {
           </span>
         </div>
 
-        <div>
+        {/* <div>
           <button
             onClick={() => handleDeleteFeedback(feedback.feedback_id)}
             className="text-red-600 hover:text-red-800 p-2"
@@ -363,7 +380,7 @@ const FeedbackManagement = () => {
           >
             <FontAwesomeIcon icon={faTrash} />
           </button>
-        </div>
+        </div> */}
       </div>
 
       {feedback.admin_response && (
@@ -430,45 +447,118 @@ const FeedbackManagement = () => {
               </div>
             </div>
 
-            {selectedFeedbackType === "warranty" && (
-              <div>
-                <label className="block font-medium mb-1 text-black">
-                  {t("feedback_subtype")}
-                </label>
-                <select
-                  required
-                  value={feedbackSubType}
-                  onChange={(e) => setFeedbackSubType(e.target.value)}
-                  className="w-full text-gray-700 p-2 border rounded"
-                >
-                  {FEEDBACK_TYPES.WARRANTY.choices.map((type) => (
-                    <option key={type.value} value={type.value}>
-                      {t(type.label.toLowerCase().replace(" ", "_"))}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div className="mb-4">
+              <label className="block font-medium mb-1 text-black">
+                {selectedFeedbackType === "warranty"
+                  ? t("select_warranty")
+                  : t("select_claim")}
+              </label>
 
-            {selectedFeedbackType === "claim" && (
-              <div>
-                <label className="block font-medium mb-1 text-black">
-                  {t("feedback_subtype")}
-                </label>
-                <select
-                  required
-                  value={feedbackSubType}
-                  onChange={(e) => setFeedbackSubType(e.target.value)}
-                  className="w-full text-gray-700 p-2 border rounded"
-                >
-                  {FEEDBACK_TYPES.CLAIM.choices.map((type) => (
-                    <option key={type.value} value={type.value}>
-                      {t(type.label.toLowerCase().replace(" ", "_"))}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+              {selectedFeedbackType === "warranty" ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowWarrantyDropdown(!showWarrantyDropdown)
+                    }
+                    className="w-full text-left text-gray-700 p-2 border rounded bg-white flex justify-between items-center"
+                  >
+                    {selectedWarranty ? (
+                      <>
+                        <span>
+                          {selectedWarranty.device} (SN:{" "}
+                          {selectedWarranty.serial_number})
+                        </span>
+                        <span className="text-sm text-gray-500">
+                          Expires:{" "}
+                          {new Date(
+                            selectedWarranty.expiry_date
+                          ).toLocaleDateString()}
+                        </span>
+                      </>
+                    ) : (
+                      t("select_warranty_placeholder")
+                    )}
+                    <FontAwesomeIcon
+                      icon={showWarrantyDropdown ? faChevronUp : faChevronDown}
+                    />
+                  </button>
+
+                  {showWarrantyDropdown && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border rounded shadow-lg max-h-60 overflow-auto">
+                      {warranties.map((warranty) => (
+                        <div
+                          key={warranty.id}
+                          className="p-2 text-gray-700 hover:bg-gray-100 cursor-pointer border-b"
+                          onClick={() => {
+                            setSelectedWarranty(warranty);
+                            setShowWarrantyDropdown(false);
+                          }}
+                        >
+                          <div className="font-medium">{warranty.device}</div>
+                          <div className="text-sm">
+                            SN: {warranty.serial_number} | Purchased:{" "}
+                            {new Date(
+                              warranty.purchase_date
+                            ).toLocaleDateString()}{" "}
+                            | Expires:{" "}
+                            {new Date(
+                              warranty.expiry_date
+                            ).toLocaleDateString()}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowClaimDropdown(!showClaimDropdown)}
+                    className="w-full text-gray-700 text-left p-2 border rounded bg-white flex justify-between items-center"
+                  >
+                    {selectedClaim ? (
+                      <>
+                        <span>
+                          {selectedClaim.title} (#{selectedClaim.claim_number})
+                        </span>
+                        <span className="text-sm text-gray-500">
+                          Status: {selectedClaim.status}
+                        </span>
+                      </>
+                    ) : (
+                      t("select_claim_placeholder")
+                    )}
+                    <FontAwesomeIcon
+                      icon={showClaimDropdown ? faChevronUp : faChevronDown}
+                    />
+                  </button>
+
+                  {showClaimDropdown && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border rounded shadow-lg max-h-60 overflow-auto">
+                      {claims.map((claim) => (
+                        <div
+                          key={claim.id}
+                          className="p-2 text-gray-700 hover:bg-gray-100 cursor-pointer border-b"
+                          onClick={() => {
+                            setSelectedClaim(claim);
+                            setShowClaimDropdown(false);
+                          }}
+                        >
+                          <div className="font-medium">{claim.title}</div>
+                          <div className="text-sm">
+                            #{claim.claim_number} | Status: {claim.status} |
+                            Created:{" "}
+                            {new Date(claim.created_at).toLocaleDateString()}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div>
               <label className="block text-black font-medium mb-1">

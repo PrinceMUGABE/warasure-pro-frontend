@@ -3,8 +3,10 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { User, Phone, Mail, Clock, Edit, Save, X, ArrowLeft, ShieldCheck } from 'lucide-react';
 import profileImage from '../../../assets/pictures/driving2.jpg';
+import { useTranslation } from "react-i18next";
 
 function UserProfile() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const [userData, setUserData] = useState(null);
@@ -20,7 +22,6 @@ function UserProfile() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Function to fetch user data from the server
   const fetchUserData = async () => {
     setIsLoading(true);
     try {
@@ -28,7 +29,7 @@ function UserProfile() {
       
       if (!accessToken) {
         console.error('Access token is missing!');
-        setError('Authentication error. Please log in again.');
+        setError(t('errors.authentication'));
         return;
       }
       
@@ -41,11 +42,7 @@ function UserProfile() {
       
       if (response.ok) {
         const data = await response.json();
-        console.log("User data retrieved from API:", data);
-        
-        // Update userData and formData with fresh data
         setUserData(data);
-        
         setFormData({
           first_name: data.first_name,
           middle_name: data.middle_name || '',
@@ -55,22 +52,17 @@ function UserProfile() {
           role: data.role
         });
       } else {
-        console.error('Failed to fetch user data');
-        setError('Failed to load profile. Please try again.');
+        setError(t('errors.loadFailed'));
       }
     } catch (error) {
-      console.error('Error fetching user data:', error);
-      setError('Network error. Please check your connection.');
+      setError(t('errors.network'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Initial load - try from localStorage first, but then fetch from API
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem('userData'));
-    console.log("Retrieved user from localStorage:", storedUser);
-
     if (storedUser && storedUser.id.toString() === id) {
       setUserData(storedUser);
       setFormData({
@@ -81,12 +73,9 @@ function UserProfile() {
         email: storedUser.email,
         role: storedUser.role
       });
-      console.log("Matching user data:", storedUser);
     }
-    
-    // Fetch the most up-to-date user data from the server
     fetchUserData();
-  }, [id]);
+  }, [id, t]);
 
   const handleEditClick = () => {
     setIsEditing(!isEditing);
@@ -119,29 +108,28 @@ function UserProfile() {
     e.preventDefault();
     setError('');
     
-    // Validate required fields
     if (!formData.first_name || !formData.last_name) {
-      setError("First name and last name are required.");
+      setError(t('validation.requiredNames'));
       return;
     }
 
     if (!validateName(formData.first_name) || !validateName(formData.last_name)) {
-      setError("Names should contain only letters.");
+      setError(t('validation.nameFormat'));
       return;
     }
 
     if (formData.middle_name && !validateName(formData.middle_name)) {
-      setError("Middle name should contain only letters if provided.");
+      setError(t('validation.middleNameFormat'));
       return;
     }
   
     if (!validatePhone(formData.phone_number)) {
-      setError("Phone number must be 10 digits and start with 078, 072, 079, or 073.");
+      setError(t('validation.phoneFormat'));
       return;
     }
   
     if (!validateEmail(formData.email)) {
-      setError("Email must be a valid Gmail address ending with @gmail.com.");
+      setError(t('validation.emailFormat'));
       return;
     }
   
@@ -149,8 +137,7 @@ function UserProfile() {
     const accessToken = JSON.parse(localStorage.getItem('userData'))?.access_token;
   
     if (!accessToken) {
-      console.error('Access token is missing!');
-      setError('Authentication error. Please log in again.');
+      setError(t('errors.authentication'));
       setIsLoading(false);
       return;
     }
@@ -158,7 +145,7 @@ function UserProfile() {
     const updatedUser = {
       ...userData,
       first_name: formData.first_name,
-      middle_name: formData.middle_name || null, // Send null if empty
+      middle_name: formData.middle_name || null,
       last_name: formData.last_name,
       phone_number: formData.phone_number,
       email: formData.email,
@@ -177,8 +164,6 @@ function UserProfile() {
   
       if (response.ok) {
         const updatedData = await response.json();
-        
-        // Update localStorage with the new data
         const currentUserData = JSON.parse(localStorage.getItem('userData'));
         const updatedUserData = {
           ...currentUserData,
@@ -190,20 +175,13 @@ function UserProfile() {
           email: updatedData.email
         };
         localStorage.setItem('userData', JSON.stringify(updatedUserData));
-        
-        // Exit edit mode
         setIsEditing(false);
-        console.log('User data updated:', updatedData);
-        
-        // Fetch fresh data from the server
         fetchUserData();
       } else {
-        console.error('Failed to update user data');
-        setError('Failed to update profile. Please try again.');
+        setError(t('errors.updateFailed'));
       }
     } catch (error) {
-      console.error('Error updating user data:', error);
-      setError('Network error. Please check your connection.');
+      setError(t('errors.network'));
     } finally {
       setIsLoading(false);
     }
@@ -217,7 +195,7 @@ function UserProfile() {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
           </svg>
-          Loading your profile...
+          {t('loading')}
         </div>
       </section>
     );
@@ -226,28 +204,26 @@ function UserProfile() {
   return (
     <section className="bg-blue-900 min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-4xl">
-        {/* Header with logo */}
         <div className="text-center mb-10">
           <div className="flex justify-center mb-6">
             <ShieldCheck className="h-16 w-16 text-blue-400" />
           </div>
           <h1 className="text-4xl font-bold text-white mb-3">
-            My Profile
+            {t('profile.title')}
           </h1>
           <p className="text-blue-200 text-lg">
-            View and manage your account information
+            {t('profile.subtitle')}
           </p>
         </div>
 
-        {/* Profile Card */}
         <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
           <div className="p-8 bg-blue-800 text-white">
             <h2 className="text-2xl font-semibold flex items-center gap-3">
               <User className="h-6 w-6" />
-              Profile Information
+              {t('profile.sectionTitle')}
             </h2>
             <p className="text-blue-100 mt-1">
-              {isEditing ? "Edit your profile details below" : "Your personal account details"}
+              {isEditing ? t('profile.editDescription') : t('profile.viewDescription')}
             </p>
           </div>
 
@@ -262,7 +238,7 @@ function UserProfile() {
               <div className="space-y-8">
                 <div className="grid grid-cols-1 gap-6">
                   <div className="p-6 bg-blue-50 border border-blue-100 rounded-xl">
-                    <h4 className="text-blue-800 text-sm font-medium mb-2">Full Name</h4>
+                    <h4 className="text-blue-800 text-sm font-medium mb-2">{t('profile.fullName')}</h4>
                     <p className="text-blue-900 text-xl font-medium">
                       {`${userData.first_name} ${userData.middle_name ? userData.middle_name + ' ' : ''}${userData.last_name}`}
                     </p>
@@ -273,7 +249,7 @@ function UserProfile() {
                       <Phone className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-blue-700 text-sm font-medium block">Phone Number</span>
+                      <span className="text-blue-700 text-sm font-medium block">{t('profile.phone')}</span>
                       <span className="text-blue-900 text-xl">{userData.phone || userData.phone_number}</span>
                     </div>
                   </div>
@@ -283,7 +259,7 @@ function UserProfile() {
                       <Mail className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-blue-700 text-sm font-medium block">Email Address</span>
+                      <span className="text-blue-700 text-sm font-medium block">{t('profile.email')}</span>
                       <span className="text-blue-900 text-xl">{userData.email}</span>
                     </div>
                   </div>
@@ -293,7 +269,7 @@ function UserProfile() {
                       <User className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-blue-700 text-sm font-medium block">Role</span>
+                      <span className="text-blue-700 text-sm font-medium block">{t('profile.role')}</span>
                       <span className="text-blue-900 text-xl capitalize">{userData.role}</span>
                     </div>
                   </div>
@@ -303,9 +279,9 @@ function UserProfile() {
                       <Clock className="h-6 w-6" />
                     </div>
                     <div>
-                      <span className="text-blue-700 text-sm font-medium block">Member Since</span>
+                      <span className="text-blue-700 text-sm font-medium block">{t('profile.memberSince')}</span>
                       <span className="text-blue-900 text-xl">
-                        {new Date(userData.created_at).toLocaleDateString()} at {new Date(userData.created_at).toLocaleTimeString()}
+                        {new Date(userData.created_at).toLocaleDateString()} {t('common.at')} {new Date(userData.created_at).toLocaleTimeString()}
                       </span>
                     </div>
                   </div>
@@ -317,7 +293,7 @@ function UserProfile() {
                     className="px-8 py-4 text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md transition duration-200 ease-in-out flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-lg"
                   >
                     <Edit className="h-6 w-6" />
-                    Edit Profile
+                    {t('profile.editButton')}
                   </button>
                 </div>
               </div>
@@ -327,7 +303,7 @@ function UserProfile() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
                       <label className="block text-blue-800 text-sm font-medium mb-3">
-                        First Name *
+                        {t('profile.firstName')} *
                       </label>
                       <input
                         type="text"
@@ -340,7 +316,7 @@ function UserProfile() {
                     </div>
                     <div>
                       <label className="block text-blue-800 text-sm font-medium mb-3">
-                        Middle Name
+                        {t('profile.middleName')}
                       </label>
                       <input
                         type="text"
@@ -352,7 +328,7 @@ function UserProfile() {
                     </div>
                     <div>
                       <label className="block text-blue-800 text-sm font-medium mb-3">
-                        Last Name *
+                        {t('profile.lastName')} *
                       </label>
                       <input
                         type="text"
@@ -367,7 +343,7 @@ function UserProfile() {
 
                   <div>
                     <label className="block text-blue-800 text-sm font-medium mb-3">
-                      Phone Number *
+                      {t('profile.phone')} *
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-blue-500">
@@ -378,7 +354,7 @@ function UserProfile() {
                         name="phone_number"
                         value={formData.phone_number}
                         onChange={handleChange}
-                        placeholder="e.g., 0781234567"
+                        placeholder={t('profile.phonePlaceholder')}
                         className="w-full p-4 pl-12 text-lg bg-blue-50 border border-blue-200 rounded-xl text-blue-900 placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         required
                       />
@@ -387,7 +363,7 @@ function UserProfile() {
 
                   <div>
                     <label className="block text-blue-800 text-sm font-medium mb-3">
-                      Email Address *
+                      {t('profile.email')} *
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-blue-500">
@@ -398,7 +374,7 @@ function UserProfile() {
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
-                        placeholder="e.g., example@gmail.com"
+                        placeholder={t('profile.emailPlaceholder')}
                         className="w-full p-4 pl-12 text-lg bg-blue-50 border border-blue-200 rounded-xl text-blue-900 placeholder-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         required
                       />
@@ -407,7 +383,7 @@ function UserProfile() {
 
                   <div>
                     <label className="block text-blue-800 text-sm font-medium mb-3">
-                      Role
+                      {t('profile.role')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-blue-500">
@@ -431,7 +407,7 @@ function UserProfile() {
                     className="px-8 py-4 text-blue-800 bg-blue-100 hover:bg-blue-200 rounded-xl shadow-md transition duration-200 flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2 text-lg"
                   >
                     <X className="h-6 w-6" />
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -444,12 +420,12 @@ function UserProfile() {
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        Saving...
+                        {t('common.saving')}
                       </>
                     ) : (
                       <>
                         <Save className="h-6 w-6" />
-                        Save Changes
+                        {t('common.saveChanges')}
                       </>
                     )}
                   </button>
@@ -463,7 +439,7 @@ function UserProfile() {
                 className="text-blue-600 hover:text-blue-800 flex items-center justify-center gap-2 text-lg"
               >
                 <ArrowLeft className="h-5 w-5" />
-                Back to dashboard
+                {t('common.backToDashboard')}
               </Link>
             </div>
           </div>
@@ -473,6 +449,4 @@ function UserProfile() {
   );
 }
 
-
-
-  export default UserProfile;
+export default UserProfile;
