@@ -459,7 +459,6 @@ function ClaimManagement() {
         icon: faCheck,
         color: "bg-gray-600 text-white",
       },
-
     ];
   }, [claimsData, userRole, t, currentUser?.id]);
 
@@ -559,11 +558,16 @@ function ClaimManagement() {
 
   const renderSummaryCards = () => (
     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
-  {summaryData.map((card, index) => (
-    <div
-      key={index}
-      className={`${card.color.replace('bg-', 'bg-blue-').replace('text-', 'text-blue-')} rounded-xl p-4 shadow-lg border border-blue-700 flex items-center hover:scale-105 transition duration-300`}
-    >
+      {summaryData.map((card, index) => (
+        <div
+          key={index}
+          className={`${card.color
+            .replace("bg-", "bg-blue-")
+            .replace(
+              "text-",
+              "text-blue-"
+            )} rounded-xl p-4 shadow-lg border border-blue-700 flex items-center hover:scale-105 transition duration-300`}
+        >
           <div className="mr-4">
             <FontAwesomeIcon icon={card.icon} className="text-3xl" />
           </div>
@@ -929,8 +933,8 @@ function ClaimManagement() {
     <div className="bg-blue-800 shadow-xl rounded-xl overflow-x-auto border border-blue-700">
       <table className="w-full">
         <thead className="bg-blue-900">
-  <tr>
-    <th className="p-4 text-left text-blue-200">Claim Number</th>
+          <tr>
+            <th className="p-4 text-left text-blue-200">Claim Number</th>
             <th className="p-3 text-left text-gray-300">Title</th>
             {userRole === "admin" && (
               <th className="p-3 text-left text-gray-300">Client</th>
@@ -952,10 +956,12 @@ function ClaimManagement() {
 
             return (
               <tr
-  key={claim.id}
-  className="border-b border-blue-700 hover:bg-blue-900 transition duration-200"
->
-  <td className="p-4 text-blue-100 font-mono">{claim.claim_number}</td>
+                key={claim.id}
+                className="border-b border-blue-700 hover:bg-blue-900 transition duration-200"
+              >
+                <td className="p-4 text-blue-100 font-mono">
+                  {claim.claim_number}
+                </td>
                 <td className="p-3 text-gray-300">{claim.title}</td>
                 {userRole === "admin" && (
                   <td
@@ -1025,7 +1031,7 @@ function ClaimManagement() {
                       </button>
                       <button
                         onClick={() => handleDelete(claim.id)}
-                       className="px-6 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700"
+                        className="px-6 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700"
                         title="Delete"
                       >
                         <FontAwesomeIcon icon={faTrash} />
@@ -1227,9 +1233,9 @@ function ClaimManagement() {
       <div className="container mx-auto p-6 bg-blue-900 min-h-screen text-white">
         {renderSummaryCards()}
 
-        <div className="bg-gray-900 shadow-md rounded-lg p-6 mb-6">
+        <div className="bg-blue-900 shadow-md rounded-lg p-6 mb-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-blue-500">
+            <h2 className="text-xl font-semibold text-white">
               Claim Management
             </h2>
             <div className="flex space-x-4">
@@ -1264,10 +1270,10 @@ function ClaimManagement() {
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
               />
               <input
-  type="text"
-  placeholder="Search claims..."
-  className="w-full pl-10 pr-4 py-3 bg-blue-900 border border-blue-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-/>
+                type="text"
+                placeholder="Search claims..."
+                className="w-full pl-10 pr-4 py-3 bg-blue-900 border border-blue-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
             </div>
           </div>
 
@@ -1468,7 +1474,7 @@ function ClaimManagement() {
         {/* Filter Modal */}
         {isFilterModalOpen && (
           <div className="bg-blue-800 rounded-xl w-full max-w-2xl p-6 border border-blue-700">
-            <div className="bg-gray-900 rounded-lg w-full max-w-md p-6 border border-gray-700">
+            <div className="bg-blue-900 rounded-lg w-full max-w-md p-6 border border-white">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-bold text-blue-500">
                   Filter Claims
@@ -1494,7 +1500,7 @@ function ClaimManagement() {
                         status: e.target.value,
                       }))
                     }
-                    className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded text-gray-300"
+                    className="w-full px-3 py-2 bg-blue-800 border border-white rounded text-black"
                   >
                     <option value="">All Statuses</option>
                     <option value="pending">Pending</option>

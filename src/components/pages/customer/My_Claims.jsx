@@ -686,11 +686,11 @@ function My_Claims() {
                   )}
                 </div>
 
-                <div className="text-xs text-gray-500">
+                {/* <div className="text-xs text-gray-500">
                   {claim.assigned_to
                     ? `${t("assigned_to")}: ${claim.assigned_to.first_name}`
                     : t("unassigned")}
-                </div>
+                </div> */}
               </div>
             </div>
           </div>
@@ -878,63 +878,180 @@ function My_Claims() {
   );
 
   const renderClaimFormModal = () => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-xl w-full max-w-2xl p-6 shadow-xl">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">
-            {currentClaim ? t("edit_claim") : t("create_new_claim")}
-          </h2>
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <div className="bg-white rounded-xl w-full max-w-2xl p-6 shadow-xl">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-gray-800">
+          {currentClaim ? t("edit_claim") : t("create_new_claim")}
+        </h2>
+        <button
+          onClick={() => {
+            setIsModalOpen(false);
+            setCurrentClaim(null);
+          }}
+          className="text-gray-500 hover:text-gray-700 transition-colors"
+        >
+          <FontAwesomeIcon icon={faTimes} size="lg" />
+        </button>
+      </div>
+
+      <form onSubmit={handleClaimSubmit} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Warranty Selection */}
+          <div>
+            <label className="block text-gray-700 text-sm font-medium mb-2">
+              {t("warranty")} *
+            </label>
+            <select
+              name="warranty_id"
+              required
+              defaultValue={currentClaim?.warranty_id || ""}
+              className="w-full text-gray-700 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">{t("select_warranty")}</option>
+              {warrantiesData.map((warranty) => (
+                <option key={warranty.id} value={warranty.id}>
+                  {warranty.device} - {warranty.serial_number}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Claim Type */}
+          <div>
+            <label className="block text-gray-700 text-sm font-medium mb-2">
+              {t("claim_type")} *
+            </label>
+            <select
+              name="claim_type"
+              required
+              defaultValue={currentClaim?.claim_type || ""}
+              className="w-full px-3 text-gray-700 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="">{t("select_claim_type")}</option>
+              <option value="defect">{t("hardware_defect")}</option>
+              {/* <option value="software_issue">{t("software_issue")}</option> */}
+              <option value="damage">{t("accidental_damage")}</option>
+              <option value="malfunction">{t("manufacturing_defect")}</option>
+              <option value="other">{t("other")}</option>
+            </select>
+          </div>
+
+          {/* Title */}
+          <div>
+            <label className="block text-gray-700 text-sm font-medium mb-2">
+              {t("title")} *
+            </label>
+            <input
+              type="text"
+              name="title"
+              required
+              defaultValue={currentClaim?.title || ""}
+              className="w-full px-3 text-gray-700 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder={t("enter_claim_title")}
+            />
+          </div>
+
+          {/* Issue Date */}
+          <div>
+            <label className="block text-gray-700 text-sm font-medium mb-2">
+              {t("issue_date")} *
+            </label>
+            <input
+              type="date"
+              name="issue_date"
+              required
+              defaultValue={currentClaim?.issue_date || ""}
+              className="w-full px-3 text-gray-700 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          {/* Priority */}
+          <div>
+            <label className="block text-gray-700 text-sm font-medium mb-2">
+              {t("priority")} *
+            </label>
+            <select
+              name="priority"
+              required
+              defaultValue={currentClaim?.priority || "medium"}
+              className="w-full text-gray-700 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+              <option value="low">{t("low")}</option>
+              <option value="medium">{t("medium")}</option>
+              <option value="high">{t("high")}</option>
+              <option value="urgent">{t("urgent")}</option>
+            </select>
+          </div>
+
+          {/* Evidence Pictures */}
+          <div>
+            <label className="block text-gray-700 text-sm font-medium mb-2">
+              {t("warranty_evidence")} *
+            </label>
+            <input
+              type="file"
+              name="evidence_pictures"
+              accept="image/*"
+              required={!currentClaim}
+              className="w-full px-3 text-gray-700 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              {t("upload_warranty_certificate")}
+            </p>
+          </div>
+        </div>
+
+        {/* Description */}
+        <div>
+          <label className="block text-gray-700 text-sm font-medium mb-2">
+            {t("description")} *
+          </label>
+          <textarea
+            name="description"
+            required
+            rows="4"
+            defaultValue={currentClaim?.description || ""}
+            className="w-full text-gray-700 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            placeholder={t("describe_the_issue")}
+          />
+        </div>
+
+        <div className="flex justify-end space-x-4 pt-4">
           <button
+            type="button"
             onClick={() => {
               setIsModalOpen(false);
               setCurrentClaim(null);
             }}
-            className="text-gray-500 hover:text-gray-700 transition-colors"
+            className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
           >
-            <FontAwesomeIcon icon={faTimes} size="lg" />
+            {t("cancel")}
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-70 flex items-center justify-center"
+          >
+            {isSubmitting ? (
+              <>
+                <FontAwesomeIcon
+                  icon={faSpinner}
+                  className="animate-spin mr-2"
+                />
+                {t("processing")}...
+              </>
+            ) : currentClaim ? (
+              t("update")
+            ) : (
+              t("create")
+            )}
           </button>
         </div>
-
-        <form onSubmit={handleClaimSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* ... (keep all form fields the same) */}
-          </div>
-
-          <div className="flex justify-end space-x-4 pt-4">
-            <button
-              type="button"
-              onClick={() => {
-                setIsModalOpen(false);
-                setCurrentClaim(null);
-              }}
-              className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
-            >
-              {t("cancel")}
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-70 flex items-center justify-center"
-            >
-              {isSubmitting ? (
-                <>
-                  <FontAwesomeIcon
-                    icon={faSpinner}
-                    className="animate-spin mr-2"
-                  />
-                  {t("processing")}...
-                </>
-              ) : currentClaim ? (
-                t("update")
-              ) : (
-                t("create")
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
+      </form>
     </div>
-  );
+  </div>
+);
 
 
 

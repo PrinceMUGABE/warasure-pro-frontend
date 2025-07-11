@@ -32,7 +32,6 @@ import html2canvas from "html2canvas";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
-
 const WarrantyService = {
   // Helper function to get fresh token
   getToken: () => {
@@ -49,12 +48,14 @@ const WarrantyService = {
       localStorage.removeItem("token");
       throw new Error("Authentication failed");
     }
-    
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+      throw new Error(
+        errorData.error || `HTTP error! status: ${response.status}`
+      );
     }
-    
+
     return await response.json();
   },
 
@@ -71,7 +72,7 @@ const WarrantyService = {
           "Content-Type": "application/json",
         },
       });
-      
+
       const data = await WarrantyService.handleResponse(response);
       console.log("Fetched warranties: ", data);
       return data;
@@ -144,7 +145,7 @@ const WarrantyService = {
       // Add warranty data to FormData - ensure proper data types
       formData.append("device", warrantyData.device);
       formData.append("client", warrantyData.client.toString()); // Ensure client ID is string
-      formData.append("serial_number", warrantyData.serial_number || '');
+      formData.append("serial_number", warrantyData.serial_number || "");
       formData.append("purchase_date", warrantyData.purchase_date);
       formData.append("warranty_period", warrantyData.warranty_period);
 
@@ -317,19 +318,25 @@ const WarrantyCertificateGenerator = React.forwardRef(
                 </p>
               </div>
               <div>
-                <span className="font-medium text-gray-600">Serial Number:</span>
+                <span className="font-medium text-gray-600">
+                  Serial Number:
+                </span>
                 <p className="text-gray-800 font-mono">
                   {warrantyData.serial_number}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-gray-600">Purchase Date:</span>
+                <span className="font-medium text-gray-600">
+                  Purchase Date:
+                </span>
                 <p className="text-gray-800">
                   {new Date(warrantyData.purchase_date).toLocaleDateString()}
                 </p>
               </div>
               <div>
-                <span className="font-medium text-gray-600">Warranty Period:</span>
+                <span className="font-medium text-gray-600">
+                  Warranty Period:
+                </span>
                 <p className="text-gray-800 font-semibold">
                   {warrantyData.warranty_period}
                 </p>
@@ -344,7 +351,9 @@ const WarrantyCertificateGenerator = React.forwardRef(
             </h3>
             <div className="space-y-3">
               <div>
-                <span className="font-medium text-gray-600">Customer Name:</span>
+                <span className="font-medium text-gray-600">
+                  Customer Name:
+                </span>
                 <p className="text-gray-800 font-semibold">
                   {warrantyData.client?.first_name || warrantyData.client_name}{" "}
                   {warrantyData.client?.last_name || ""}
@@ -597,43 +606,45 @@ function WarrantyManagement() {
   };
 
   // Function to generate certificate as blob
-// Fixed function to generate certificate as blob
-const generateCertificateBlob = async (warrantyData) => {
-  return new Promise((resolve, reject) => {
-    // Create temporary container
-    const tempContainer = document.createElement("div");
-    tempContainer.style.position = "absolute";
-    tempContainer.style.top = "-9999px";
-    tempContainer.style.left = "0";
-    tempContainer.style.width = "800px";
-    tempContainer.style.minHeight = "800px"; // Increased height
-    document.body.appendChild(tempContainer);
+  // Fixed function to generate certificate as blob
+ const generateCertificateBlob = async (warrantyData) => {
+    return new Promise((resolve, reject) => {
+      // Create temporary container
+      const tempContainer = document.createElement("div");
+      tempContainer.style.position = "absolute";
+      tempContainer.style.top = "-9999px";
+      tempContainer.style.left = "0";
+      tempContainer.style.width = "800px";
+      tempContainer.style.minHeight = "800px"; // Increased height
+      document.body.appendChild(tempContainer);
 
-    const expiryDate = new Date(
-      new Date(warrantyData.purchase_date).getTime() +
-        parseInt(warrantyData.warranty_period) * 30 * 24 * 60 * 60 * 1000
-    ).toLocaleDateString();
+      const expiryDate = new Date(
+        new Date(warrantyData.purchase_date).getTime() +
+          parseInt(warrantyData.warranty_period) * 30 * 24 * 60 * 60 * 1000
+      ).toLocaleDateString();
 
-    const certificateElement = document.createElement("div");
-    certificateElement.style.width = "800px";
-    certificateElement.style.minHeight = "800px"; // Use minHeight instead of fixed height
-    certificateElement.style.backgroundColor = "white";
-    certificateElement.style.padding = "32px";
-    certificateElement.style.border = "4px solid #dc2626";
-    certificateElement.style.borderRadius = "8px";
-    certificateElement.style.fontFamily = "Arial, sans-serif";
-    certificateElement.style.boxSizing = "border-box";
+      const certificateElement = document.createElement("div");
+      certificateElement.style.width = "800px";
+      certificateElement.style.minHeight = "800px"; // Use minHeight instead of fixed height
+      certificateElement.style.backgroundColor = "white";
+      certificateElement.style.padding = "32px";
+      certificateElement.style.border = "4px solid #2563eb";
+      certificateElement.style.borderRadius = "8px";
+      certificateElement.style.fontFamily = "Arial, sans-serif";
+      certificateElement.style.boxSizing = "border-box";
 
-    certificateElement.innerHTML = `
+      certificateElement.innerHTML = `
       <div style="text-align: center; margin-bottom: 32px;">
-        <h1 style="font-size: 32px; font-weight: bold; color: #991b1b; margin-bottom: 8px; margin-top: 0;">WARRANTY CERTIFICATE</h1>
+        <h1 style="font-size: 32px; font-weight: bold; color: #1e40af; margin-bottom: 8px; margin-top: 0;">WARRANTY CERTIFICATE</h1>
         <p style="font-size: 18px; color: #6b7280; margin: 0;">Official Product Warranty</p>
-        <div style="width: 100%; height: 4px; background: linear-gradient(to right, #f87171, #dc2626); border-radius: 2px; margin-top: 8px;"></div>
+        <div style="width: 100%; height: 4px; background: linear-gradient(to right, #60a5fa, #2563eb); border-radius: 2px; margin-top: 8px;"></div>
       </div>
       
       <div style="text-align: center; margin-bottom: 24px;">
         <p style="font-size: 14px; color: #6b7280; margin: 0;">Certificate No:</p>
-        <p style="font-size: 20px; font-weight: bold; color: #991b1b; margin: 4px 0;">${warrantyData.warranty_code}</p>
+        <p style="font-size: 20px; font-weight: bold; color: #1e40af; margin: 4px 0;">${
+          warrantyData.warranty_code
+        }</p>
       </div>
       
       <div style="margin-bottom: 32px;">
@@ -642,19 +653,27 @@ const generateCertificateBlob = async (warrantyData) => {
             <h3 style="font-size: 18px; font-weight: 600; color: #1f2937; margin-bottom: 16px; margin-top: 0;">Product Information</h3>
             <div style="margin-bottom: 12px;">
               <span style="font-weight: 500; color: #6b7280; display: block;">Device:</span>
-              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${warrantyData.device || warrantyData.device_name}</p>
+              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${
+                warrantyData.device || warrantyData.device_name
+              }</p>
             </div>
             <div style="margin-bottom: 12px;">
               <span style="font-weight: 500; color: #6b7280; display: block;">Serial Number:</span>
-              <p style="color: #1f2937; font-family: 'Courier New', monospace; margin: 4px 0;">${warrantyData.serial_number}</p>
+              <p style="color: #1f2937; font-family: 'Courier New', monospace; margin: 4px 0;">${
+                warrantyData.serial_number
+              }</p>
             </div>
             <div style="margin-bottom: 12px;">
               <span style="font-weight: 500; color: #6b7280; display: block;">Purchase Date:</span>
-              <p style="color: #1f2937; margin: 4px 0;">${new Date(warrantyData.purchase_date).toLocaleDateString()}</p>
+              <p style="color: #1f2937; margin: 4px 0;">${new Date(
+                warrantyData.purchase_date
+              ).toLocaleDateString()}</p>
             </div>
             <div>
               <span style="font-weight: 500; color: #6b7280; display: block;">Warranty Period:</span>
-              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${warrantyData.warranty_period} months</p>
+              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${
+                warrantyData.warranty_period
+              } months</p>
             </div>
           </div>
           
@@ -662,15 +681,21 @@ const generateCertificateBlob = async (warrantyData) => {
             <h3 style="font-size: 18px; font-weight: 600; color: #1f2937; margin-bottom: 16px; margin-top: 0;">Customer Information</h3>
             <div style="margin-bottom: 12px;">
               <span style="font-weight: 500; color: #6b7280; display: block;">Customer Name:</span>
-              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${warrantyData.client_name}</p>
+              <p style="color: #1f2937; font-weight: 600; margin: 4px 0;">${
+                warrantyData.client_name
+              }</p>
             </div>
             <div style="margin-bottom: 12px;">
               <span style="font-weight: 500; color: #6b7280; display: block;">Phone Number:</span>
-              <p style="color: #1f2937; margin: 4px 0;">${warrantyData.client_phone}</p>
+              <p style="color: #1f2937; margin: 4px 0;">${
+                warrantyData.client_phone
+              }</p>
             </div>
             <div style="margin-bottom: 12px;">
               <span style="font-weight: 500; color: #6b7280; display: block;">Email:</span>
-              <p style="color: #1f2937; margin: 4px 0;">${warrantyData.client_email}</p>
+              <p style="color: #1f2937; margin: 4px 0;">${
+                warrantyData.client_email
+              }</p>
             </div>
             <div>
               <span style="font-weight: 500; color: #6b7280; display: block;">Issue Date:</span>
@@ -680,22 +705,22 @@ const generateCertificateBlob = async (warrantyData) => {
         </div>
       </div>
       
-      <div style="background: #fee2e2; padding: 24px; border-radius: 8px; margin-bottom: 32px;">
-        <h3 style="font-size: 18px; font-weight: 600; color: #991b1b; margin-bottom: 16px; margin-top: 0;">Warranty Coverage</h3>
+      <div style="background: #dbeafe; padding: 24px; border-radius: 8px; margin-bottom: 32px;">
+        <h3 style="font-size: 18px; font-weight: 600; color: #1e40af; margin-bottom: 16px; margin-top: 0;">Warranty Coverage</h3>
         <div style="margin-bottom: 16px;">
           <div style="display: flex; gap: 32px; font-size: 14px;">
             <div style="flex: 1;">
-              <p style="font-weight: 500; color: #b91c1c; margin: 0;">Valid Until:</p>
-              <p style="color: #991b1b; font-weight: 600; margin: 4px 0;">${expiryDate}</p>
+              <p style="font-weight: 500; color: #1c51b9; margin: 0;">Valid Until:</p>
+              <p style="color: #1e40af; font-weight: 600; margin: 4px 0;">${expiryDate}</p>
             </div>
             <div style="flex: 1;">
-              <p style="font-weight: 500; color: #b91c1c; margin: 0;">Coverage Type:</p>
-              <p style="color: #991b1b; margin: 4px 0;">Manufacturing Defects</p>
+              <p style="font-weight: 500; color: #1c51b9; margin: 0;">Coverage Type:</p>
+              <p style="color: #1e40af; margin: 4px 0;">Manufacturing Defects</p>
             </div>
           </div>
         </div>
         <div>
-          <p style="font-size: 12px; color: #dc2626; margin: 0; line-height: 1.4;">
+          <p style="font-size: 12px; color: #2563eb; margin: 0; line-height: 1.4;">
             This warranty covers manufacturing defects and hardware malfunctions under normal usage conditions. 
             Physical damage, water damage, and misuse are not covered under this warranty.
           </p>
@@ -710,114 +735,114 @@ const generateCertificateBlob = async (warrantyData) => {
         <p style="font-size: 12px; color: #9ca3af; margin-bottom: 16px;">
           For warranty claims, please contact our customer service with this certificate number.
         </p>
-        <div style="font-size: 14px; font-weight: 500; color: #991b1b;">
+        <div style="font-size: 14px; font-weight: 500; color: #1e40af;">
           Authenticated Digital Warranty
         </div>
       </div>
     `;
 
-    tempContainer.appendChild(certificateElement);
+      tempContainer.appendChild(certificateElement);
 
-    // Wait for fonts and images to load, then calculate actual height
-    setTimeout(async () => {
-      try {
-        // Get the actual height of the content
-        const actualHeight = certificateElement.scrollHeight;
-        const actualWidth = 800;
+      // Wait for fonts and images to load, then calculate actual height
+      setTimeout(async () => {
+        try {
+          // Get the actual height of the content
+          const actualHeight = certificateElement.scrollHeight;
+          const actualWidth = 800;
 
-        const canvas = await html2canvas(certificateElement, {
-          scale: 2,
-          useCORS: true,
-          allowTaint: true,
-          backgroundColor: "white",
-          width: actualWidth,
-          height: actualHeight, // Use actual height instead of fixed height
-          logging: false,
-          scrollX: 0,
-          scrollY: 0,
-          windowWidth: actualWidth,
-          windowHeight: actualHeight
-        });
+          const canvas = await html2canvas(certificateElement, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: "white",
+            width: actualWidth,
+            height: actualHeight, // Use actual height instead of fixed height
+            logging: false,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: actualWidth,
+            windowHeight: actualHeight,
+          });
 
-        canvas.toBlob(
-          (blob) => {
-            document.body.removeChild(tempContainer);
-            if (blob) {
-              resolve(blob);
-            } else {
-              reject(new Error("Failed to generate certificate blob"));
-            }
-          },
-          "image/png",
-          0.9
-        );
-      } catch (error) {
-        document.body.removeChild(tempContainer);
-        reject(error);
-      }
-    }, 1000); // Increased timeout to ensure proper rendering
-  });
-};
+          canvas.toBlob(
+            (blob) => {
+              document.body.removeChild(tempContainer);
+              if (blob) {
+                resolve(blob);
+              } else {
+                reject(new Error("Failed to generate certificate blob"));
+              }
+            },
+            "image/png",
+            0.9
+          );
+        } catch (error) {
+          document.body.removeChild(tempContainer);
+          reject(error);
+        }
+      }, 1000); // Increased timeout to ensure proper rendering
+    });
+  };
 
-const handleWarrantySubmit = async (e) => {
+  const handleWarrantySubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     setMessage("");
 
     try {
-        const form = e.target;
-        const formValues = {
-            device: form.device.value,
-            client_id: form.client_id.value,
-            warranty_period: form.warranty_period.value,
-            purchase_date: form.purchase_date.value,
-            serial_number: form.serial_number.value || generateSerialNumber(),
+      const form = e.target;
+      const formValues = {
+        device: form.device.value,
+        client_id: form.client_id.value,
+        warranty_period: form.warranty_period.value,
+        purchase_date: form.purchase_date.value,
+        serial_number: form.serial_number.value || generateSerialNumber(),
+      };
+
+      // Get client data
+      const selectedClient = clientsData.find(
+        (client) => client.id == formValues.client_id
+      );
+
+      if (!selectedClient) {
+        throw new Error("Selected client not found");
+      }
+
+      if (currentWarranty) {
+        // Update existing warranty
+        const warrantyData = {
+          device: formValues.device,
+          client: formValues.client_id,
+          serial_number: formValues.serial_number,
+          purchase_date: formValues.purchase_date,
+          warranty_period: formValues.warranty_period,
+          warranty_code: currentWarranty.warranty_code,
         };
 
-        // Get client data
-        const selectedClient = clientsData.find(
-            client => client.id == formValues.client_id
+        // Generate certificate
+        const certificateData = {
+          device_name: formValues.device,
+          client_id: formValues.client_id,
+          warranty_period: formValues.warranty_period,
+          purchase_date: formValues.purchase_date,
+          serial_number: formValues.serial_number,
+          warranty_code: currentWarranty.warranty_code,
+          client_name: `${selectedClient.first_name} ${selectedClient.last_name}`,
+          client_phone: selectedClient.phone_number,
+          client_email: selectedClient.email,
+        };
+
+        const certificateBlob = await generateCertificateBlob(certificateData);
+        const response = await WarrantyService.updateWarranty(
+          currentWarranty.id,
+          warrantyData,
+          certificateBlob
         );
 
-        if (!selectedClient) {
-            throw new Error("Selected client not found");
-        }
-
-        if (currentWarranty) {
-            // Update existing warranty
-            const warrantyData = {
-                device: formValues.device,
-                client: formValues.client_id,
-                serial_number: formValues.serial_number,
-                purchase_date: formValues.purchase_date,
-                warranty_period: formValues.warranty_period,
-                warranty_code: currentWarranty.warranty_code,
-            };
-
-            // Generate certificate
-            const certificateData = {
-                device_name: formValues.device,
-                client_id: formValues.client_id,
-                warranty_period: formValues.warranty_period,
-                purchase_date: formValues.purchase_date,
-                serial_number: formValues.serial_number,
-                warranty_code: currentWarranty.warranty_code,
-                client_name: `${selectedClient.first_name} ${selectedClient.last_name}`,
-                client_phone: selectedClient.phone_number,
-                client_email: selectedClient.email,
-            };
-
-            const certificateBlob = await generateCertificateBlob(certificateData);
-            const response = await WarrantyService.updateWarranty(
-                currentWarranty.id,
-                warrantyData,
-                certificateBlob
-            );
-            
-            setWarrantiesData(prev => 
-                prev.map(w => w.id === currentWarranty.id ? response : w)
-            );
-            setMessage("Warranty updated successfully");
+        setWarrantiesData((prev) =>
+          prev.map((w) => (w.id === currentWarranty.id ? response : w))
+        );
+        setMessage("Warranty updated successfully");
       } else {
         // Create new warranty(ies) - Fixed FormData creation
         const responses = [];
@@ -883,21 +908,24 @@ const handleWarrantySubmit = async (e) => {
   // Enhanced Render Summary Cards
   const renderSummaryCards = () => (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-  {summaryData.map((card, index) => (
-    <div
-      key={index}
-      className={`${card.color.replace('bg-', 'bg-blue-')} text-white rounded-xl p-4 shadow-lg border border-blue-700 flex items-center hover:scale-105 transition duration-300`}
-    >
-      <div className="mr-4">
-        <FontAwesomeIcon icon={card.icon} className="text-3xl" />
-      </div>
-      <div>
-        <p className="text-sm font-medium opacity-75">{card.title}</p>
-        <p className="text-2xl font-bold">{card.value}</p>
-      </div>
+      {summaryData.map((card, index) => (
+        <div
+          key={index}
+          className={`${card.color.replace(
+            "bg-",
+            "bg-blue-"
+          )} text-white rounded-xl p-4 shadow-lg border border-blue-700 flex items-center hover:scale-105 transition duration-300`}
+        >
+          <div className="mr-4">
+            <FontAwesomeIcon icon={card.icon} className="text-3xl" />
+          </div>
+          <div>
+            <p className="text-sm font-medium opacity-75">{card.title}</p>
+            <p className="text-2xl font-bold">{card.value}</p>
+          </div>
+        </div>
+      ))}
     </div>
-  ))}
-</div>
   );
 
   const renderWarrantyDetailsModal = () =>
@@ -905,7 +933,9 @@ const handleWarrantySubmit = async (e) => {
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-white bg-opacity-50">
         <div className="bg-white rounded-lg w-full max-w-lg p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-blue-800">Warranty Details</h2>
+            <h2 className="text-xl font-bold text-blue-800">
+              Warranty Details
+            </h2>
             <button
               onClick={() => setIsViewModalOpen(false)}
               className="text-gray-600 hover:text-gray-900"
@@ -990,14 +1020,14 @@ const handleWarrantySubmit = async (e) => {
     <div className="bg-blue-800 shadow-xl rounded-xl overflow-x-auto border border-blue-700">
       <table className="w-full" id="warranty-table">
         <thead className="bg-blue-900">
-  <tr>
-    <th className="p-4 text-left text-blue-200">Warranty Code</th>
-            <th className="p-3 text-left text-black">Device</th>
-            <th className="p-3 text-left text-black">Client</th>
-            <th className="p-3 text-left text-black">Purchase Date</th>
-            <th className="p-3 text-left text-black">Warranty Period</th>
-            <th className="p-3 text-left text-black">Status</th>
-            <th className="p-3 text-left text-black">Actions</th>
+          <tr>
+            <th className="p-4 text-left text-blue-200">Warranty Code</th>
+            <th className="p-3 text-left text-blue-200">Device</th>
+            <th className="p-3 text-left text-blue-200">Client</th>
+            <th className="p-3 text-left text-blue-200">Purchase Date</th>
+            <th className="p-3 text-left text-blue-200">Warranty Period</th>
+            <th className="p-3 text-left text-blue-200">Status</th>
+            <th className="p-3 text-left text-blue-200">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -1017,33 +1047,35 @@ const handleWarrantySubmit = async (e) => {
 
             return (
               <tr
-  key={warranty.id}
-  className="border-b border-blue-700 hover:bg-blue-900 transition duration-200"
->
-  <td className="p-4 text-blue-100 font-mono">{warranty.warranty_code}</td>
-                <td className="p-3 text-black">{warranty.device}</td>
+                key={warranty.id}
+                className="border-b border-blue-700 hover:bg-blue-900 transition duration-200"
+              >
+                <td className="p-4 text-blue-100 font-mono">
+                  {warranty.warranty_code}
+                </td>
+                <td className="p-3 text-blue-100">{warranty.device}</td>
                 <td
-                  className="p-3 text-black"
+                  className="p-3 text-blue-100"
                   title={`Phone: ${clientPhone}\nEmail: ${clientEmail}`}
                 >
                   {clientName}
                 </td>
-                <td className="p-3 text-black">
+                <td className="p-3 text-blue-100">
                   {new Date(warranty.purchase_date).toLocaleDateString()}
                 </td>
-                <td className="p-3 text-black">
+                <td className="p-3 text-blue-100">
                   {warranty.warranty_period}
                 </td>
                 <td className="p-3">
                   <span
-  className={`px-3 py-1 rounded-full text-xs font-semibold ${
-    isActive
-      ? "bg-green-600 text-white"
-      : "bg-red-600 text-white"
-  }`}
->
-  {isActive ? "ACTIVE" : "EXPIRED"}
-</span>
+                    className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      isActive
+                        ? "bg-green-600 text-white"
+                        : "bg-red-600 text-white"
+                    }`}
+                  >
+                    {isActive ? "ACTIVE" : "EXPIRED"}
+                  </span>
                 </td>
                 <td className="p-3 flex space-x-2">
                   <button
@@ -1090,7 +1122,7 @@ const handleWarrantySubmit = async (e) => {
       {/* Pagination remains the same */}
       <div className="flex justify-between items-center p-4 bg-blue-900 rounded-b-xl">
         <div className="flex items-center space-x-2">
-          <span className="text-black">Items per page:</span>
+          <span className="text-blue-100">Items per page:</span>
           <select
             value={itemsPerPage}
             onChange={(e) => setItemsPerPage(Number(e.target.value))}
@@ -1107,11 +1139,11 @@ const handleWarrantySubmit = async (e) => {
           <button
             onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
             disabled={currentPage === 1}
-            className="text-black disabled:opacity-50"
+            className="text-blue-100 disabled:opacity-50"
           >
             <FontAwesomeIcon icon={faChevronLeft} />
           </button>
-          <span className="text-black">
+          <span className="text-blue-100">
             Page {currentPage} of{" "}
             {Math.ceil(filteredData.length / warrantiesPerPage)}
           </span>
@@ -1127,7 +1159,7 @@ const handleWarrantySubmit = async (e) => {
             disabled={
               currentPage === Math.ceil(filteredData.length / warrantiesPerPage)
             }
-            className="text-black disabled:opacity-50"
+            className="text-blue-100 disabled:opacity-50"
           >
             <FontAwesomeIcon icon={faChevronRight} />
           </button>
@@ -1169,8 +1201,6 @@ const handleWarrantySubmit = async (e) => {
       setMessageType("error");
     }
   };
-
-  
 
   const renderDownloadDropdown = () => (
     <div className="relative">
@@ -1234,7 +1264,7 @@ const handleWarrantySubmit = async (e) => {
 
         <div className="bg-blue-800 shadow-xl rounded-xl p-6 mb-8 border border-blue-700">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-blue-700">
+            <h2 className="text-xl font-semibold text-white">
               Warranty Management
             </h2>
             <div className="flex space-x-4">
@@ -1267,10 +1297,10 @@ const handleWarrantySubmit = async (e) => {
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
               />
               <input
-  type="text"
-  placeholder="Search warranties..."
-  className="w-full pl-10 pr-4 py-3 bg-blue-900 border border-blue-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-/>
+                type="text"
+                placeholder="Search warranties..."
+                className="w-full pl-10 pr-4 py-3 bg-blue-900 border border-blue-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
             </div>
           </div>
 

@@ -205,7 +205,7 @@ const WarrantyServices = () => {
             {currentServices.map((service) => (
               <div
                 key={service.name}
-                className="flex flex-col items-center w-64 text-center p-6 bg-blue-800 rounded-xl border border-blue-700 hover:border-orange-500 shadow-lg hover:shadow-orange-500/20 transition-all duration-300"
+                className="flex flex-col items-center w-64 text-center p-6 bg-blue-800 rounded-xl border border-blue-700 hover:border-blue-500 shadow-lg hover:shadow-blue-500/20 transition-all duration-300"
               >
                 <div className="mb-6 flex justify-center transform hover:scale-110 transition-transform duration-300">
                   {service.icon}
@@ -215,7 +215,7 @@ const WarrantyServices = () => {
                 
                 <a 
                   href={service.link} 
-                  className="bg-orange-600 hover:bg-orange-500 text-white py-2 px-4 rounded-full text-sm transition-colors"
+                  className="bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-full text-sm transition-colors"
                 >
                   {t(service.ctaText)}
                 </a>
@@ -231,7 +231,7 @@ const WarrantyServices = () => {
                   key={index}
                   onClick={() => setCurrentPage(index + 1)}
                   className={`w-3 h-3 rounded-full transition-all ${
-                    currentPage === index + 1 ? 'bg-orange-500 w-6' : 'bg-blue-500'
+                    currentPage === index + 1 ? 'bg-blue-500 w-6' : 'bg-blue-500'
                   }`}
                   aria-label={t("goToPage", { page: index + 1 })}
                   aria-current={currentPage === index + 1 ? 'true' : 'false'}

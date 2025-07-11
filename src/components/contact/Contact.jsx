@@ -132,11 +132,11 @@ const WarrantyContact = () => {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder={t("enterFullName")}
-                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 {errors.name && (
-                  <p className="text-orange-400 text-sm mt-1">{errors.name}</p>
+                  <p className="text-blue-400 text-sm mt-1">{errors.name}</p>
                 )}
               </div>
 
@@ -154,11 +154,11 @@ const WarrantyContact = () => {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder={t("yourEmailAddress")}
-                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-orange-400 text-sm mt-1">{errors.email}</p>
+                  <p className="text-blue-400 text-sm mt-1">{errors.email}</p>
                 )}
               </div>
 
@@ -176,11 +176,11 @@ const WarrantyContact = () => {
                     value={formData.device}
                     onChange={handleChange}
                     placeholder={t("enterDeviceModel")}
-                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 {errors.device && (
-                  <p className="text-orange-400 text-sm mt-1">{errors.device}</p>
+                  <p className="text-blue-400 text-sm mt-1">{errors.device}</p>
                 )}
               </div>
 
@@ -198,11 +198,11 @@ const WarrantyContact = () => {
                     value={formData.serialNumber}
                     onChange={handleChange}
                     placeholder={t("enterSerialNumber")}
-                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 {errors.serialNumber && (
-                  <p className="text-orange-400 text-sm mt-1">{errors.serialNumber}</p>
+                  <p className="text-blue-400 text-sm mt-1">{errors.serialNumber}</p>
                 )}
               </div>
 
@@ -220,7 +220,7 @@ const WarrantyContact = () => {
                     value={formData.issueDescription}
                     onChange={handleChange}
                     placeholder={t("describeDeviceIssue")}
-                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full p-3 pl-10 bg-blue-700 border border-blue-600 rounded-md text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
@@ -228,7 +228,7 @@ const WarrantyContact = () => {
               <button
                 onClick={handleSubmit}
                 disabled={loading}
-                className="w-full p-3 bg-orange-600 text-white rounded-md hover:bg-orange-500 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-400 disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full p-3 bg-blue-600 text-white rounded-md hover:bg-blue-500 transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-400 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <svg
