@@ -49,11 +49,12 @@ import Admin_Manage_Cases from "./components/pages/admin/AdminManageCases.jsx";
 import Lawyer_Manage_clients from "./components/pages/driver/manageClients.jsx";
 import Customer_Access_Lawyers from "./components/pages/customer/Home.jsx";
 import Client_Register_Page from "./components/pages/customer/registrationPage.jsx";
-import ClientChatPage from "./components/pages/customer/case_chat_page.jsx";
 import LaywerChatPage from "./components/pages/driver/case_chat_page.jsx";
 import ClaimManagement from "./components/pages/admin/AdminManageClients.jsx";
 import My_Claims from "./components/pages/customer/My_Claims.jsx";
 import FeedbackManagement from "./components/pages/customer/manageFeedbacks.jsx";
+import AdminChatPage from "./components/pages/admin/chat_page.jsx";
+import ClientChatPage from "./components/pages/customer/chat_page.jsx";
 
 
 
@@ -107,6 +108,8 @@ const App = () => {
             <Route path="/admin/forecasts" element={<Admin_DemandForecast />} />
             <Route path="/admin/profile/:id" element={<AdminProfile />} />
 
+            <Route path="/admin/chat/:chatRoomId" element={<AdminChatPage />} />
+
           </Route>
 
 
@@ -118,10 +121,9 @@ const App = () => {
             <Route path="/customer/feedbacks" element={<FeedbackManagement />} />
 
             <Route path="/customer/profile" element={<UserProfile />} />
-        
-            <Route path="/customer/chat/:chatRoomId" element={<ClientChatPage />} />
 
             <Route path="/customer/relocations" element={<Customer_Manage_Relocations />} />
+            <Route path="/customer/chat/:chatRoomId" element={<ClientChatPage />} />
      
           </Route>
 

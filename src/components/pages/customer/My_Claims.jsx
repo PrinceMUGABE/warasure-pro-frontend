@@ -34,8 +34,12 @@ import {
   faBan,
 } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
+const token = localStorage.getItem("token");
+const CHAT_URL = "http://127.0.0.1:8000/chat/";
 
 const ClaimService = {
   // Helper function to get fresh token
@@ -360,6 +364,7 @@ function My_Claims() {
     sortBy: "",
     sortOrder: "desc",
   });
+  const navigate = useNavigate();
 
   // Add useEffect to load data
   useEffect(() => {
@@ -488,6 +493,76 @@ function My_Claims() {
         return "bg-red-100 text-red-800";
       default:
         return "bg-gray-100 text-gray-800";
+    }
+  };
+
+  const handleSendMessage = async (claim) => {
+    try {
+      console.log("Handling send message for claim:", claim.id);
+      
+      // First check if the claim has a chat_room property
+      if (claim.chat_room?.id) {
+        console.log("Chat room exists, navigating to it");
+        navigate(`/customer/chat/${claim.chat_room.id}`, {
+          state: {
+            claimId: claim.id,
+            claimTitle: claim.title,
+            chatRoomId: claim.chat_room.id,
+          },
+        });
+        return;
+      }
+  
+      // If no chat room exists, try to create one
+      try {
+        console.log("Creating new chat room for claim:", claim.id);
+        const response = await axios.post(
+          `${CHAT_URL}rooms/create/${claim.id}/`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+  
+        if (response.data?.id) {
+          console.log("Successfully created chat room:", response.data.id);
+          navigate(`/customer/chat/${response.data.id}`, {
+            state: {
+              claimId: claim.id,
+              claimTitle: claim.title,
+              chatRoomId: response.data.id,
+            },
+          });
+        }
+      } catch (createError) {
+        console.log("Create error:", createError.response?.data);
+        
+        // If creation fails because room exists, try to fetch existing room
+        if (createError.response?.status === 400 && 
+            createError.response?.data?.error === "Chat room already exists for this claim") {
+          
+          // Fetch the existing chat room for this claim
+          const roomResponse = await axios.get(
+            `${CHAT_URL}rooms/claim/${claim.id}/`,
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          
+          if (roomResponse.data?.id) {
+            console.log("Fetched existing chat room:", roomResponse.data.id);
+            navigate(`/customer/chat/${roomResponse.data.id}`, {
+              state: {
+                claimId: claim.id,
+                claimTitle: claim.title,
+                chatRoomId: roomResponse.data.id,
+              },
+            });
+          }
+        } else {
+          throw createError;
+        }
+      }
+    } catch (error) {
+      console.error("Error accessing chat room:", error);
+      setMessage("Failed to access chat room. Please try again.");
+      setMessageType("error");
     }
   };
 
@@ -684,6 +759,13 @@ function My_Claims() {
                       <FontAwesomeIcon icon={faEdit} />
                     </button>
                   )}
+
+                  <button
+                        onClick={() => handleSendMessage(claim)}
+                        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                      >
+                        Send message
+                      </button>
                 </div>
 
                 {/* <div className="text-xs text-gray-500">

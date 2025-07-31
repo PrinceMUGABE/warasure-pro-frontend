@@ -3,6 +3,8 @@
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import {
   faEdit,
   faTrash,
@@ -36,6 +38,8 @@ import {
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 import { useTranslation } from "react-i18next";
+const token = localStorage.getItem("token");
+const CHAT_URL = "http://127.0.0.1:8000/chat/";
 
 const ClaimService = {
   // Helper function to get fresh token
@@ -325,6 +329,7 @@ function ClaimManagement() {
   const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
   const { t } = useTranslation();
   const [currentUser, setCurrentUser] = useState(null);
+  const navigate = useNavigate();
 
   const calculateStatistics = (claims) => {
     const statusCounts = {
@@ -394,6 +399,8 @@ function ClaimManagement() {
 
         const adminsRes =
           role === "admin" ? await ClaimService.getAdmins() : { admins: [] };
+
+        console.log("Retrieved claims: ", claimsRes);
 
         setClaimsData(claimsRes?.claims || []);
         setAdmins(adminsRes?.admins || []);
@@ -800,7 +807,7 @@ function ClaimManagement() {
                         Status
                       </label>
                       <select
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-3 py-2 border text-gray-700 border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                         value={selectedClaim.status}
                         onChange={(e) =>
                           setSelectedClaim({
@@ -821,7 +828,7 @@ function ClaimManagement() {
                         Priority
                       </label>
                       <select
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-3 py-2 border text-gray-700 border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                         value={selectedClaim.priority}
                         onChange={(e) =>
                           setSelectedClaim({
@@ -842,7 +849,7 @@ function ClaimManagement() {
                       Admin Notes
                     </label>
                     <textarea
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full px-3 text-gray-700 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       rows="3"
                       value={selectedClaim.admin_notes || ""}
                       onChange={(e) =>
@@ -858,7 +865,7 @@ function ClaimManagement() {
                       Resolution Notes
                     </label>
                     <textarea
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                       rows="3"
                       value={selectedClaim.resolution_notes || ""}
                       onChange={(e) =>
@@ -1035,6 +1042,13 @@ function ClaimManagement() {
                         title="Delete"
                       >
                         <FontAwesomeIcon icon={faTrash} />
+                      </button>
+
+                      <button
+                        onClick={() => handleSendMessage(claim)}
+                        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                      >
+                        Send message
                       </button>
                     </>
                   )}
@@ -1215,6 +1229,76 @@ function ClaimManagement() {
       )}
     </div>
   );
+
+const handleSendMessage = async (claim) => {
+  try {
+    console.log("Handling send message for claim:", claim.id);
+    
+    // First check if the claim has a chat_room property
+    if (claim.chat_room?.id) {
+      console.log("Chat room exists, navigating to it");
+      navigate(`/admin/chat/${claim.chat_room.id}`, {
+        state: {
+          claimId: claim.id,
+          claimTitle: claim.title,
+          chatRoomId: claim.chat_room.id,
+        },
+      });
+      return;
+    }
+
+    // If no chat room exists, try to create one
+    try {
+      console.log("Creating new chat room for claim:", claim.id);
+      const response = await axios.post(
+        `${CHAT_URL}rooms/create/${claim.id}/`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (response.data?.id) {
+        console.log("Successfully created chat room:", response.data.id);
+        navigate(`/admin/chat/${response.data.id}`, {
+          state: {
+            claimId: claim.id,
+            claimTitle: claim.title,
+            chatRoomId: response.data.id,
+          },
+        });
+      }
+    } catch (createError) {
+      console.log("Create error:", createError.response?.data);
+      
+      // If creation fails because room exists, try to fetch existing room
+      if (createError.response?.status === 400 && 
+          createError.response?.data?.error === "Chat room already exists for this claim") {
+        
+        // Fetch the existing chat room for this claim
+        const roomResponse = await axios.get(
+          `${CHAT_URL}rooms/claim/${claim.id}/`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        
+        if (roomResponse.data?.id) {
+          console.log("Fetched existing chat room:", roomResponse.data.id);
+          navigate(`/admin/chat/${roomResponse.data.id}`, {
+            state: {
+              claimId: claim.id,
+              claimTitle: claim.title,
+              chatRoomId: roomResponse.data.id,
+            },
+          });
+        }
+      } else {
+        throw createError;
+      }
+    }
+  } catch (error) {
+    console.error("Error accessing chat room:", error);
+    setMessage("Failed to access chat room. Please try again.");
+    setMessageType("error");
+  }
+};
 
   if (isLoading) {
     return (

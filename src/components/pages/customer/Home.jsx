@@ -276,7 +276,7 @@ const WarrantyCertificate = React.forwardRef(
             >
               {t('common.close')}
             </button>
-            <button
+            {/* <button
               onClick={async () => {
                 const canvas = await html2canvas(ref.current, {
                   scale: 2,
@@ -292,7 +292,7 @@ const WarrantyCertificate = React.forwardRef(
             >
               <FontAwesomeIcon icon={faDownload} className="mr-2" />
               {t('certificateModal.download')}
-            </button>
+            </button> */}
           </div>
         </div>
       </div>

@@ -1608,7 +1608,7 @@ function WarrantyManagement() {
                   </button>
                   <button
                     onClick={() => setIsFilterModalOpen(false)}
-                    className="flex-1 px-4 py-2 bg-blue-600 text-blue-700 rounded hover:bg-blue-700"
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
                   >
                     Apply Filters
                   </button>
