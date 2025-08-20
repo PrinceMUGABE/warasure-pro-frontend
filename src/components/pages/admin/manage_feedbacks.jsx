@@ -32,6 +32,12 @@ import {
   faDownload,
 } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
+import Logo from "../../../assets/pictures/logo.jpg";
+
+
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -835,45 +841,7 @@ const Admin_Manage_Feedbacks = () => {
     </div>
   );
 
-  const renderDownloadDropdown = () => (
-    <div className="relative">
-      <button
-        onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
-        className="bg-blue-700 text-white px-4 py-2 rounded flex items-center hover:bg-blue-600"
-      >
-        <FontAwesomeIcon icon={faDownload} className="mr-2" />
-        Export
-      </button>
-      {downloadMenuVisible && (
-        <div className="absolute right-0 mt-2 w-48 bg-blue-900 border border-blue-700 rounded-lg shadow-lg z-50">
-          <button
-            onClick={() => {
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-blue-800 text-white flex items-center"
-          >
-            <FontAwesomeIcon icon={faFile} className="mr-2" /> PDF
-          </button>
-          <button
-            onClick={() => {
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-blue-800 text-white flex items-center"
-          >
-            <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> Excel
-          </button>
-          <button
-            onClick={() => {
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-blue-800 text-white flex items-center"
-          >
-            <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> CSV
-          </button>
-        </div>
-      )}
-    </div>
-  );
+
 
   const renderFilterModal = () => (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
@@ -989,6 +957,342 @@ const Admin_Manage_Feedbacks = () => {
       </div>
     </div>
   );
+
+
+  const generateAnalytics = (feedbacks, activeTab) => {
+  const analytics = {
+    total: feedbacks.length,
+    byStatus: {},
+    bySatisfaction: {},
+    byVisibility: {},
+    byType: {},
+    averageRating: 0,
+    responseRate: 0,
+  };
+
+  let totalRating = 0;
+  let ratedCount = 0;
+  let respondedCount = 0;
+
+  feedbacks.forEach(feedback => {
+    // Status analytics
+    analytics.byStatus[feedback.status] = (analytics.byStatus[feedback.status] || 0) + 1;
+    
+    // Satisfaction analytics
+    analytics.bySatisfaction[feedback.overall_satisfaction] = 
+      (analytics.bySatisfaction[feedback.overall_satisfaction] || 0) + 1;
+    
+    // Visibility analytics
+    analytics.byVisibility[feedback.visibility] = 
+      (analytics.byVisibility[feedback.visibility] || 0) + 1;
+    
+    // Type analytics
+    analytics.byType[feedback.feedback_type] = 
+      (analytics.byType[feedback.feedback_type] || 0) + 1;
+    
+    // Rating analytics
+    if (feedback.average_rating) {
+      totalRating += feedback.average_rating;
+      ratedCount++;
+    }
+    
+    // Response rate
+    if (feedback.admin_response) {
+      respondedCount++;
+    }
+  });
+
+  analytics.averageRating = ratedCount > 0 ? (totalRating / ratedCount).toFixed(2) : 0;
+  analytics.responseRate = feedbacks.length > 0 ? 
+    ((respondedCount / feedbacks.length) * 100).toFixed(1) : 0;
+
+  return analytics;
+};
+
+
+
+const formatFeedbackData = (feedbacks) => {
+  return feedbacks.map(feedback => ({
+    'Feedback ID': feedback.feedback_id,
+    'Title': feedback.title,
+    'Client Name': feedback.client ? 
+      `${feedback.client.first_name} ${feedback.client.last_name}` : 'Unknown',
+    'Type': feedback.feedback_type?.replace('_', ' ') || 'N/A',
+    'Status': feedback.status,
+    'Satisfaction': feedback.overall_satisfaction?.replace('_', ' ') || 'N/A',
+    'Average Rating': feedback.average_rating?.toFixed(1) || '0.0',
+    'Visibility': feedback.visibility,
+    'Would Recommend': feedback.would_recommend ? 'Yes' : 'No',
+    'Created Date': new Date(feedback.created_at).toLocaleDateString(),
+    'Message': feedback.message,
+    'Admin Response': feedback.admin_response || 'No response yet',
+    'Response Date': feedback.responded_at ? 
+      new Date(feedback.responded_at).toLocaleDateString() : 'N/A'
+  }));
+};
+
+
+const downloadPDF = async () => {
+  try {
+    const doc = new jsPDF();
+    const analytics = generateAnalytics(filteredFeedbacks, activeTab);
+    
+    // Add logo
+    const logoData = Logo; // Your imported logo
+    doc.addImage(logoData, 'JPEG', 15, 15, 30, 20);
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(40, 40, 40);
+    doc.text('Feedback Management Report', 50, 25);
+    
+    doc.setFontSize(12);
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 50, 32);
+    doc.text(`Report Type: ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Feedbacks`, 50, 38);
+    
+    // Analytics Summary
+    doc.setFontSize(14);
+    doc.setTextColor(40, 40, 40);
+    doc.text('Executive Summary', 15, 55);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(80, 80, 80);
+    
+    const summaryData = [
+      ['Total Feedbacks', analytics.total.toString()],
+      ['Average Rating', `${analytics.averageRating}/5.0`],
+      ['Response Rate', `${analytics.responseRate}%`],
+      ['Most Common Status', Object.keys(analytics.byStatus).reduce((a, b) => 
+        analytics.byStatus[a] > analytics.byStatus[b] ? a : b, 'N/A')],
+      ['Most Common Satisfaction', Object.keys(analytics.bySatisfaction).reduce((a, b) => 
+        analytics.bySatisfaction[a] > analytics.bySatisfaction[b] ? a : b, 'N/A')]
+    ];
+    
+    doc.autoTable({
+      head: [['Metric', 'Value']],
+      body: summaryData,
+      startY: 62,
+      theme: 'grid',
+      headStyles: { fillColor: [59, 130, 246] },
+      margin: { left: 15, right: 15 }
+    });
+    
+    // Status Distribution
+    const statusData = Object.entries(analytics.byStatus).map(([status, count]) => [
+      status.charAt(0).toUpperCase() + status.slice(1),
+      count.toString(),
+      `${((count / analytics.total) * 100).toFixed(1)}%`
+    ]);
+    
+    doc.text('Status Distribution', 15, doc.lastAutoTable.finalY + 15);
+    doc.autoTable({
+      head: [['Status', 'Count', 'Percentage']],
+      body: statusData,
+      startY: doc.lastAutoTable.finalY + 22,
+      theme: 'grid',
+      headStyles: { fillColor: [59, 130, 246] },
+      margin: { left: 15, right: 15 }
+    });
+    
+    // Detailed Feedback Data
+    doc.addPage();
+    doc.text('Detailed Feedback Records', 15, 25);
+    
+    const formattedData = formatFeedbackData(filteredFeedbacks);
+    const tableData = formattedData.map(feedback => [
+      feedback['Feedback ID'],
+      feedback['Title'].substring(0, 30) + (feedback['Title'].length > 30 ? '...' : ''),
+      feedback['Client Name'],
+      feedback['Type'],
+      feedback['Status'],
+      feedback['Average Rating'],
+      feedback['Created Date']
+    ]);
+    
+    doc.autoTable({
+      head: [['ID', 'Title', 'Client', 'Type', 'Status', 'Rating', 'Date']],
+      body: tableData,
+      startY: 35,
+      theme: 'grid',
+      headStyles: { fillColor: [59, 130, 246] },
+      margin: { left: 15, right: 15 },
+      styles: { fontSize: 8 }
+    });
+    
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      doc.text(
+        `Page ${i} of ${pageCount} | Feedback Management System | Confidential`,
+        15,
+        doc.internal.pageSize.height - 10
+      );
+    }
+    
+    doc.save(`feedback-report-${activeTab}-${new Date().toISOString().split('T')[0]}.pdf`);
+    setDownloadMenuVisible(false);
+    setMessage('PDF report downloaded successfully!');
+    setMessageType('success');
+  } catch (error) {
+    console.error('Error generating PDF:', error);
+    setMessage('Failed to download PDF report');
+    setMessageType('error');
+  }
+};
+
+const downloadExcel = () => {
+  try {
+    const analytics = generateAnalytics(filteredFeedbacks, activeTab);
+    const formattedData = formatFeedbackData(filteredFeedbacks);
+    
+    // Create workbook
+    const workbook = XLSX.utils.book_new();
+    
+    // Summary sheet
+    const summaryData = [
+      ['Feedback Management Report'],
+      [`Generated on: ${new Date().toLocaleDateString()}`],
+      [`Report Type: ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Feedbacks`],
+      [],
+      ['EXECUTIVE SUMMARY'],
+      ['Total Feedbacks', analytics.total],
+      ['Average Rating', `${analytics.averageRating}/5.0`],
+      ['Response Rate', `${analytics.responseRate}%`],
+      [],
+      ['STATUS DISTRIBUTION'],
+      ...Object.entries(analytics.byStatus).map(([status, count]) => [
+        status.charAt(0).toUpperCase() + status.slice(1),
+        count,
+        `${((count / analytics.total) * 100).toFixed(1)}%`
+      ]),
+      [],
+      ['SATISFACTION DISTRIBUTION'],
+      ...Object.entries(analytics.bySatisfaction).map(([satisfaction, count]) => [
+        satisfaction.replace('_', ' ').charAt(0).toUpperCase() + satisfaction.replace('_', ' ').slice(1),
+        count,
+        `${((count / analytics.total) * 100).toFixed(1)}%`
+      ])
+    ];
+    
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary');
+    
+    // Detailed data sheet
+    const detailSheet = XLSX.utils.json_to_sheet(formattedData);
+    XLSX.utils.book_append_sheet(workbook, detailSheet, 'Detailed Data');
+    
+    // Save file
+    XLSX.writeFile(workbook, `feedback-report-${activeTab}-${new Date().toISOString().split('T')[0]}.xlsx`);
+    setDownloadMenuVisible(false);
+    setMessage('Excel report downloaded successfully!');
+    setMessageType('success');
+  } catch (error) {
+    console.error('Error generating Excel:', error);
+    setMessage('Failed to download Excel report');
+    setMessageType('error');
+  }
+};
+
+const downloadCSV = () => {
+  try {
+    const analytics = generateAnalytics(filteredFeedbacks, activeTab);
+    const formattedData = formatFeedbackData(filteredFeedbacks);
+    
+    // Create CSV content with analytics
+    let csvContent = `Feedback Management Report - ${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Feedbacks\n`;
+    csvContent += `Generated on: ${new Date().toLocaleDateString()}\n\n`;
+    
+    csvContent += `EXECUTIVE SUMMARY\n`;
+    csvContent += `Total Feedbacks,${analytics.total}\n`;
+    csvContent += `Average Rating,${analytics.averageRating}/5.0\n`;
+    csvContent += `Response Rate,${analytics.responseRate}%\n\n`;
+    
+    csvContent += `STATUS DISTRIBUTION\n`;
+    csvContent += `Status,Count,Percentage\n`;
+    Object.entries(analytics.byStatus).forEach(([status, count]) => {
+      csvContent += `${status.charAt(0).toUpperCase() + status.slice(1)},${count},${((count / analytics.total) * 100).toFixed(1)}%\n`;
+    });
+    
+    csvContent += `\nDETAILED FEEDBACK DATA\n`;
+    
+    // Add headers
+    const headers = Object.keys(formattedData[0] || {});
+    csvContent += headers.join(',') + '\n';
+    
+    // Add data rows
+    formattedData.forEach(row => {
+      const values = headers.map(header => {
+        const value = row[header] || '';
+        // Escape commas and quotes in CSV
+        return `"${String(value).replace(/"/g, '""')}"`;
+      });
+      csvContent += values.join(',') + '\n';
+    });
+    
+    // Download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `feedback-report-${activeTab}-${new Date().toISOString().split('T')[0]}.csv`;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    setDownloadMenuVisible(false);
+    setMessage('CSV report downloaded successfully!');
+    setMessageType('success');
+  } catch (error) {
+    console.error('Error generating CSV:', error);
+    setMessage('Failed to download CSV report');
+    setMessageType('error');
+  }
+};
+
+
+const renderDownloadDropdown = () => (
+  <div className="relative">
+    <button
+      onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
+      className="bg-blue-700 text-white px-4 py-2 rounded flex items-center hover:bg-blue-600"
+    >
+      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+      Export ({filteredFeedbacks.length} records)
+    </button>
+    {downloadMenuVisible && (
+      <div className="absolute right-0 mt-2 w-48 bg-blue-900 border border-blue-700 rounded-lg shadow-lg z-50">
+        <button
+          onClick={downloadPDF}
+          disabled={isLoading}
+          className="w-full text-left px-4 py-2 hover:bg-blue-800 text-white flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <FontAwesomeIcon icon={faFile} className="mr-2" /> 
+          {isLoading ? 'Generating...' : 'PDF Report'}
+        </button>
+        <button
+          onClick={downloadExcel}
+          disabled={isLoading}
+          className="w-full text-left px-4 py-2 hover:bg-blue-800 text-white flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> 
+          {isLoading ? 'Generating...' : 'Excel Report'}
+        </button>
+        <button
+          onClick={downloadCSV}
+          disabled={isLoading}
+          className="w-full text-left px-4 py-2 hover:bg-blue-800 text-white flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> 
+          {isLoading ? 'Generating...' : 'CSV Report'}
+        </button>
+      </div>
+    )}
+  </div>
+);
 
   if (isLoading && feedbacks.length === 0) {
     return (

@@ -1,3 +1,4 @@
+
 /* eslint-disable react/display-name */
 /* eslint-disable react/prop-types */
 /* eslint-disable no-unused-vars */
@@ -29,6 +30,10 @@ import {
   faPrint,
 } from "@fortawesome/free-solid-svg-icons";
 import html2canvas from "html2canvas";
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import * as XLSX from 'xlsx';
+import logo from "../../../assets/pictures/logo.jpg";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -44,7 +49,6 @@ const WarrantyService = {
   handleResponse: async (response) => {
     if (response.status === 401) {
       console.error("Authentication failed - token may be expired");
-      // Optionally redirect to login or refresh token
       localStorage.removeItem("token");
       throw new Error("Authentication failed");
     }
@@ -90,15 +94,12 @@ const WarrantyService = {
       }
 
       const formData = new FormData();
-
-      // Add warranty data to FormData
       formData.append("device", warrantyData.device);
       formData.append("client", warrantyData.client);
       formData.append("serial_number", warrantyData.serial_number);
       formData.append("purchase_date", warrantyData.purchase_date);
       formData.append("warranty_period", warrantyData.warranty_period);
 
-      // Add certificate as binary data
       if (certificateBlob) {
         formData.append(
           "certificate",
@@ -107,21 +108,10 @@ const WarrantyService = {
         );
       }
 
-      // Debug: Log FormData contents
-      console.log("FormData contents:");
-      for (let [key, value] of formData.entries()) {
-        if (key === "certificate") {
-          console.log(key, `[Blob: ${value.size} bytes]`);
-        } else {
-          console.log(key, value);
-        }
-      }
-
       const response = await fetch(`${API_BASE_URL}/warranty/create/`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
-          // Don't set Content-Type header - let browser set it for FormData
         },
         body: formData,
       });
@@ -141,15 +131,12 @@ const WarrantyService = {
       }
 
       const formData = new FormData();
-
-      // Add warranty data to FormData - ensure proper data types
       formData.append("device", warrantyData.device);
-      formData.append("client", warrantyData.client.toString()); // Ensure client ID is string
+      formData.append("client", warrantyData.client.toString());
       formData.append("serial_number", warrantyData.serial_number || "");
       formData.append("purchase_date", warrantyData.purchase_date);
       formData.append("warranty_period", warrantyData.warranty_period);
 
-      // Add certificate as binary data if provided
       if (certificateBlob) {
         formData.append(
           "certificate",
@@ -158,21 +145,10 @@ const WarrantyService = {
         );
       }
 
-      // Debug: Log FormData contents
-      console.log("Update FormData contents:");
-      for (let [key, value] of formData.entries()) {
-        if (key === "certificate") {
-          console.log(key, `[Blob: ${value.size} bytes]`);
-        } else {
-          console.log(key, value);
-        }
-      }
-
       const response = await fetch(`${API_BASE_URL}/warranty/update/${id}/`, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
-          // Don't set Content-Type for FormData
         },
         body: formData,
       });
@@ -233,6 +209,403 @@ const WarrantyService = {
   },
 };
 
+// Enhanced Download Service with Professional Report Format
+const DownloadService = {
+  // Generate comprehensive analytics from filtered data
+  generateAnalytics: (filteredData) => {
+    const currentDate = new Date();
+    const analytics = {
+      totalWarranties: filteredData.length,
+      activeWarranties: 0,
+      expiredWarranties: 0,
+      expiringThisMonth: 0,
+      deviceTypes: {},
+      warrantyPeriods: {},
+      clientDistribution: {},
+      monthlyTrends: {},
+      averageWarrantyPeriod: 0,
+      oldestWarranty: null,
+      newestWarranty: null,
+    };
+
+    filteredData.forEach(warranty => {
+      const purchaseDate = new Date(warranty.purchase_date);
+      const warrantyMonths = parseInt(warranty.warranty_period.replace(' months', ''));
+      const expiryDate = new Date(purchaseDate.getTime() + warrantyMonths * 30 * 24 * 60 * 60 * 1000);
+      
+      // Status analysis
+      if (expiryDate > currentDate) {
+        analytics.activeWarranties++;
+        
+        const thisMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        const nextMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+        if (expiryDate >= thisMonth && expiryDate < nextMonth) {
+          analytics.expiringThisMonth++;
+        }
+      } else {
+        analytics.expiredWarranties++;
+      }
+
+      // Device type distribution
+      analytics.deviceTypes[warranty.device] = (analytics.deviceTypes[warranty.device] || 0) + 1;
+
+      // Warranty period distribution
+      analytics.warrantyPeriods[warranty.warranty_period] = (analytics.warrantyPeriods[warranty.warranty_period] || 0) + 1;
+
+      // Client distribution
+      const clientName = `${warranty.client.first_name} ${warranty.client.last_name}`;
+      analytics.clientDistribution[clientName] = (analytics.clientDistribution[clientName] || 0) + 1;
+
+      // Monthly trends
+      const monthYear = purchaseDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      analytics.monthlyTrends[monthYear] = (analytics.monthlyTrends[monthYear] || 0) + 1;
+
+      // Oldest and newest warranties
+      if (!analytics.oldestWarranty || purchaseDate < new Date(analytics.oldestWarranty.purchase_date)) {
+        analytics.oldestWarranty = warranty;
+      }
+      if (!analytics.newestWarranty || purchaseDate > new Date(analytics.newestWarranty.purchase_date)) {
+        analytics.newestWarranty = warranty;
+      }
+    });
+
+    // Calculate average warranty period
+    const totalMonths = filteredData.reduce((sum, w) => sum + parseInt(w.warranty_period.replace(' months', '')), 0);
+    analytics.averageWarrantyPeriod = totalMonths / filteredData.length || 0;
+
+    return analytics;
+  },
+
+  // Enhanced PDF Export with professional formatting
+  exportToPDF: async (filteredData, searchQuery = '') => {
+    const doc = new jsPDF('p', 'mm', 'a4');
+    const pageWidth = doc.internal.pageSize.width;
+    const pageHeight = doc.internal.pageSize.height;
+    let yPosition = 20;
+
+    // Add logo
+    try {
+      const logoImg = new Image();
+      logoImg.src = logo;
+      
+      await new Promise((resolve, reject) => {
+        logoImg.onload = () => {
+          try {
+            doc.addImage(logoImg, 'JPEG', pageWidth - 60, 10, 40, 20);
+            resolve();
+          } catch (err) {
+            resolve(); // Continue without logo if there's an error
+          }
+        };
+        logoImg.onerror = () => resolve(); // Continue without logo
+        setTimeout(() => resolve(), 2000); // Timeout after 2 seconds
+      });
+    } catch (error) {
+      console.warn('Logo loading failed, continuing without logo');
+    }
+
+    // Header
+    doc.setFontSize(24);
+    doc.setTextColor(30, 64, 175);
+    doc.text('WARRANTY MANAGEMENT REPORT', 20, yPosition);
+    
+    // Subtitle
+    yPosition += 10;
+    doc.setFontSize(12);
+    doc.setTextColor(107, 114, 128);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}`, 20, yPosition);
+    
+    if (searchQuery) {
+      yPosition += 5;
+      doc.text(`Filter Applied: "${searchQuery}"`, 20, yPosition);
+    }
+    
+    yPosition += 5;
+    doc.text(`Total Records: ${filteredData.length}`, 20, yPosition);
+
+    // Generate analytics
+    const analytics = DownloadService.generateAnalytics(filteredData);
+
+    // Executive Summary Section
+    yPosition += 15;
+    doc.setFontSize(16);
+    doc.setTextColor(30, 64, 175);
+    doc.text('EXECUTIVE SUMMARY', 20, yPosition);
+    
+    yPosition += 8;
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    
+    const summaryItems = [
+      `• Total Warranties: ${analytics.totalWarranties}`,
+      `• Active Warranties: ${analytics.activeWarranties}`,
+      `• Expired Warranties: ${analytics.expiredWarranties}`,
+      `• Warranties Expiring This Month: ${analytics.expiringThisMonth}`,
+      `• Average Warranty Period: ${analytics.averageWarrantyPeriod.toFixed(1)} months`,
+      `• Unique Clients: ${Object.keys(analytics.clientDistribution).length}`
+    ];
+
+    summaryItems.forEach(item => {
+      doc.text(item, 25, yPosition);
+      yPosition += 5;
+    });
+
+    // Key Insights Section
+    yPosition += 10;
+    doc.setFontSize(14);
+    doc.setTextColor(30, 64, 175);
+    doc.text('KEY INSIGHTS', 20, yPosition);
+    
+    yPosition += 8;
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+
+    // Top device type
+    const topDevice = Object.entries(analytics.deviceTypes).sort((a, b) => b[1] - a[1])[0];
+    if (topDevice) {
+      doc.text(`• Most Common Device: ${topDevice[0]} (${topDevice[1]} warranties)`, 25, yPosition);
+      yPosition += 5;
+    }
+
+    // Top client
+    const topClient = Object.entries(analytics.clientDistribution).sort((a, b) => b[1] - a[1])[0];
+    if (topClient) {
+      doc.text(`• Top Client: ${topClient[0]} (${topClient[1]} warranties)`, 25, yPosition);
+      yPosition += 5;
+    }
+
+    // Most common warranty period
+    const topPeriod = Object.entries(analytics.warrantyPeriods).sort((a, b) => b[1] - a[1])[0];
+    if (topPeriod) {
+      doc.text(`• Most Common Warranty Period: ${topPeriod[0]} (${topPeriod[1]} warranties)`, 25, yPosition);
+      yPosition += 5;
+    }
+
+    // Status distribution
+    const activePercentage = ((analytics.activeWarranties / analytics.totalWarranties) * 100).toFixed(1);
+    doc.text(`• Active Warranty Rate: ${activePercentage}%`, 25, yPosition);
+    yPosition += 5;
+
+    // Check if we need a new page
+    if (yPosition > pageHeight - 80) {
+      doc.addPage();
+      yPosition = 20;
+    }
+
+    // Detailed Data Table
+    yPosition += 15;
+    doc.setFontSize(16);
+    doc.setTextColor(30, 64, 175);
+    doc.text('DETAILED WARRANTY DATA', 20, yPosition);
+
+    // Prepare table data
+    const tableData = filteredData.map((warranty, index) => {
+      const expiryDate = new Date(
+        new Date(warranty.purchase_date).getTime() + 
+        parseInt(warranty.warranty_period.replace(' months', '')) * 30 * 24 * 60 * 60 * 1000
+      );
+      const isActive = expiryDate > new Date();
+      
+      return [
+        (index + 1).toString(),
+        warranty.warranty_code || 'N/A',
+        warranty.device || 'N/A',
+        `${warranty.client.first_name} ${warranty.client.last_name}`,
+        new Date(warranty.purchase_date).toLocaleDateString(),
+        warranty.warranty_period,
+        isActive ? 'Active' : 'Expired'
+      ];
+    });
+
+    yPosition += 5;
+
+    // Add table
+    doc.autoTable({
+      startY: yPosition,
+      head: [['#', 'Warranty Code', 'Device', 'Client', 'Purchase Date', 'Period', 'Status']],
+      body: tableData,
+      theme: 'striped',
+      headStyles: {
+        fillColor: [30, 64, 175],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold'
+      },
+      bodyStyles: {
+        textColor: [0, 0, 0],
+        fontSize: 8
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252]
+      },
+      columnStyles: {
+        0: { halign: 'center', cellWidth: 10 },
+        1: { cellWidth: 25 },
+        2: { cellWidth: 35 },
+        3: { cellWidth: 40 },
+        4: { cellWidth: 25 },
+        5: { cellWidth: 20 },
+        6: { halign: 'center', cellWidth: 20 }
+      },
+      margin: { left: 20, right: 20 }
+    });
+
+    // Footer
+    doc.setFontSize(8);
+    doc.setTextColor(107, 114, 128);
+    doc.text('Warranty Management System - Confidential', 20, pageHeight - 10);
+    doc.text(`Page 1 of 1`, pageWidth - 30, pageHeight - 10);
+
+    // Save the PDF
+    const fileName = `Warranty_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(fileName);
+  },
+
+  // Enhanced Excel Export
+  exportToExcel: (filteredData, searchQuery = '') => {
+    const analytics = DownloadService.generateAnalytics(filteredData);
+    
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+
+    // Summary Sheet
+    const summaryData = [
+      ['WARRANTY MANAGEMENT REPORT'],
+      [''],
+      ['Generated on:', new Date().toLocaleDateString()],
+      ['Generated at:', new Date().toLocaleTimeString()],
+      ['Total Records:', filteredData.length],
+      ['Filter Applied:', searchQuery || 'None'],
+      [''],
+      ['EXECUTIVE SUMMARY'],
+      ['Metric', 'Value'],
+      ['Total Warranties', analytics.totalWarranties],
+      ['Active Warranties', analytics.activeWarranties],
+      ['Expired Warranties', analytics.expiredWarranties],
+      ['Expiring This Month', analytics.expiringThisMonth],
+      ['Average Warranty Period (months)', analytics.averageWarrantyPeriod.toFixed(1)],
+      ['Unique Clients', Object.keys(analytics.clientDistribution).length],
+      [''],
+      ['DEVICE DISTRIBUTION'],
+      ['Device Type', 'Count']
+    ];
+
+    // Add device distribution
+    Object.entries(analytics.deviceTypes).forEach(([device, count]) => {
+      summaryData.push([device, count]);
+    });
+
+    summaryData.push(['']);
+    summaryData.push(['WARRANTY PERIOD DISTRIBUTION']);
+    summaryData.push(['Period', 'Count']);
+
+    // Add warranty period distribution
+    Object.entries(analytics.warrantyPeriods).forEach(([period, count]) => {
+      summaryData.push([period, count]);
+    });
+
+    const summaryWS = XLSX.utils.aoa_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(wb, summaryWS, 'Summary');
+
+    // Detailed Data Sheet
+    const detailedData = filteredData.map((warranty, index) => {
+      const purchaseDate = new Date(warranty.purchase_date);
+      const warrantyMonths = parseInt(warranty.warranty_period.replace(' months', ''));
+      const expiryDate = new Date(purchaseDate.getTime() + warrantyMonths * 30 * 24 * 60 * 60 * 1000);
+      const isActive = expiryDate > new Date();
+      const daysUntilExpiry = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+
+      return {
+        'S/N': index + 1,
+        'Warranty Code': warranty.warranty_code || 'N/A',
+        'Device': warranty.device || 'N/A',
+        'Serial Number': warranty.serial_number || 'N/A',
+        'Client Name': `${warranty.client.first_name} ${warranty.client.last_name}`,
+        'Client Phone': warranty.client.phone_number || 'N/A',
+        'Client Email': warranty.client.email || 'N/A',
+        'Purchase Date': purchaseDate.toLocaleDateString(),
+        'Warranty Period': warranty.warranty_period,
+        'Expiry Date': expiryDate.toLocaleDateString(),
+        'Status': isActive ? 'Active' : 'Expired',
+        'Days Until Expiry': isActive ? daysUntilExpiry : 'Expired'
+      };
+    });
+
+    const detailedWS = XLSX.utils.json_to_sheet(detailedData);
+    XLSX.utils.book_append_sheet(wb, detailedWS, 'Detailed Data');
+
+    // Analytics Sheet
+    const analyticsData = [
+      ['ANALYTICS DASHBOARD'],
+      [''],
+      ['CLIENT ANALYSIS'],
+      ['Client Name', 'Warranty Count']
+    ];
+
+    Object.entries(analytics.clientDistribution).forEach(([client, count]) => {
+      analyticsData.push([client, count]);
+    });
+
+    analyticsData.push(['']);
+    analyticsData.push(['MONTHLY TRENDS']);
+    analyticsData.push(['Month-Year', 'Warranties Purchased']);
+
+    Object.entries(analytics.monthlyTrends).forEach(([month, count]) => {
+      analyticsData.push([month, count]);
+    });
+
+    const analyticsWS = XLSX.utils.aoa_to_sheet(analyticsData);
+    XLSX.utils.book_append_sheet(wb, analyticsWS, 'Analytics');
+
+    // Save the Excel file
+    const fileName = `Warranty_Report_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+  },
+
+  // Enhanced CSV Export
+  exportToCSV: (filteredData) => {
+    const csvData = filteredData.map((warranty, index) => {
+      const purchaseDate = new Date(warranty.purchase_date);
+      const warrantyMonths = parseInt(warranty.warranty_period.replace(' months', ''));
+      const expiryDate = new Date(purchaseDate.getTime() + warrantyMonths * 30 * 24 * 60 * 60 * 1000);
+      const isActive = expiryDate > new Date();
+
+      return {
+        'S/N': index + 1,
+        'Warranty Code': warranty.warranty_code || 'N/A',
+        'Device': warranty.device || 'N/A',
+        'Serial Number': warranty.serial_number || 'N/A',
+        'Client Name': `${warranty.client.first_name} ${warranty.client.last_name}`,
+        'Client Phone': warranty.client.phone_number || 'N/A',
+        'Client Email': warranty.client.email || 'N/A',
+        'Purchase Date': purchaseDate.toLocaleDateString(),
+        'Warranty Period': warranty.warranty_period,
+        'Expiry Date': expiryDate.toLocaleDateString(),
+        'Status': isActive ? 'Active' : 'Expired',
+        'Generated Date': new Date().toLocaleDateString(),
+        'Generated Time': new Date().toLocaleTimeString()
+      };
+    });
+
+    // Convert to CSV
+    const headers = Object.keys(csvData[0] || {});
+    const csvContent = [
+      headers.join(','),
+      ...csvData.map(row => headers.map(header => `"${row[header]}"`).join(','))
+    ].join('\n');
+
+    // Download CSV
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Warranty_Report_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+};
+
 const cleanName = (name) => {
   if (!name) return "";
   return name
@@ -275,7 +648,7 @@ const WarrantyCertificateGenerator = React.forwardRef(
     const currentDate = new Date().toLocaleDateString();
     const expiryDate = new Date(
       new Date(warrantyData.purchase_date).getTime() +
-        parseInt(warrantyData.warranty_period) * 30 * 24 * 60 * 60 * 1000
+        parseInt(warrantyData.warranty_period.replace(' months', '')) * 30 * 24 * 60 * 60 * 1000
     ).toLocaleDateString();
 
     return (
@@ -493,6 +866,7 @@ function WarrantyManagement() {
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [numberOfCopies, setNumberOfCopies] = useState(1);
+  const REPORT_LOGO = logo;
 
   // Refs for certificate generation
   const certificateRef = useRef();
@@ -520,6 +894,10 @@ function WarrantyManagement() {
 
     fetchData();
   }, []);
+
+
+
+
 
   const [filters, setFilters] = useState({
     client: "",
@@ -1202,48 +1580,51 @@ function WarrantyManagement() {
     }
   };
 
-  const renderDownloadDropdown = () => (
-    <div className="relative">
-      <button
-        onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
-        className="bg-white text-black px-4 py-2 rounded flex items-center"
-      >
-        <FontAwesomeIcon icon={faDownload} className="mr-2" />
-        Export
-      </button>
-      {downloadMenuVisible && (
-        <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-700 rounded-lg shadow-lg z-50">
-          <button
-            onClick={() => {
-              // Handle PDF export
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-white text-black flex items-center"
-          >
-            <FontAwesomeIcon icon={faFile} className="mr-2" /> PDF
-          </button>
-          <button
-            onClick={() => {
-              // Handle Excel export
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-white text-black flex items-center"
-          >
-            <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> Excel
-          </button>
-          <button
-            onClick={() => {
-              // Handle CSV export
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-white text-black flex items-center"
-          >
-            <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> CSV
-          </button>
-        </div>
-      )}
-    </div>
-  );
+const renderDownloadDropdown = () => (
+  <div className="relative">
+    <button
+      onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
+      className="bg-white text-black px-4 py-2 rounded flex items-center"
+    >
+      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+      Export
+    </button>
+    {downloadMenuVisible && (
+      <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-700 rounded-lg shadow-lg z-50">
+        <button
+          onClick={() => {
+            DownloadService.exportToPDF(filteredData, searchQuery);
+            setDownloadMenuVisible(false);
+          }}
+          className="w-full text-left px-4 py-2 hover:bg-gray-100 text-black flex items-center"
+        >
+          <FontAwesomeIcon icon={faFile} className="mr-2" /> PDF Report
+        </button>
+        <button
+          onClick={() => {
+            DownloadService.exportToExcel(filteredData, searchQuery);
+            setDownloadMenuVisible(false);
+          }}
+          className="w-full text-left px-4 py-2 hover:bg-gray-100 text-black flex items-center"
+        >
+          <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> Excel
+        </button>
+        <button
+          onClick={() => {
+            DownloadService.exportToCSV(filteredData);
+            setDownloadMenuVisible(false);
+          }}
+          className="w-full text-left px-4 py-2 hover:bg-gray-100 text-black flex items-center"
+        >
+          <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> CSV
+        </button>
+      </div>
+    )}
+  </div>
+);
+
+
+  
 
   if (isLoading) {
     return (

@@ -35,11 +35,361 @@ import {
   faClock,
   faBan,
 } from "@fortawesome/free-solid-svg-icons";
+import Logo from "../../../assets/pictures/logo.jpg";
+
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 import { useTranslation } from "react-i18next";
 const token = localStorage.getItem("token");
 const CHAT_URL = "http://127.0.0.1:8000/chat/";
+
+// Enhanced Export Utilities
+const ExportUtils = {
+  // Convert image to base64 for PDF
+  imageToBase64: (img) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+    return canvas.toDataURL('image/png');
+  },
+
+  // Generate professional PDF report
+  exportToPDF: async (data, filters, statistics, userRole) => {
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    
+    try {
+      // Add logo
+      const img = new Image();
+      img.onload = function() {
+        const logoBase64 = ExportUtils.imageToBase64(img);
+        
+        // Header with logo and title
+        pdf.addImage(logoBase64, 'PNG', 15, 15, 30, 20);
+        pdf.setFontSize(24);
+        pdf.setTextColor(40, 44, 52);
+        pdf.text('WARRANTY CLAIMS MANAGEMENT REPORT', 50, 25);
+        
+        // Report metadata
+        pdf.setFontSize(10);
+        pdf.setTextColor(100, 100, 100);
+        pdf.text(`Generated on: ${new Date().toLocaleDateString('en-US', { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        })}`, 15, 45);
+        pdf.text(`Report Type: ${userRole.toUpperCase()} Dashboard Export`, 15, 50);
+        pdf.text(`Total Records: ${data.length}`, 15, 55);
+
+        // Executive Summary Section
+        pdf.setFontSize(16);
+        pdf.setTextColor(40, 44, 52);
+        pdf.text('EXECUTIVE SUMMARY', 15, 70);
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        let yPosition = 80;
+        
+        // Key Metrics
+        const keyMetrics = [
+          `• Total Claims: ${statistics.total_claims}`,
+          `• Pending Claims: ${statistics.status_breakdown.pending || 0}`,
+          `• Under Review: ${statistics.status_breakdown.under_review || 0}`,
+          `• Resolved Claims: ${statistics.status_breakdown.resolved || 0}`,
+          `• Rejected Claims: ${statistics.status_breakdown.rejected || 0}`,
+          `• High Priority Claims: ${statistics.priority_breakdown.high || 0}`,
+          `• Urgent Claims: ${statistics.priority_breakdown.urgent || 0}`
+        ];
+        
+        keyMetrics.forEach(metric => {
+          pdf.text(metric, 20, yPosition);
+          yPosition += 6;
+        });
+
+        // Applied Filters Section
+        yPosition += 10;
+        pdf.setFontSize(14);
+        pdf.setTextColor(40, 44, 52);
+        pdf.text('APPLIED FILTERS', 15, yPosition);
+        yPosition += 10;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        const activeFilters = Object.entries(filters)
+          .filter(([key, value]) => value && value !== '')
+          .map(([key, value]) => `${key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}: ${value}`);
+        
+        if (activeFilters.length > 0) {
+          activeFilters.forEach(filter => {
+            pdf.text(`• ${filter}`, 20, yPosition);
+            yPosition += 6;
+          });
+        } else {
+          pdf.text('• No filters applied - showing all data', 20, yPosition);
+          yPosition += 6;
+        }
+
+        // Analysis Section
+        yPosition += 10;
+        pdf.setFontSize(14);
+        pdf.setTextColor(40, 44, 52);
+        pdf.text('KEY INSIGHTS', 15, yPosition);
+        yPosition += 10;
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(60, 60, 60);
+        
+        // Calculate insights
+        const totalClaims = statistics.total_claims;
+        const resolvedRate = totalClaims > 0 ? ((statistics.status_breakdown.resolved || 0) / totalClaims * 100).toFixed(1) : 0;
+        const urgentRate = totalClaims > 0 ? ((statistics.priority_breakdown.urgent || 0) / totalClaims * 100).toFixed(1) : 0;
+        const pendingRate = totalClaims > 0 ? ((statistics.status_breakdown.pending || 0) / totalClaims * 100).toFixed(1) : 0;
+        
+        const insights = [
+          `• Resolution Rate: ${resolvedRate}% of total claims have been resolved`,
+          `• Urgent Claims: ${urgentRate}% of claims are marked as urgent priority`,
+          `• Pending Processing: ${pendingRate}% of claims are awaiting review`,
+          `• Most Common Status: ${Object.entries(statistics.status_breakdown).reduce((a, b) => statistics.status_breakdown[a[0]] > statistics.status_breakdown[b[0]] ? a : b)[0].replace('_', ' ')}`,
+          `• Most Common Priority: ${Object.entries(statistics.priority_breakdown).reduce((a, b) => statistics.priority_breakdown[a[0]] > statistics.priority_breakdown[b[0]] ? a : b)[0]}`
+        ];
+        
+        insights.forEach(insight => {
+          pdf.text(insight, 20, yPosition);
+          yPosition += 6;
+        });
+
+        // Detailed Claims Data Table
+        yPosition += 15;
+        if (yPosition > pageHeight - 50) {
+          pdf.addPage();
+          yPosition = 20;
+        }
+        
+        pdf.setFontSize(14);
+        pdf.setTextColor(40, 44, 52);
+        pdf.text('DETAILED CLAIMS DATA', 15, yPosition);
+        yPosition += 10;
+
+        // Prepare table data
+        const tableColumns = userRole === 'admin' 
+          ? ['Claim #', 'Title', 'Client', 'Type', 'Status', 'Priority', 'Created', 'Assigned To']
+          : ['Claim #', 'Title', 'Type', 'Status', 'Priority', 'Created'];
+        
+        const tableRows = data.map(claim => {
+          const clientName = claim.claimant 
+            ? `${claim.claimant.first_name || ''} ${claim.claimant.last_name || ''}`.trim()
+            : 'No Client';
+          
+          const baseRow = [
+            claim.claim_number,
+            claim.title.length > 30 ? claim.title.substring(0, 30) + '...' : claim.title,
+            claim.claim_type.replace('_', ' '),
+            claim.status.replace('_', ' ').toUpperCase(),
+            claim.priority.toUpperCase(),
+            new Date(claim.created_at).toLocaleDateString()
+          ];
+          
+          if (userRole === 'admin') {
+            baseRow.splice(2, 0, clientName);
+            baseRow.push(claim.assigned_to ? `${claim.assigned_to.first_name} ${claim.assigned_to.last_name}` : 'Unassigned');
+          }
+          
+          return baseRow;
+        });
+
+        // Generate table
+        pdf.autoTable({
+          head: [tableColumns],
+          body: tableRows,
+          startY: yPosition,
+          styles: {
+            fontSize: 8,
+            cellPadding: 3,
+          },
+          headStyles: {
+            fillColor: [41, 128, 185],
+            textColor: 255,
+            fontStyle: 'bold'
+          },
+          alternateRowStyles: {
+            fillColor: [245, 245, 245]
+          },
+          columnStyles: {
+            0: { cellWidth: 25 },
+            1: { cellWidth: userRole === 'admin' ? 35 : 40 },
+            2: { cellWidth: userRole === 'admin' ? 30 : 25 },
+            3: { cellWidth: userRole === 'admin' ? 25 : 25 },
+            4: { cellWidth: userRole === 'admin' ? 20 : 20 },
+            5: { cellWidth: userRole === 'admin' ? 20 : 25 },
+            6: { cellWidth: userRole === 'admin' ? 25 : 30 },
+            7: userRole === 'admin' ? { cellWidth: 30 } : undefined
+          }
+        });
+
+        // Footer
+        const finalY = pdf.lastAutoTable.finalY || yPosition + 50;
+        if (finalY > pageHeight - 30) {
+          pdf.addPage();
+        }
+        
+        pdf.setFontSize(8);
+        pdf.setTextColor(120, 120, 120);
+        pdf.text('This report was generated automatically by the Warranty Claims Management System', 15, pageHeight - 20);
+        pdf.text(`Page 1 of ${pdf.internal.getNumberOfPages()}`, pageWidth - 30, pageHeight - 20);
+
+        // Save the PDF
+        pdf.save(`Claims_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+      };
+      
+      img.onerror = function() {
+        // Fallback without logo
+        ExportUtils.generatePDFWithoutLogo(pdf, data, filters, statistics, userRole);
+      };
+      
+      img.src = Logo;
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      // Fallback without logo
+      ExportUtils.generatePDFWithoutLogo(pdf, data, filters, statistics, userRole);
+    }
+  },
+
+  // Fallback PDF generation without logo
+  generatePDFWithoutLogo: (pdf, data, filters, statistics, userRole) => {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    
+    // Header without logo
+    pdf.setFontSize(20);
+    pdf.setTextColor(40, 44, 52);
+    pdf.text('WARRANTY CLAIMS MANAGEMENT REPORT', 15, 25);
+    
+    // Continue with the rest of the report generation...
+    // (Same content as above but starting from report metadata)
+    pdf.setFontSize(10);
+    pdf.setTextColor(100, 100, 100);
+    pdf.text(`Generated on: ${new Date().toLocaleDateString()}`, 15, 35);
+    pdf.text(`Total Records: ${data.length}`, 15, 40);
+    
+    pdf.save(`Claims_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+  },
+
+  // Enhanced Excel export
+  exportToExcel: (data, filters, statistics, userRole) => {
+    const workbook = XLSX.utils.book_new();
+    
+    // Summary Sheet
+    const summaryData = [
+      ['WARRANTY CLAIMS MANAGEMENT REPORT'],
+      [''],
+      ['Report Generated:', new Date().toLocaleDateString()],
+      ['User Role:', userRole.toUpperCase()],
+      ['Total Records:', data.length],
+      [''],
+      ['EXECUTIVE SUMMARY'],
+      ['Total Claims:', statistics.total_claims],
+      ['Pending Claims:', statistics.status_breakdown.pending || 0],
+      ['Under Review:', statistics.status_breakdown.under_review || 0],
+      ['Resolved Claims:', statistics.status_breakdown.resolved || 0],
+      ['Rejected Claims:', statistics.status_breakdown.rejected || 0],
+      [''],
+      ['PRIORITY BREAKDOWN'],
+      ['Low Priority:', statistics.priority_breakdown.low || 0],
+      ['Medium Priority:', statistics.priority_breakdown.medium || 0],
+      ['High Priority:', statistics.priority_breakdown.high || 0],
+      ['Urgent Priority:', statistics.priority_breakdown.urgent || 0],
+      [''],
+      ['APPLIED FILTERS']
+    ];
+    
+    // Add filter information
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value && value !== '') {
+        summaryData.push([key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()) + ':', value]);
+      }
+    });
+    
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary');
+    
+    // Claims Data Sheet
+    const claimsData = data.map(claim => ({
+      'Claim Number': claim.claim_number,
+      'Title': claim.title,
+      'Client Name': claim.claimant ? `${claim.claimant.first_name} ${claim.claimant.last_name}` : 'No Client',
+      'Client Phone': claim.claimant?.phone_number || 'N/A',
+      'Client Email': claim.claimant?.email || 'N/A',
+      'Claim Type': claim.claim_type.replace('_', ' '),
+      'Status': claim.status.replace('_', ' ').toUpperCase(),
+      'Priority': claim.priority.toUpperCase(),
+      'Description': claim.description,
+      'Issue Date': claim.issue_date,
+      'Created At': new Date(claim.created_at).toLocaleDateString(),
+      'Updated At': new Date(claim.updated_at).toLocaleDateString(),
+      'Assigned To': userRole === 'admin' && claim.assigned_to 
+        ? `${claim.assigned_to.first_name} ${claim.assigned_to.last_name}` 
+        : userRole === 'admin' ? 'Unassigned' : 'N/A',
+      'Admin Notes': userRole === 'admin' ? claim.admin_notes || 'No notes' : 'N/A',
+      'Resolution Notes': userRole === 'admin' ? claim.resolution_notes || 'No resolution notes' : 'N/A',
+      'Approved Amount': claim.approved_amount ? `$${claim.approved_amount.toFixed(2)}` : 'N/A'
+    }));
+    
+    const claimsSheet = XLSX.utils.json_to_sheet(claimsData);
+    XLSX.utils.book_append_sheet(workbook, claimsSheet, 'Claims Data');
+    
+    // Save the Excel file
+    XLSX.writeFile(workbook, `Claims_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+  },
+
+  // Enhanced CSV export
+  exportToCSV: (data, userRole) => {
+    const csvData = data.map(claim => ({
+      'Claim_Number': claim.claim_number,
+      'Title': claim.title,
+      'Client_Name': claim.claimant ? `${claim.claimant.first_name} ${claim.claimant.last_name}` : 'No Client',
+      'Client_Phone': claim.claimant?.phone_number || 'N/A',
+      'Client_Email': claim.claimant?.email || 'N/A',
+      'Claim_Type': claim.claim_type,
+      'Status': claim.status,
+      'Priority': claim.priority,
+      'Description': claim.description,
+      'Issue_Date': claim.issue_date,
+      'Created_At': claim.created_at,
+      'Updated_At': claim.updated_at,
+      'Assigned_To': userRole === 'admin' && claim.assigned_to 
+        ? `${claim.assigned_to.first_name} ${claim.assigned_to.last_name}` 
+        : userRole === 'admin' ? 'Unassigned' : 'N/A',
+      'Admin_Notes': userRole === 'admin' ? claim.admin_notes || '' : 'N/A',
+      'Resolution_Notes': userRole === 'admin' ? claim.resolution_notes || '' : 'N/A',
+      'Approved_Amount': claim.approved_amount || ''
+    }));
+    
+    const headers = Object.keys(csvData[0]).join(',');
+    const rows = csvData.map(row => 
+      Object.values(row).map(value => 
+        typeof value === 'string' && value.includes(',') ? `"${value}"` : value
+      ).join(',')
+    );
+    
+    const csvContent = [headers, ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    
+    if (link.download !== undefined) {
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `Claims_Report_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  }
+};
 
 const ClaimService = {
   // Helper function to get fresh token
@@ -526,6 +876,11 @@ function ClaimManagement() {
     });
   }, [claimsData, searchQuery, filters, userRole, currentUser?.id]);
 
+  // Calculate statistics for filtered data
+  const filteredStatistics = useMemo(() => {
+    return calculateStatistics(filteredData);
+  }, [filteredData]);
+
   const currentClaims = filteredData.slice(
     (currentPage - 1) * claimsPerPage,
     currentPage * claimsPerPage
@@ -787,7 +1142,7 @@ function ClaimManagement() {
                     </p>
                     <p className="text-gray-800">
                       {selectedClaim.approved_amount
-                        ? `$${selectedClaim.approved_amount.toFixed(2)}`
+                        ? `${selectedClaim.approved_amount.toFixed(2)}`
                         : "N/A"}
                     </p>
                   </div>
@@ -1187,48 +1542,48 @@ function ClaimManagement() {
     }
   };
 
-  const renderDownloadDropdown = () => (
-    <div className="relative">
-      <button
-        onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
-        className="bg-gray-800 text-gray-300 px-4 py-2 rounded flex items-center"
-      >
-        <FontAwesomeIcon icon={faDownload} className="mr-2" />
-        Export
-      </button>
-      {downloadMenuVisible && (
-        <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-lg z-50">
-          <button
-            onClick={() => {
-              // Handle PDF export
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
-          >
-            <FontAwesomeIcon icon={faFile} className="mr-2" /> PDF
-          </button>
-          <button
-            onClick={() => {
-              // Handle Excel export
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
-          >
-            <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> Excel
-          </button>
-          <button
-            onClick={() => {
-              // Handle CSV export
-              setDownloadMenuVisible(false);
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
-          >
-            <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> CSV
-          </button>
-        </div>
-      )}
-    </div>
-  );
+const renderDownloadDropdown = () => (
+  <div className="relative">
+    <button
+      onClick={() => setDownloadMenuVisible(!downloadMenuVisible)}
+      className="bg-gray-800 text-gray-300 px-4 py-2 rounded flex items-center"
+    >
+      <FontAwesomeIcon icon={faDownload} className="mr-2" />
+      Export
+    </button>
+    {downloadMenuVisible && (
+      <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-lg z-50">
+        <button
+          onClick={() => {
+            ExportUtils.exportToPDF(filteredData, filters, filteredStatistics, userRole);
+            setDownloadMenuVisible(false);
+          }}
+          className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+        >
+          <FontAwesomeIcon icon={faFile} className="mr-2" /> PDF Report
+        </button>
+        <button
+          onClick={() => {
+            ExportUtils.exportToExcel(filteredData, filters, filteredStatistics, userRole);
+            setDownloadMenuVisible(false);
+          }}
+          className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+        >
+          <FontAwesomeIcon icon={faFileExcel} className="mr-2" /> Excel
+        </button>
+        <button
+          onClick={() => {
+            ExportUtils.exportToCSV(filteredData, userRole);
+            setDownloadMenuVisible(false);
+          }}
+          className="w-full text-left px-4 py-2 hover:bg-gray-800 text-gray-300 flex items-center"
+        >
+          <FontAwesomeIcon icon={faFileCsv} className="mr-2" /> CSV
+        </button>
+      </div>
+    )}
+  </div>
+);
 
 const handleSendMessage = async (claim) => {
   try {
@@ -1299,6 +1654,9 @@ const handleSendMessage = async (claim) => {
     setMessageType("error");
   }
 };
+
+
+
 
   if (isLoading) {
     return (
